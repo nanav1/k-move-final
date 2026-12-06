@@ -1,0 +1,21 @@
+# Editor and operating-system files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Frontend
+front/node_modules/
+front/dist/
+
+# Backend
+back/.gradle/
+back/build/
+back/out/
+
