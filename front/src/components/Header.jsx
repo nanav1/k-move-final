@@ -7,8 +7,6 @@ import { ChevronDown, Check } from "lucide-react";
 
 import "./Header.css";
 
-import "./Header.css";
-
 // 공통헤더
 export default function Header() {
 
