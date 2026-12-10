@@ -1,0 +1,366 @@
+
+/* 마이페이지 */
+.mypage {
+    max-width: var(--content-width);
+    margin: 0 auto;
+}
+
+.mypage h1 {
+    margin: 0 0 24px;
+    font-size: 24px;
+}
+
+
+/* 회원 정보 */
+.mypage-profile {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 24px;
+    margin-bottom: 24px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+}
+
+.mypage-profile > svg {
+    flex-shrink: 0;
+    color: var(--color-text-secondary);
+}
+
+.mypage-avatar {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.mypage-user {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 8px;
+    overflow-wrap: anywhere;
+}
+
+.mypage-user strong {
+    font-size: 18px;
+}
+
+.mypage-user span {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+.mypage-settings-button {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    font-size: 14px;
+}
+
+.mypage-settings-button:hover {
+    background-color: var(--color-background);
+}
+
+
+/* 관리 탭 */
+.mypage-tabs {
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+}
+
+.mypage-tab-list {
+    display: flex;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.mypage-tab {
+    flex: 1;
+    padding: 16px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 15px;
+}
+
+.mypage-tab[data-state="active"] {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+.mypage-tab:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+.mypage-tab-content {
+    padding: 24px;
+}
+
+
+/* 관심 아티스트 */
+.favorite-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.favorite-heading h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.favorite-heading span {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+}
+
+.favorite-message {
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #dc2626;
+}
+
+
+/* 아티스트 카드 그리드 */
+.favorite-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 170px);
+    justify-content: center;
+    gap: 16px;
+}
+
+
+/* 아티스트 카드 */
+.favorite-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 218px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+    overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.favorite-card:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06);
+}
+
+
+/* 카드 우상단 아이콘 */
+.favorite-card-actions {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+    z-index: 1;
+}
+
+.favorite-icon-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background-color: transparent;
+    color: #9ca3af;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+/* 알림 활성화 */
+.favorite-icon-button.active {
+    color: var(--color-primary);
+}
+
+/* 즐겨찾기 활성화 */
+.favorite-icon-button.star.active {
+    color: #eab308;
+}
+
+.favorite-icon-button:hover {
+    background-color: var(--color-background);
+}
+
+.favorite-icon-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.favorite-icon-button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+
+/* 아티스트 상세 화면 링크 */
+.favorite-card-link {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 42px;
+    gap: 12px;
+    text-align: center;
+}
+
+.favorite-card-link:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+
+/* 아티스트 프로필 이미지 */
+.favorite-card-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 112px;
+    height: 112px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    background-color: var(--color-surface);
+}
+
+.favorite-card-avatar.empty {
+    background-color: var(--color-background);
+    color: var(--color-text-secondary);
+}
+
+
+/* 아티스트 이름 */
+.favorite-card-name {
+    width: 100%;
+    padding: 0 8px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.5;
+    text-align: center;
+    word-break: normal;
+    overflow-wrap: anywhere;
+}
+
+.favorite-card-link:hover .favorite-card-name {
+    color: var(--color-primary);
+}
+
+
+/* 즐겨찾기 해제 확인 모달 */
+.favorite-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    z-index: 200;
+}
+
+.favorite-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    width: calc(100% - 32px);
+    max-width: 360px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 24px;
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+    z-index: 201;
+}
+
+.favorite-dialog-title {
+    margin: 0 0 12px;
+    font-size: 18px;
+}
+
+.favorite-dialog-description {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.favorite-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 24px;
+}
+
+.favorite-dialog-button {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: 14px;
+}
+
+.favorite-dialog-button:hover {
+    background-color: var(--color-background);
+}
+
+.favorite-dialog-button.danger {
+    border-color: #dc2626;
+    color: #dc2626;
+}
+
+.favorite-dialog-button.danger:hover {
+    background-color: #fef2f2;
+}
+
+.favorite-dialog-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.favorite-dialog-button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+
+/* 모바일 */
+@media (max-width: 768px) {
+
+    .mypage-profile {
+        flex-wrap: wrap;
+        padding: 16px;
+        gap: 12px;
+    }
+
+    .mypage-settings-button {
+        width: 100%;
+        text-align: center;
+    }
+
+    .mypage-tab-content {
+        padding: 16px;
+    }
+
+    .mypage h1 {
+        font-size: 22px;
+    }
+}
