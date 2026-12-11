@@ -1,169 +1,24 @@
-
-import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useState } from "react";
-import { useAuth } from "../../contexts/AuthContext";
-import { resendVerification } from "../../api/memberApi";
+import { Link } from "react-router-dom";
+import { useLoginController } from "../../controllers/auth/useLoginController";
 
 import "./Auth.css";
 
 // SCR-015 로그인 화면
 export default function LoginPage() {
 
-    const navigate = useNavigate();
-    const location = useLocation();
-    const { login, loading: authLoading } = useAuth();
-
-    // 로그인 정보
-    const [form, setForm] = useState({
-        email: "",
-        password: ""
-    });
-
-    // 로그인 요청 상태
-    const [loading, setLoading] = useState(false);
-
-    // 입력 오류
-    const [error, setError] = useState({});
-
-    // 서버 응답 메시지
-    const [message, setMessage] = useState("");
-
-    // 이메일 미인증 계정
-    const [unverifiedEmail, setUnverifiedEmail] = useState("");
-
-    // 인증 메일 재발송 상태
-    const [resending, setResending] = useState(false);
-    const [resendMessage, setResendMessage] = useState("");
-
-    // 로그인 성공 후 이동 경로
-    const from = location.state?.from;
-
-    const redirectPath = from
-        ? from.pathname + from.search + from.hash
-        : "/";
-
-
-    // 값 변경 감지
-    function handleChange(e) {
-
-        const { name, value } = e.target;
-
-        setForm(prev => ({
-            ...prev,
-            [name]: value
-        }));
-
-        setError(prev => ({
-            ...prev,
-            [name]: ""
-        }));
-
-        setMessage("");
-        setUnverifiedEmail("");
-        setResendMessage("");
-    }
-
-
-    // 유효성 검증
-    function validate() {
-
-        const nextErrors = {};
-
-        // 이메일 형식
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-            nextErrors.email = "올바른 이메일 주소를 입력해주세요.";
-        }
-
-        // 비밀번호 입력 여부
-        if (!form.password) {
-            nextErrors.password = "비밀번호를 입력해주세요.";
-        }
-
-        setError(nextErrors);
-
-        return Object.keys(nextErrors).length === 0;
-    }
-
-
-    // 로그인 API 오류 처리
-    function handleLoginError(data, email) {
-
-        if (data?.code === "EMAIL_NOT_VERIFIED") {
-            setUnverifiedEmail(email);
-        } else {
-            setMessage(
-                data?.message ||
-                "로그인에 실패했습니다."
-            );
-        }
-    }
-
-
-    // 로그인 요청
-    async function handleSubmit(e) {
-
-        e.preventDefault();
-
-        if (loading || authLoading || resending || !validate()) return;
-
-        setLoading(true);
-        setMessage("");
-        setUnverifiedEmail("");
-        setResendMessage("");
-
-        const email = form.email.trim();
-
-        try {
-            const response = await login({
-                email,
-                password: form.password
-            });
-
-            if (response.success) {
-                navigate(redirectPath, { replace: true });
-            } else {
-                handleLoginError(response, email);
-            }
-
-        } catch (err) {
-            handleLoginError(err.response?.data, email);
-
-        } finally {
-            setLoading(false);
-        }
-    }
-
-
-    // 인증 메일 재발송
-    async function handleResend() {
-
-        if (!unverifiedEmail || resending || loading) return;
-
-        setResending(true);
-        setResendMessage("");
-
-        try {
-            const response = await resendVerification(
-                unverifiedEmail
-            );
-
-            setResendMessage(
-                response.success
-                    ? "인증 메일을 다시 발송했습니다."
-                    : response.message || "재발송에 실패했습니다."
-            );
-
-        } catch (err) {
-            setResendMessage(
-                err.response?.data?.message ||
-                "인증 메일 재발송에 실패했습니다."
-            );
-
-        } finally {
-            setResending(false);
-        }
-    }
-
+    const {
+        form,
+        loading,
+        authLoading,
+        error,
+        message,
+        unverifiedEmail,
+        resending,
+        resendMessage,
+        handleChange,
+        handleSubmit,
+        handleResend
+    } = useLoginController();
 
     return (
         <section className="auth-page">

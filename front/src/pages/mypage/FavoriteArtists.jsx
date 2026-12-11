@@ -1,9 +1,8 @@
-
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Music, Star, Bell, BellOff } from "lucide-react";
 import { AlertDialog } from "radix-ui";
-import * as memberApi from "../../api/memberApi";
+
+import { useFavoriteArtistsController } from "../../controllers/member/useFavoriteArtistsController";
 
 import Loading from "../../components/Loading";
 import EmptyState from "../../components/EmptyState";
@@ -12,161 +11,20 @@ import ErrorMessage from "../../components/ErrorMessage";
 // 관심 아티스트 관리
 export default function FavoriteArtists() {
 
-    const [favorites, setFavorites] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [processing, setProcessing] = useState(false);
-    const [error, setError] = useState("");
-    const [message, setMessage] = useState("");
-    const [retry, setRetry] = useState(0);
-
-    // 즐겨찾기 해제 확인 모달
-    const [targetArtist, setTargetArtist] = useState(null);
-    const [dialogError, setDialogError] = useState("");
-
-
-    // 즐겨찾기 목록 조회
-    useEffect(() => {
-
-        let active = true;
-
-        async function loadFavorites() {
-
-            setLoading(true);
-            setError("");
-
-            try {
-                const response = await memberApi.getFavorites();
-
-                if (!active) return;
-
-                if (response.success && Array.isArray(response.data)) {
-                    setFavorites(response.data);
-
-                } else {
-                    setError(
-                        response.message ||
-                        "관심 아티스트를 불러오지 못했습니다."
-                    );
-                }
-
-            } catch (err) {
-
-                if (!active) return;
-
-                setError(
-                    err.response?.data?.message ||
-                    "관심 아티스트를 불러오지 못했습니다."
-                );
-
-            } finally {
-                if (active) setLoading(false);
-            }
-        }
-
-        loadFavorites();
-
-        return () => {
-            active = false;
-        };
-
-    }, [retry]);
-
-
-    // 알림 설정 변경
-    async function handleNotification(artistId, enabled) {
-
-        if (processing) return;
-
-        setProcessing(true);
-        setMessage("");
-
-        try {
-            const response =
-                await memberApi.updateFavoriteNotification(
-                    artistId,
-                    { notificationEnabled: enabled }
-                );
-
-            if (!response.success) {
-                throw new Error(
-                    response.message ||
-                    "알림 설정 변경에 실패했습니다."
-                );
-            }
-
-            setFavorites(prev =>
-                prev.map(artist =>
-                    artist.artistId === artistId
-                        ? {
-                            ...artist,
-                            notificationEnabled: enabled
-                        }
-                        : artist
-                )
-            );
-
-        } catch (err) {
-            setMessage(
-                err.response?.data?.message ||
-                err.message ||
-                "알림 설정 변경에 실패했습니다."
-            );
-
-        } finally {
-            setProcessing(false);
-        }
-    }
-
-
-    // 즐겨찾기 해제 모달 열기
-    function openRemoveDialog(artist) {
-
-        setMessage("");
-        setDialogError("");
-        setTargetArtist(artist);
-    }
-
-
-    // 즐겨찾기 해제
-    async function handleRemove() {
-
-        if (!targetArtist || processing) return;
-
-        setProcessing(true);
-        setDialogError("");
-
-        const artistId = targetArtist.artistId;
-
-        try {
-            const response = await memberApi.removeFavorite(artistId);
-
-            if (!response.success) {
-                throw new Error(
-                    response.message ||
-                    "즐겨찾기 해제에 실패했습니다."
-                );
-            }
-
-            setFavorites(prev =>
-                prev.filter(
-                    artist => artist.artistId !== artistId
-                )
-            );
-
-            setTargetArtist(null);
-
-        } catch (err) {
-            setDialogError(
-                err.response?.data?.message ||
-                err.message ||
-                "즐겨찾기 해제에 실패했습니다."
-            );
-
-        } finally {
-            setProcessing(false);
-        }
-    }
-
+    const {
+        favorites,
+        loading,
+        processing,
+        error,
+        message,
+        targetArtist,
+        dialogError,
+        handleRetry,
+        handleNotification,
+        openRemoveDialog,
+        handleRemoveDialogOpenChange,
+        handleRemove
+    } = useFavoriteArtistsController();
 
     // 로딩
     if (loading) {
@@ -178,7 +36,7 @@ export default function FavoriteArtists() {
         return (
             <ErrorMessage
                 message={error}
-                onRetry={() => setRetry(prev => prev + 1)}
+                onRetry={handleRetry}
             />
         );
     }
@@ -303,12 +161,7 @@ export default function FavoriteArtists() {
             {/* 즐겨찾기 해제 확인 모달 */}
             <AlertDialog.Root
                 open={!!targetArtist}
-                onOpenChange={open => {
-                    if (!open && !processing) {
-                        setTargetArtist(null);
-                        setDialogError("");
-                    }
-                }}
+                onOpenChange={handleRemoveDialogOpenChange}
             >
 
                 <AlertDialog.Portal>

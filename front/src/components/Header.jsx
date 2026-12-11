@@ -1,68 +1,35 @@
 import { Link, useNavigate } from "react-router-dom";
 import { Search, CircleUserRound, UserRound, LogOut } from "lucide-react";
-import { useState } from "react";
-import { useAuth } from "../contexts/AuthContext";
 import { DropdownMenu, Select } from "radix-ui";
 import { ChevronDown, Check } from "lucide-react";
 
-import "./Header.css";
+import { useAuth } from "../contexts/AuthContext";
+import { useMusicSearchController } from "../controllers/music/useMusicSearchController";
+import { useLogoutController } from "../controllers/auth/useLogoutController";
 
-// 공통헤더
+import "./Header.css";
+// 공통 헤더
 export default function Header() {
 
     const navigate = useNavigate();
 
-    // 검색대상
-    const [type, setType] = useState("artist"); 
-
-    // 검색어
-    const [query, setQuery] = useState("");     
+    // 음악 검색
+    const {
+        type,
+        setType,
+        query,
+        setQuery,
+        handleSearch
+    } = useMusicSearchController();
 
     // 회원 인증 정보
-    const { user, isLoggedIn, loading, logout } = useAuth();
-
-    // 로그아웃 요청 상태
-    const [logoutLoading, setLogoutLoading] = useState(false);
-    
-    // 검색
-    function handleSearch(e) {
-        e.preventDefault();
-
-        if (!query.trim()) return;
-
-        const params = new URLSearchParams({
-            type: type,
-            query: query.trim()
-        });
-
-        navigate(`/search?${params.toString()}`);
-    }
+    const { user, isLoggedIn, loading } = useAuth();
 
     // 로그아웃
-    async function handleLogout() {
-
-        if (logoutLoading) return;
-
-        setLogoutLoading(true);
-
-        try {
-            const response = await logout();
-
-            if (response.success) {
-                navigate("/");
-            } else {
-                alert(response.message || "로그아웃에 실패했습니다.");
-            }
-
-        } catch (err) {
-            alert(
-                err.response?.data?.message ||
-                "로그아웃에 실패했습니다."
-            );
-        } finally {
-            setLogoutLoading(false);
-        }
-    }
+    const {
+        logoutLoading,
+        handleLogout
+    } = useLogoutController();
 
     return (
         <header className="site-header">

@@ -1,197 +1,22 @@
-
 import { Link } from "react-router-dom";
-import { useState } from "react";
 import { MailCheck } from "lucide-react";
-import { signup, resendVerification } from "../../api/memberApi";
+import { useSignupController } from "../../controllers/auth/useSignupController";
 
 import "./Auth.css";
 
 // SCR-014 회원가입 화면
 export default function SignupPage() {
 
-    // 회원 정보
-    const [form, setForm] = useState({
-        email: "",
-        nickname: "",
-        password: "",
-        passwordConfirm: ""
-    });
-
-    // 회원가입 진행 상태
-    const [step, setStep] = useState("input");
-
-    // 요청 처리 상태
-    const [loading, setLoading] = useState(false);
-
-    // API 관련 메시지
-    const [message, setMessage] = useState("");
-
-    // 입력 오류
-    const [error, setError] = useState({});
-
-
-    // 값 변경 감지
-    function handleChange(e) {
-
-        const { name, value } = e.target;
-
-        setForm(prev => ({
-            ...prev,
-            [name]: value
-        }));
-
-        setError(prev => ({
-            ...prev,
-            [name]: ""
-        }));
-
-        setMessage("");
-    }
-
-
-    // 유효성 검증
-    function validate() {
-
-        const nextErrors = {};
-
-        // 이메일 형식
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-            nextErrors.email = "올바른 이메일 주소를 입력해주세요.";
-        }
-
-        // 닉네임 길이
-        if (form.nickname.trim().length < 2 ||
-            form.nickname.trim().length > 20) {
-
-            nextErrors.nickname = "닉네임은 2~20자로 입력해주세요.";
-        }
-
-        // 비밀번호 길이
-        if (form.password.length < 8) {
-            nextErrors.password = "비밀번호는 8자 이상이어야 합니다.";
-        }
-
-        // 비밀번호 일치 여부
-        if (!form.passwordConfirm ||
-            form.password !== form.passwordConfirm) {
-
-            nextErrors.passwordConfirm = "비밀번호를 확인해주세요.";
-        }
-
-        setError(nextErrors);
-
-        return Object.keys(nextErrors).length === 0;
-    }
-
-
-    // 회원가입 API 오류 처리
-    function handleSignupError(data) {
-
-        switch (data?.code) {
-
-            case "EMAIL_DUPLICATED":
-
-                setError(prev => ({
-                    ...prev,
-                    email: "이미 등록된 이메일입니다."
-                }));
-
-                break;
-
-            case "NICKNAME_DUPLICATED":
-
-                setError(prev => ({
-                    ...prev,
-                    nickname: "이미 사용 중인 닉네임입니다."
-                }));
-
-                break;
-
-            default:
-
-                setMessage(
-                    data?.message ||
-                    "회원가입 요청에 실패했습니다."
-                );
-        }
-    }
-
-
-    // 회원가입 요청
-    async function handleSubmit(e) {
-
-        e.preventDefault();
-
-        if (loading || !validate()) return;
-
-        setLoading(true);
-        setMessage("");
-
-        const email = form.email.trim();
-        const nickname = form.nickname.trim();
-
-        try {
-            const response = await signup({
-                email,
-                nickname,
-                password: form.password
-            });
-
-            if (response.success) {
-
-                // 회원 정보 정리 및 비밀번호 초기화
-                setForm({
-                    email,
-                    nickname,
-                    password: "",
-                    passwordConfirm: ""
-                });
-
-                setStep("pending");
-
-            } else {
-                handleSignupError(response);
-            }
-
-        } catch (err) {
-            handleSignupError(err.response?.data);
-
-        } finally {
-            setLoading(false);
-        }
-    }
-
-
-    // 인증 메일 재발송
-    async function handleResend() {
-
-        if (loading) return;
-
-        setLoading(true);
-        setMessage("");
-
-        try {
-            const response = await resendVerification(
-                form.email.trim()
-            );
-
-            setMessage(
-                response.success
-                    ? "인증 메일을 다시 발송했습니다."
-                    : response.message || "재발송에 실패했습니다."
-            );
-
-        } catch (err) {
-            setMessage(
-                err.response?.data?.message ||
-                "인증 메일 재발송에 실패했습니다."
-            );
-
-        } finally {
-            setLoading(false);
-        }
-    }
-
+    const {
+        form,
+        step,
+        loading,
+        message,
+        error,
+        handleChange,
+        handleSubmit,
+        handleResend
+    } = useSignupController();
 
     // 이메일 인증 대기 화면
     if (step === "pending") {
