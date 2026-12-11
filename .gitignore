@@ -9,6 +9,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!.env.development
 
 # Frontend
 front/node_modules/
@@ -19,3 +20,5 @@ back/.gradle/
 back/build/
 back/out/
 
+# 백엔드 로그 파일
+/back/logs/

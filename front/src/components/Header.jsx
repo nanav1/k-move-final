@@ -1,7 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Search, CircleUserRound, UserRound, LogOut } from "lucide-react";
 import { DropdownMenu, Select } from "radix-ui";
-import { ChevronDown, Check } from "lucide-react";
+import { Search, CircleUserRound, UserRound, LogOut, ShieldCheck, ChevronDown, Check } from "lucide-react";
 
 import { useAuth } from "../contexts/AuthContext";
 import { useMusicSearchController } from "../controllers/music/useMusicSearchController";
@@ -149,13 +148,27 @@ export default function Header() {
                                         <span>{user.email}</span>
                                     </DropdownMenu.Label>
 
-                                    <DropdownMenu.Item
-                                        className="member-menu-item"
-                                        onSelect={() => navigate("/mypage")}
-                                    >
-                                        <UserRound size={18} />
-                                        마이페이지
-                                    </DropdownMenu.Item>
+                                    {user.role === "ADMIN" ? (
+
+                                        <DropdownMenu.Item
+                                            className="member-menu-item"
+                                            onSelect={() => navigate("/admin")}
+                                        >
+                                            <ShieldCheck size={18} />
+                                            관리자 페이지
+                                        </DropdownMenu.Item>
+
+                                    ) : (
+
+                                        <DropdownMenu.Item
+                                            className="member-menu-item"
+                                            onSelect={() => navigate("/mypage")}
+                                        >
+                                            <UserRound size={18} />
+                                            마이페이지
+                                        </DropdownMenu.Item>
+
+                                    )}
 
                                     <DropdownMenu.Item
                                         className="member-menu-item"

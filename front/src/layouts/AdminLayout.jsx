@@ -1,16 +1,21 @@
 import { Outlet } from "react-router-dom";
+import Header from "../components/Header";
 
 //관리자레이아웃
 export default function AdminLayout() {
     return (
-        <div>
-            <aside>
-                관리자 메뉴
-            </aside>
+        <>
+            <Header />
 
-            <main>
-                <Outlet />
-            </main>
-        </div>
+            <div>
+                <aside>
+                    관리자 메뉴
+                </aside>
+
+                <main className="main-content">
+                    <Outlet />
+                </main>
+            </div>
+        </>
     );
 }
