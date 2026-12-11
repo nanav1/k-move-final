@@ -1,0 +1,102 @@
+import { useState, useEffect } from "react";
+import { AuthContext } from "./auth";
+import * as memberApi from "../api/memberApi";
+
+// 회원 인증 Provider
+export function AuthProvider({ children }) {
+
+    // 로그인 회원 정보
+    const [user, setUser] = useState(null);
+
+    // 초기 인증 확인 상태
+    const [loading, setLoading] = useState(true);
+
+    // 인증 확인 오류
+    const [authError, setAuthError] = useState("");
+
+    // 로그인 여부
+    const isLoggedIn = user !== null;
+
+
+    // 최초 접속 시 로그인 상태 확인
+    useEffect(() => {
+        let active = true;
+
+        async function checkAuth() {
+            try {
+                const response = await memberApi.getMe();
+
+                if (!active) return;
+
+                if (response.success && response.data) {
+                    setUser(response.data);
+                } else {
+                    setAuthError("회원 정보를 확인하지 못했습니다.");
+                }
+
+            } catch (err) {
+                if (!active) return;
+
+                setUser(null);
+
+                if (err.response?.status !== 401) {
+                    setAuthError("인증 상태를 확인하지 못했습니다.");
+                }
+
+            } finally {
+                if (active) setLoading(false);
+            }
+        }
+
+        checkAuth();
+
+        return () => {
+            active = false;
+        };
+
+    }, []);
+
+
+    // 로그인
+    async function login(data) {
+
+        const response = await memberApi.login(data);
+
+        if (response.success) {
+
+            setUser(response.data);
+            setAuthError("");
+        }
+
+        return response;
+    }
+
+
+    // 로그아웃
+    async function logout() {
+
+        const response = await memberApi.logout();
+
+        if (response.success) {
+            setUser(null);
+            setAuthError("");
+        }
+
+        return response;
+    }
+
+
+    return (
+        <AuthContext.Provider value={{
+            user,
+            setUser,
+            isLoggedIn,
+            loading,
+            authError,
+            login,
+            logout
+        }}>
+            {children}
+        </AuthContext.Provider>
+    );
+}

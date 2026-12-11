@@ -1,33 +1,39 @@
 import api from "./client";
 
+async function authPost(path, body) {
+    const { data } = await api.get("/auth/csrf");
+    const { headerName, token } = data.data;
+    return api.post(path, body, { headers: { [headerName]: token } });
+}
+
 //---------------------------------------------------
 // 회원가입
 export async function signup(data) {
-    const response = await api.post("/auth/signup", data);
+    const response = await authPost("/auth/signup", data);
     return response.data;
 }
 
 // 이메일 인증
 export async function verifyEmail(token) {
-    const response = await api.post("/auth/verify-email", { token });
+    const response = await authPost("/auth/verify-email", { token });
     return response.data;
 }
 
 // 인증메일 재발송
-export async function resendVerification(email) {
-    const response = await api.post("/auth/resend-verification", { email });
+export async function resendVerification(email, password) {
+    const response = await authPost("/auth/resend-verification", { email, password });
     return response.data;
 }
 
 // 로그인
 export async function login(data) {
-    const response = await api.post("/auth/login", data);
+    const response = await authPost("/auth/login", data);
     return response.data;
 }
 
 // 로그아웃
 export async function logout() {
-    const response = await api.post("/auth/logout");
+    const response = await authPost("/auth/logout");
     return response.data;
 }
 

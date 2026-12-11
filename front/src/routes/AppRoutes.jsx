@@ -1,3 +1,4 @@
+import EmailVerificationPage from "../pages/auth/EmailVerificationPage";
 import { Routes, Route } from "react-router-dom";
 
 // 공통 레이아웃
@@ -76,6 +77,7 @@ export default function AppRoutes() {
                 <Route path="/mypage" element={<MyPage />} />
                 {/* SCR-014 회원가입 화면 */}
                 <Route path="/signup" element={<SignupPage />} />
+                <Route path="/verify-email" element={<EmailVerificationPage />} />
                 {/* SCR-015 로그인 화면 */}
                 <Route path="/login" element={<LoginPage />} />
                 {/* SCR-016 회원 정보 관리 화면 */}

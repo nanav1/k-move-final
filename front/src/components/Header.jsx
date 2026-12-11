@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Search, CircleUserRound } from "lucide-react";
 import { useState } from "react";
 
+import { useAuth } from "../contexts/auth";
 import "./Header.css";
 
 // 공통헤더
@@ -11,6 +12,23 @@ export default function Header() {
 
     const [type, setType] = useState("artist"); // 검색대상
     const [query, setQuery] = useState("");     // 검색어
+
+    const { user, logout } = useAuth();
+    const [logoutError, setLogoutError] = useState("");
+    const [loggingOut, setLoggingOut] = useState(false);
+
+    async function handleLogout() {
+        setLoggingOut(true);
+        setLogoutError("");
+        try {
+            await logout();
+            navigate("/");
+        } catch (err) {
+            setLogoutError(err.response?.data?.message || "로그아웃에 실패했습니다.");
+        } finally {
+            setLoggingOut(false);
+        }
+    }
 
     // 검색
     function handleSearch(e) {
@@ -67,10 +85,22 @@ export default function Header() {
                 </form>
 
                 {/* 회원 메뉴 */}
-                <Link to="/login" className="login-button">
-                    <CircleUserRound size={22} />
-                    로그인
-                </Link>
+                <div className="header-member-menu">
+                    {user ? (
+                        <>
+                            <Link to="/mypage" className="login-button">{user.nickname}</Link>
+                            <button type="button" className="login-button" onClick={handleLogout} disabled={loggingOut}>
+                                로그아웃
+                            </button>
+                            {logoutError && <span role="alert">{logoutError}</span>}
+                        </>
+                    ) : (
+                        <Link to="/login" className="login-button">
+                            <CircleUserRound size={22} />
+                            로그인
+                        </Link>
+                    )}
+                </div>
 
             </div>
         </header>
