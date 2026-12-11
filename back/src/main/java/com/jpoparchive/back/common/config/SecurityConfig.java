@@ -14,7 +14,7 @@ public class SecurityConfig {
 
         // 접근권한
         http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/health").permitAll()
+                .requestMatchers("/api/health", "/api/search").permitAll()
                 .anyRequest().authenticated()
         );
 
