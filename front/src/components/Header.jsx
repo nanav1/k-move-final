@@ -1,28 +1,35 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Search, CircleUserRound, UserRound, LogOut } from "lucide-react";
 import { DropdownMenu, Select } from "radix-ui";
 import { ChevronDown, Check } from "lucide-react";
 
-import { useHeaderController } from "../controllers/common/useHeaderController";
+import { useAuth } from "../contexts/AuthContext";
+import { useMusicSearchController } from "../controllers/music/useMusicSearchController";
+import { useLogoutController } from "../controllers/auth/useLogoutController";
 
 import "./Header.css";
-
 // 공통 헤더
 export default function Header() {
 
+    const navigate = useNavigate();
+
+    // 음악 검색
     const {
         type,
         setType,
         query,
         setQuery,
-        user,
-        isLoggedIn,
-        loading,
+        handleSearch
+    } = useMusicSearchController();
+
+    // 회원 인증 정보
+    const { user, isLoggedIn, loading } = useAuth();
+
+    // 로그아웃
+    const {
         logoutLoading,
-        handleSearch,
-        handleMyPage,
         handleLogout
-    } = useHeaderController();
+    } = useLogoutController();
 
     return (
         <header className="site-header">
@@ -144,7 +151,7 @@ export default function Header() {
 
                                     <DropdownMenu.Item
                                         className="member-menu-item"
-                                        onSelect={handleMyPage}
+                                        onSelect={() => navigate("/mypage")}
                                     >
                                         <UserRound size={18} />
                                         마이페이지
