@@ -1,4 +1,5 @@
 import { Routes, Route } from "react-router-dom";
+import EmailVerificationPage from "../pages/auth/EmailVerificationPage";
 
 // 공통 레이아웃
 import MainLayout from "../layouts/MainLayout";
@@ -44,7 +45,7 @@ import ArtistConcertsPage from "../pages/concert/ArtistConcertsPage";
 // SCR-025 아티스트별 앨범 목록 화면
 import ArtistAlbumsPage from "../pages/music/ArtistAlbumsPage";
 
-
+import ProtectedRoute from "./ProtectedRoute";
 
 export default function AppRoutes() {
     return (
@@ -64,26 +65,42 @@ export default function AppRoutes() {
                 <Route path="/songs/:songId" element={<SongDetailPage />} />
                 {/* SCR-007 공연 상세 화면 */}
                 <Route path="/concerts/:concertId" element={<ConcertDetailPage />} />
-                {/* SCR-008 공연 후기 작성, 수정 화면 */}
-                <Route path="/reviews/concert/write" element={<ConcertReviewEditor />} />
-                <Route path="/reviews/concert/:reviewId/edit" element={<ConcertReviewEditor />} />
-                {/* SCR-009 음악 감상 작성, 수정 화면 */}
-                <Route path="/reviews/music/write" element={<MusicReviewEditor />} />
-                <Route path="/reviews/music/:reviewId/edit" element={<MusicReviewEditor />} />
+
                 {/* SCR-010 기록 상세 화면 */}
                 <Route path="/reviews/:reviewId" element={<ReviewDetailPage />} />
-                {/* SCR-011 마이페이지 */}
-                <Route path="/mypage" element={<MyPage />} />
+
                 {/* SCR-014 회원가입 화면 */}
                 <Route path="/signup" element={<SignupPage />} />
+                {/* SCR-014 이메일 인증 */}
+                <Route path="/verify-email" element={<EmailVerificationPage />} />
                 {/* SCR-015 로그인 화면 */}
                 <Route path="/login" element={<LoginPage />} />
-                {/* SCR-016 회원 정보 관리 화면 */}
-                <Route path="/mypage/settings" element={<ProfileSettingsPage />} />
+
                 {/* SCR-024 아티스트별 공연 목록 화면 */}
                 <Route path="/artists/:artistId/concerts" element={<ArtistConcertsPage />} />
                 {/* SCR-025 아티스트별 앨범 목록 화면 */}
                 <Route path="/artists/:artistId/albums" element={<ArtistAlbumsPage />} />
+
+                {/* 회원 전용 화면 */}
+                <Route element={<ProtectedRoute />}>
+
+                    {/* SCR-008 공연 후기 작성, 수정 화면 */}
+                    <Route path="/reviews/concert/write" element={<ConcertReviewEditor />} />
+                    <Route path="/reviews/concert/:reviewId/edit" element={<ConcertReviewEditor />} />
+
+                    {/* SCR-009 음악 감상 작성, 수정 화면 */}
+                    <Route path="/reviews/music/write" element={<MusicReviewEditor />} />
+                    <Route path="/reviews/music/:reviewId/edit" element={<MusicReviewEditor />} />
+
+                    {/* SCR-011 마이페이지 */}
+                    <Route path="/mypage" element={<MyPage />} />
+
+                    {/* SCR-016 회원 정보 관리 화면 */}
+                    <Route path="/mypage/settings" element={<ProfileSettingsPage />} />
+
+                </Route>
+
+
 
                 <Route path="*" element={<h1>404</h1>} />
             </Route>
