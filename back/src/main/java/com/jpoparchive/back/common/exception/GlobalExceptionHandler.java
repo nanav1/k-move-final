@@ -1,6 +1,7 @@
 package com.jpoparchive.back.common.exception;
 
 import com.jpoparchive.back.common.response.ApiResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -9,10 +10,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 // 공통 예외 처리
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    // 20261211_ldg0819 lombok log로 변경
+//    private static final Logger log =
+//            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     // 서비스예외 처리
     @ExceptionHandler(BusinessException.class)
