@@ -1,292 +1,38 @@
-
-import { useState, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useRef } from "react";
+import { Link } from "react-router-dom";
 import { ArrowLeft, CircleUserRound } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { useAuth } from "../../contexts/AuthContext";
-import * as memberApi from "../../api/memberApi";
+
+import { useProfileSettingsController } from "../../controllers/member/useProfileSettingsController";
 
 import "./ProfileSettingsPage.css";
 
 // SCR-016 회원 정보 관리 화면
 export default function ProfileSettingsPage() {
 
-    const navigate = useNavigate();
-    const { user, setUser } = useAuth();
-
-    // 닉네임
-    const [nickname, setNickname] = useState(user.nickname);
-
-    // 비밀번호
-    const [password, setPassword] = useState({
-        currentPassword: "",
-        newPassword: "",
-        passwordConfirm: ""
-    });
-
     // 프로필 사진 입력 참조
     const fileRef = useRef(null);
 
-    // 회원 탈퇴
-    const [deleteOpen, setDeleteOpen] = useState(false);
-    const [deletePassword, setDeletePassword] = useState("");
-    const [deleteConfirm, setDeleteConfirm] = useState(false);
-
-    // 요청 처리 상태
-    const [loading, setLoading] = useState("");
-
-    // 항목별 결과 메시지
-    const [message, setMessage] = useState({});
-
-    // 결과 메시지 표시
-    function showMessage(key, text) {
-        setMessage(prev => ({
-            ...prev,
-            [key]: text
-        }));
-    }
-
-    // API 요청
-    async function handleRequest(key, request, onSuccess) {
-
-        if (loading) return;
-
-        setLoading(key);
-        showMessage(key, "");
-
-        try {
-            const response = await request();
-
-            if (response.success) {
-                await onSuccess(response.data);
-            } else {
-                showMessage(
-                    key,
-                    response.message || "요청에 실패했습니다."
-                );
-            }
-
-        } catch (err) {
-            showMessage(
-                key,
-                err.response?.data?.message ||
-                err.message ||
-                "요청 처리에 실패했습니다."
-            );
-        } finally {
-            setLoading("");
-        }
-    }
-
-    // 회원 정보 갱신
-    async function refreshUser() {
-        const response = await memberApi.getMe();
-
-        if (!response.success || !response.data) {
-            throw new Error("회원 정보 갱신에 실패했습니다.");
-        }
-
-        setUser(response.data);
-    }
-
-    // 닉네임 변경
-    async function handleNickname() {
-
-        const value = nickname.trim();
-
-        if (value.length < 2 || value.length > 20) {
-            showMessage(
-                "nickname",
-                "닉네임은 2~20자로 입력해주세요."
-            );
-            return;
-        }
-
-        await handleRequest(
-            "nickname",
-            () => memberApi.updateMe({ nickname: value }),
-            () => {
-                setUser(prev => ({
-                    ...prev,
-                    nickname: value
-                }));
-
-                setNickname(value);
-
-                showMessage(
-                    "nickname",
-                    "닉네임이 변경되었습니다."
-                );
-            }
-        );
-    }
-
-
-
-    // 비밀번호 변경
-    function handlePasswordChange(e) {
-
-        const { name, value } = e.target;
-
-        setPassword(prev => ({
-            ...prev,
-            [name]: value
-        }));
-
-        showMessage("password", "");
-    }
-
-    async function handleChangePassword() {
-
-        if (!password.currentPassword) {
-            showMessage(
-                "password",
-                "현재 비밀번호를 입력해주세요."
-            );
-            return;
-        }
-
-        if (password.newPassword.length < 8) {
-            showMessage(
-                "password",
-                "새 비밀번호는 8자 이상이어야 합니다."
-            );
-            return;
-        }
-
-        if (password.newPassword !== password.passwordConfirm) {
-            showMessage(
-                "password",
-                "새 비밀번호가 일치하지 않습니다."
-            );
-            return;
-        }
-
-        await handleRequest(
-            "password",
-            () => memberApi.changePassword({
-                currentPassword: password.currentPassword,
-                newPassword: password.newPassword
-            }),
-            () => {
-                setPassword({
-                    currentPassword: "",
-                    newPassword: "",
-                    passwordConfirm: ""
-                });
-
-                showMessage(
-                    "password",
-                    "비밀번호가 변경되었습니다."
-                );
-            }
-        );
-    }
-
-    // 프로필 사진 관리
-    async function handleProfileImage(e) {
-
-        const file = e.target.files[0];
-
-        e.target.value = "";
-
-        if (!file || loading) return;
-
-        // 이미지 형식
-        const allowedTypes = [
-            "image/jpeg",
-            "image/png",
-            "image/webp"
-        ];
-
-        if (!allowedTypes.includes(file.type)) {
-            showMessage(
-                "profile",
-                "지원하지 않는 이미지 형식입니다."
-            );
-            return;
-        }
-
-        if (file.size > 5 * 1024 * 1024) {
-            showMessage(
-                "profile",
-                "이미지는 최대 5MB까지 등록할 수 있습니다."
-            );
-            return;
-        }
-
-        const formData = new FormData();
-        formData.append("file", file);
-
-        await handleRequest(
-            "profile",
-            () => memberApi.updateProfileImage(formData),
-            async () => {
-                await refreshUser();
-
-                showMessage(
-                    "profile",
-                    "프로필 사진이 변경되었습니다."
-                );
-            }
-        );
-    }
-
-    // 프로필 사진 삭제
-    async function handleDeleteProfileImage() {
-
-        await handleRequest(
-            "profile",
-            () => memberApi.deleteProfileImage(),
-            async () => {
-                await refreshUser();
-
-                showMessage(
-                    "profile",
-                    "프로필 사진이 삭제되었습니다."
-                );
-            }
-        );
-    }
-
-
-    // --------------------------------------------------
-    // 회원 탈퇴
-    // --------------------------------------------------
-
-    async function handleDelete() {
-
-        if (!deleteConfirm || !deletePassword) return;
-
-        await handleRequest(
-            "delete",
-            () => memberApi.deleteMe({
-                currentPassword: deletePassword
-            }),
-            () => {
-                setDeleteOpen(false);
-                setDeletePassword("");
-                setDeleteConfirm(false);
-
-                setUser(null);
-
-                navigate("/", { replace: true });
-            }
-        );
-    }
-
-    // 탈퇴 모달 상태 변경
-    function handleDeleteOpenChange(open) {
-
-        if (loading) return;
-
-        setDeleteOpen(open);
-        setDeletePassword("");
-        setDeleteConfirm(false);
-
-        showMessage("delete", "");
-    }
-
+    const {
+        user,
+        nickname,
+        password,
+        deleteOpen,
+        deletePassword,
+        deleteConfirm,
+        loading,
+        message,
+        setDeletePassword,
+        setDeleteConfirm,
+        handleNicknameChange,
+        handleNickname,
+        handlePasswordChange,
+        handleChangePassword,
+        handleProfileImage,
+        handleDeleteProfileImage,
+        handleDelete,
+        handleDeleteOpenChange
+    } = useProfileSettingsController();
 
     return (
         <section className="settings-page">
@@ -398,10 +144,7 @@ export default function ProfileSettingsPage() {
                             id="nickname"
                             type="text"
                             value={nickname}
-                            onChange={e => {
-                                setNickname(e.target.value);
-                                showMessage("nickname", "");
-                            }}
+                            onChange={handleNicknameChange}
                             maxLength={20}
                             disabled={!!loading}
                         />

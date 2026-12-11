@@ -1,68 +1,28 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Search, CircleUserRound, UserRound, LogOut } from "lucide-react";
-import { useState } from "react";
-import { useAuth } from "../contexts/AuthContext";
 import { DropdownMenu, Select } from "radix-ui";
 import { ChevronDown, Check } from "lucide-react";
 
+import { useHeaderController } from "../controllers/common/useHeaderController";
+
 import "./Header.css";
 
-// 공통헤더
+// 공통 헤더
 export default function Header() {
 
-    const navigate = useNavigate();
-
-    // 검색대상
-    const [type, setType] = useState("artist"); 
-
-    // 검색어
-    const [query, setQuery] = useState("");     
-
-    // 회원 인증 정보
-    const { user, isLoggedIn, loading, logout } = useAuth();
-
-    // 로그아웃 요청 상태
-    const [logoutLoading, setLogoutLoading] = useState(false);
-    
-    // 검색
-    function handleSearch(e) {
-        e.preventDefault();
-
-        if (!query.trim()) return;
-
-        const params = new URLSearchParams({
-            type: type,
-            query: query.trim()
-        });
-
-        navigate(`/search?${params.toString()}`);
-    }
-
-    // 로그아웃
-    async function handleLogout() {
-
-        if (logoutLoading) return;
-
-        setLogoutLoading(true);
-
-        try {
-            const response = await logout();
-
-            if (response.success) {
-                navigate("/");
-            } else {
-                alert(response.message || "로그아웃에 실패했습니다.");
-            }
-
-        } catch (err) {
-            alert(
-                err.response?.data?.message ||
-                "로그아웃에 실패했습니다."
-            );
-        } finally {
-            setLogoutLoading(false);
-        }
-    }
+    const {
+        type,
+        setType,
+        query,
+        setQuery,
+        user,
+        isLoggedIn,
+        loading,
+        logoutLoading,
+        handleSearch,
+        handleMyPage,
+        handleLogout
+    } = useHeaderController();
 
     return (
         <header className="site-header">
@@ -184,7 +144,7 @@ export default function Header() {
 
                                     <DropdownMenu.Item
                                         className="member-menu-item"
-                                        onSelect={() => navigate("/mypage")}
+                                        onSelect={handleMyPage}
                                     >
                                         <UserRound size={18} />
                                         마이페이지
