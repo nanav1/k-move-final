@@ -50,9 +50,9 @@ public class SecurityConfig {
 
             // 개발 모드 (개발 종료 후 제거)
             configureDevAuthorization(auth, environment);
+            // ------------------------------------------------
 
             auth.anyRequest().authenticated();
-            // ------------------------------------------------
         });
 
         // 로그아웃 설정
