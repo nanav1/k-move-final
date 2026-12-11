@@ -45,10 +45,14 @@ public class SecurityConfig {
 
             auth.requestMatchers("/api/health").permitAll();
 
-            // DEV ONLY
+            // 관리자 전용 API
+            auth.requestMatchers("/api/admin/**").hasRole("ADMIN");
+
+            // 개발 모드 (개발 종료 후 제거)
             configureDevAuthorization(auth, environment);
 
             auth.anyRequest().authenticated();
+            // ------------------------------------------------
         });
 
         // 로그아웃 설정
