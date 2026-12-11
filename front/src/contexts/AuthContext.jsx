@@ -5,8 +5,13 @@ import * as memberApi from "../api/memberApi";
 const AuthContext = createContext(null);
 
 // 회원 인증 Provider
-export function AuthProvider({ children }) {
-
+export function AuthProvider({
+    children
+    // ----------------------------------------------------------------
+    ,restoreSession = memberApi.getMe // 개발 모드 (개발 종료 후 제거)
+    , logoutSession = memberApi.logout
+    //-----------------------------------------------------------------
+}) {
     // 로그인 회원 정보
     const [user, setUser] = useState(null);
 
@@ -24,15 +29,22 @@ export function AuthProvider({ children }) {
     useEffect(() => {
         let active = true;
 
+        setLoading(true);
+        setAuthError("");
+
         async function checkAuth() {
             try {
-                const response = await memberApi.getMe();
+                // const response = await memberApi.getMe();
+                // 개발 모드 (개발 종료 후 바로 위의 기존 코드로 복원)
+                const response = await restoreSession();
+                //------------------------------------------------
 
                 if (!active) return;
 
                 if (response.success && response.data) {
                     setUser(response.data);
                 } else {
+                    setUser(null);
                     setAuthError("회원 정보를 확인하지 못했습니다.");
                 }
 
@@ -56,8 +68,9 @@ export function AuthProvider({ children }) {
             active = false;
         };
 
-    }, []);
-
+    // }, []);
+    }, [restoreSession]); // 개발 모드 (개발 종료 후 바로 위의 코드로 복원)
+    // --------------------------------------------------------------
 
     // 로그인
     async function login(data) {
@@ -83,7 +96,10 @@ export function AuthProvider({ children }) {
     // 로그아웃
     async function logout() {
 
-        const response = await memberApi.logout();
+        // const response = await memberApi.logout();
+        // 개발 모드 (개발 종료 후 바로 위의 기존 코드로 복원)
+        const response = await logoutSession();
+        // ------------------------------------------------------------
 
         if (response.success) {
             setUser(null);
@@ -93,11 +109,16 @@ export function AuthProvider({ children }) {
         return response;
     }
 
+    // 회원 인증 상태 변경
+    function updateUser(member) {
+        setUser(member);
+        setAuthError("");
+    }
 
     return (
         <AuthContext.Provider value={{
             user,
-            setUser,
+            setUser: updateUser,
             isLoggedIn,
             loading,
             authError,

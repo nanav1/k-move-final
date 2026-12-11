@@ -1,0 +1,150 @@
+/* 개발자 전용 패널 */
+.dev-panel {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 9999;
+
+    width: 260px;
+
+    background-color: #171717;
+    color: #ffffff;
+
+    border: 1px solid #404040;
+    border-radius: 10px;
+
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+
+    font-size: 13px;
+    overflow: hidden;
+}
+
+/* 패널 헤더 */
+.dev-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 12px 16px;
+
+    background-color: #262626;
+    color: #fbbf24;
+
+    font-weight: 700;
+}
+
+.dev-panel-header button {
+    background: none;
+    border: none;
+    color: #ffffff;
+
+    font-size: 18px;
+    cursor: pointer;
+}
+
+/* 패널 본문 */
+.dev-panel-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    padding: 16px;
+}
+
+/* 인증 모드 전환 영역 */
+.dev-panel-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* 인증 모드 전환 버튼 */
+.dev-toggle {
+    padding: 5px 14px;
+
+    background-color: #404040;
+    color: #ffffff;
+
+    border: none;
+    border-radius: 5px;
+
+    cursor: pointer;
+}
+
+.dev-toggle[data-state="checked"] {
+    background-color: #16a34a;
+}
+
+/* 현재 계정 정보 */
+.dev-panel-status {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+
+    padding: 12px;
+
+    background-color: #262626;
+    border-radius: 6px;
+}
+
+.dev-panel-status span,
+.dev-panel-status small {
+    color: #a3a3a3;
+    font-size: 12px;
+}
+
+.dev-panel-status strong {
+    font-size: 18px;
+    color: #ffffff;
+}
+
+/* 간편 인증 버튼 영역 */
+.dev-panel-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.dev-panel-actions button {
+    padding: 9px 6px;
+
+    background-color: #262626;
+    color: #ffffff;
+
+    border: 1px solid #525252;
+    border-radius: 5px;
+
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.dev-panel-actions button:hover:not(:disabled) {
+    background-color: #404040;
+}
+
+.dev-panel-actions button:last-child {
+    grid-column: 1 / -1;
+}
+
+/* 버튼 비활성화 */
+.dev-panel button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 안내 메시지 */
+.dev-panel-guide {
+    margin: 0;
+
+    color: #a3a3a3;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* 오류 메시지 */
+.dev-panel-error {
+    margin: 0;
+
+    color: #f87171;
+    font-size: 12px;
+}
