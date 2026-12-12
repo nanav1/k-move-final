@@ -13,9 +13,29 @@ public class MusicBrainzClient {
             .build();
 
     public Map<?,?> search(String type, String query) {
-        return client.get()
-                .uri("/{type}?query={query}&fmt=json", type, query)
-                .retrieve()
-                .body(Map.class);
+
+        for (int i = 1; i<=3; i++) {
+            try {
+                System.out.println(i+"번째 요청");
+
+                Map<?,?> result = client.get()
+                        .uri("/{type}?query={query}&fmt=json", type, query)
+                        .retrieve()
+                        .body(Map.class);
+
+                System.out.println(i+"번째 요청 성공");
+            } catch (Exception e){
+                System.out.println(i+"번째 요청 실패");
+                System.out.println(e.getMessage());
+            }
+
+            try {
+                Thread.sleep(1500);
+            }catch (InterruptedException e){
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return null;
     }
 }

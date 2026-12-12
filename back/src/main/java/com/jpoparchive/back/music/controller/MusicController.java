@@ -20,7 +20,7 @@ public class MusicController {
 
     @GetMapping("/api/search")
     public ApiResponse<Map<?,?>> search(@ModelAttribute SearchRequest request) {
-
+        System.out.println(request);
         return  ApiResponse.success(musicService.search(request));
     }
 }
