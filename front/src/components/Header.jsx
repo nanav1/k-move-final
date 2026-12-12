@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { DropdownMenu, Select } from "radix-ui";
 import { Search, CircleUserRound, UserRound, LogOut, ShieldCheck, ChevronDown, Check } from "lucide-react";
 
@@ -11,6 +11,7 @@ import "./Header.css";
 export default function Header() {
 
     const navigate = useNavigate();
+    const location = useLocation();
 
     // 음악 검색
     const {
@@ -185,7 +186,15 @@ export default function Header() {
                         </DropdownMenu.Root>
 
                     ) : (
-                        <Link to="/login" className="login-button">
+                        <Link
+                            to="/login"
+                            className="login-button"
+                            state={{
+                                from: ["/login", "/signup"].includes(location.pathname)
+                                    ? location.state?.from
+                                    : location
+                            }}
+                        >
                             <CircleUserRound size={22} />
                             로그인
                         </Link>

@@ -1,6 +1,17 @@
 // 이메일 형식 검증
 export function isValidEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
+    const normalizedEmail = email.trim();
+
+    return normalizedEmail.length <= 255 &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail);
+}
+
+
+// 비밀번호 바이트 길이 검증
+function isValidPasswordLength(password) {
+
+    return new TextEncoder().encode(password).length <= 72;
 }
 
 
@@ -37,7 +48,12 @@ export function validateSignup(form) {
     }
 
     if (form.password.length < 8) {
+
         errors.password = "비밀번호는 8자 이상이어야 합니다.";
+
+    } else if (!isValidPasswordLength(form.password)) {
+
+        errors.password = "비밀번호는 72바이트 이하여야 합니다.";
     }
 
     if (!form.passwordConfirm ||

@@ -22,3 +22,6 @@ back/out/
 
 # 백엔드 로그 파일
 /back/logs/
+
+# 인증 테스트용 쿠키
+/back/cookies.txt

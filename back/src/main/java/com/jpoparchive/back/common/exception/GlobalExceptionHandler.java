@@ -7,6 +7,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 // 공통 예외 처리
 @RestControllerAdvice
@@ -26,7 +28,44 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(errorCode.getStatus())
-                .body(ApiResponse.fail(e.getMessage()));
+                .body(ApiResponse.fail(errorCode.name(), e.getMessage()));
+    }
+
+    // 입력값 검증 예외 처리
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiResponse<Void>> handleValidationException(
+            MethodArgumentNotValidException e
+    ) {
+
+        ErrorCode errorCode = ErrorCode.BAD_REQUEST;
+
+        // 입력값 검증 오류 메시지 조회
+        String message = e.getBindingResult()
+                .getAllErrors()
+                .stream()
+                .findFirst()
+                .map(error -> error.getDefaultMessage())
+                .orElse(errorCode.getMessage());
+
+        return ResponseEntity
+                .status(errorCode.getStatus())
+                .body(ApiResponse.fail(errorCode.name(), message));
+    }
+
+    // 요청 본문 형식 오류 처리
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidRequestBody(
+            HttpMessageNotReadableException e
+    ) {
+
+        ErrorCode errorCode = ErrorCode.BAD_REQUEST;
+
+        return ResponseEntity
+                .status(errorCode.getStatus())
+                .body(ApiResponse.fail(
+                        errorCode.name(),
+                        errorCode.getMessage()
+                ));
     }
 
     // 그 외의 예외는 다 여기서
@@ -40,6 +79,6 @@ public class GlobalExceptionHandler {
 
         return ResponseEntity
                 .status(errorCode.getStatus())
-                .body(ApiResponse.fail(errorCode.getMessage()));
+                .body(ApiResponse.fail(errorCode.name(), errorCode.getMessage()));
     }
 }

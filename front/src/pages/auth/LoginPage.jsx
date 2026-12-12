@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useLoginController } from "../../controllers/auth/useLoginController";
 
 import "./Auth.css";
@@ -6,18 +6,16 @@ import "./Auth.css";
 // SCR-015 로그인 화면
 export default function LoginPage() {
 
+    const location = useLocation();
+
     const {
         form,
         loading,
         authLoading,
         error,
         message,
-        unverifiedEmail,
-        resending,
-        resendMessage,
         handleChange,
-        handleSubmit,
-        handleResend
+        handleSubmit
     } = useLoginController();
 
     return (
@@ -45,7 +43,7 @@ export default function LoginPage() {
                             autoComplete="email"
                             value={form.email}
                             onChange={handleChange}
-                            disabled={loading || resending}
+                            disabled={loading}
                             className={error.email ? "input-error" : ""}
                         />
 
@@ -70,7 +68,7 @@ export default function LoginPage() {
                             autoComplete="current-password"
                             value={form.password}
                             onChange={handleChange}
-                            disabled={loading || resending}
+                            disabled={loading}
                             className={error.password ? "input-error" : ""}
                         />
 
@@ -93,48 +91,23 @@ export default function LoginPage() {
                     <button
                         type="submit"
                         className="auth-submit"
-                        disabled={loading || authLoading || resending}
+                        disabled={loading || authLoading}
                     >
                         {loading ? "로그인 중..." : "로그인"}
                     </button>
-
-                    {/* 이메일 미인증 안내 */}
-                    {unverifiedEmail && (
-
-                        <div className="auth-verification-notice">
-
-                            <strong>이메일 인증이 필요합니다.</strong>
-
-                            <p>
-                                {unverifiedEmail}의 인증을 완료해주세요.
-                            </p>
-
-                            <button
-                                type="button"
-                                className="auth-resend-button"
-                                onClick={handleResend}
-                                disabled={resending || loading}
-                            >
-                                {resending
-                                    ? "발송 중..."
-                                    : "인증 메일 재발송"}
-                            </button>
-
-                            {resendMessage && (
-                                <p role="status">
-                                    {resendMessage}
-                                </p>
-                            )}
-
-                        </div>
-                    )}
 
                 </form>
 
                 {/* 회원가입 이동 */}
                 <div className="auth-footer">
                     아직 계정이 없으신가요?
-                    <Link to="/signup">회원가입</Link>
+
+                    <Link
+                        to="/signup"
+                        state={{ from: location.state?.from }}
+                    >
+                        회원가입
+                    </Link>
                 </div>
 
             </div>
