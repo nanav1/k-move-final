@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import { MailCheck } from "lucide-react";
 import { useSignupController } from "../../controllers/auth/useSignupController";
+import { MailCheck, CircleCheck } from "lucide-react";
 
 import "./Auth.css";
 
@@ -13,13 +13,39 @@ export default function SignupPage() {
         loading,
         message,
         error,
+        verificationCode,
+        remainingSeconds,
+        expired,
+        verificationBlocked,
+        sessionExpired,
         handleChange,
+        handleCodeChange,
         handleSubmit,
+        handleVerify,
         handleResend
     } = useSignupController();
 
+    // 기존 인증 상태 확인 중
+    if (step === "restoring") {
+
+        return (
+            <section className="auth-page">
+                <div className="auth-card">
+                    <div className="auth-guide">
+                        <p>인증 상태를 확인하고 있습니다.</p>
+                    </div>
+                </div>
+            </section>
+        );
+    }
+
+
     // 이메일 인증 대기 화면
     if (step === "pending") {
+
+        const remainingTime = remainingSeconds === null
+            ? "--:--"
+            : `${String(Math.floor(remainingSeconds / 60)).padStart(2, "0")}:${String(remainingSeconds % 60).padStart(2, "0")}`;
 
         return (
             <section className="auth-page">
@@ -33,40 +59,119 @@ export default function SignupPage() {
 
                         <strong>{form.email}</strong>
 
-                        <p>
-                            인증 메일을 발송했습니다.
-                        </p>
-
-                        <p>
-                            이메일에 포함된 인증 링크를 눌러
-                            회원가입을 완료해주세요.
+                        <p>이메일로 발송된 인증번호를 입력해 주세요.
+                            <br/>
+                            이 화면을 벗어나도 가입하신 이메일과 비밀번호로 로그인하면 24시간 동안 다시 이메일 인증을 진행할 수 있습니다.
                         </p>
 
                     </div>
 
-                    {/* 재발송 결과 */}
-                    {message && (
-                        <p className="auth-message" role="status">
-                            {message}
-                        </p>
-                    )}
+                    <form
+                        className="auth-form"
+                        onSubmit={handleVerify}
+                        noValidate
+                    >
 
-                    {/* 인증 메일 재발송 */}
+                        {/* 인증번호 입력 */}
+                        <div className="auth-field">
+
+                            <label htmlFor="verificationCode">
+                                인증번호
+                            </label>
+
+                            <div className="auth-code-field">
+
+                                <input
+                                    id="verificationCode"
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                    placeholder="인증번호 6자리"
+                                    maxLength={6}
+                                    value={verificationCode}
+                                    onChange={handleCodeChange}
+                                    disabled={
+                                        loading ||
+                                        expired ||
+                                        verificationBlocked ||
+                                        sessionExpired
+                                    }
+                                />
+
+                                <span className="auth-countdown">
+                                    {remainingTime}
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        {/* 인증 결과 */}
+                        {message && (
+                            <p className="auth-message" role="status">
+                                {message}
+                            </p>
+                        )}
+
+                        {/* 인증번호 만료 안내 */}
+                        {expired && !message && (
+                            <p className="auth-error">
+                                인증번호가 만료되었습니다.
+                            </p>
+                        )}
+
+                        {/* 인증 버튼 */}
+                        <button
+                            type="submit"
+                            className="auth-submit"
+                            disabled={
+                                loading ||
+                                expired ||
+                                verificationBlocked ||
+                                sessionExpired ||
+                                verificationCode.length !== 6
+                            }
+                        >
+                            {loading ? "처리 중..." : "인증하기"}
+                        </button>
+
+                    </form>
+
+                    {/* 인증번호 재발송 */}
                     <button
                         type="button"
-                        className="auth-submit"
+                        className="auth-resend"
                         onClick={handleResend}
-                        disabled={loading}
+                        disabled={loading || sessionExpired}
                     >
-                        {loading
-                            ? "처리 중..."
-                            : "인증 메일 재발송"}
+                        인증번호 재발송
                     </button>
 
                     <div className="auth-footer">
                         <Link to="/login">
                             로그인 화면으로 이동
                         </Link>
+                    </div>
+
+                </div>
+            </section>
+        );
+    }
+
+
+    // 회원가입 완료 화면
+    if (step === "completed") {
+
+        return (
+            <section className="auth-page">
+                <div className="auth-card">
+
+                    <div className="auth-guide">
+
+                        <CircleCheck size={48} />
+
+                        <h1>회원가입이 완료되었습니다.</h1>
+
                     </div>
 
                 </div>

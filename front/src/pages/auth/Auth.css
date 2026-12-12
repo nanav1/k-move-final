@@ -1,4 +1,4 @@
-/* 로그인 공통 레이아웃 */
+/* 인증 화면 공통 레이아웃 */
 .auth-page {
     display: flex;
     justify-content: center;
@@ -19,6 +19,7 @@
     text-align: center;
     font-size: 24px;
 }
+
 
 /* 입력 폼 */
 .auth-form {
@@ -53,8 +54,15 @@
     border-color: var(--color-primary);
 }
 
+.auth-field input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
 /* 제출 버튼 */
 .auth-submit {
+    width: 100%;
     height: 44px;
     margin-top: 8px;
     border: none;
@@ -63,6 +71,12 @@
     color: white;
     font-weight: 500;
 }
+
+.auth-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 
 /* 하단 화면 이동 */
 .auth-footer {
@@ -79,6 +93,7 @@
     font-weight: 500;
 }
 
+
 /* 입력 오류 */
 .auth-error {
     color: #dc2626;
@@ -88,6 +103,7 @@
 .auth-field input.input-error {
     border-color: #dc2626;
 }
+
 
 /* 이메일 인증 안내 */
 .auth-guide {
@@ -104,6 +120,10 @@
     color: var(--color-primary);
 }
 
+.auth-guide h1 {
+    margin: 8px 0;
+}
+
 .auth-guide p {
     margin: 0;
     font-size: 14px;
@@ -117,65 +137,61 @@
     overflow-wrap: anywhere;
 }
 
-.auth-submit {
-    width: 100%;
-}
 
-.auth-submit:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-}
-
-/* 화면 이동 버튼 */
-.auth-link {
+/* 인증번호 입력 영역 */
+.auth-code-field {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
 }
 
-/* 인증 안내 제목 */
-.auth-guide h1 {
-    margin: 8px 0;
+.auth-code-field input {
+    padding-right: 76px;
+    font-size: 16px;
+    letter-spacing: 2px;
 }
 
-/* 미인증 계정 안내 */
-.auth-verification-notice {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-    border: 1px solid var(--color-border);
-    border-radius: var(--border-radius);
-    background-color: var(--color-background);
-    font-size: 13px;
-    overflow-wrap: anywhere;
-}
-
-.auth-verification-notice strong {
-    color: var(--color-primary);
+.auth-code-field input::placeholder {
     font-size: 14px;
+    letter-spacing: normal;
 }
 
-.auth-verification-notice p {
-    margin: 0;
-    line-height: 1.5;
+
+/* 인증번호 남은 시간 */
+.auth-countdown {
+    position: absolute;
+    right: 12px;
+    color: #dc2626;
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+}
+
+
+/* 인증번호 재발송 */
+.auth-resend {
+    display: block;
+    width: fit-content;
+    margin: 16px auto 0;
+    padding: 4px 8px;
+    border: none;
+    background: transparent;
     color: var(--color-text-secondary);
-}
-
-.auth-resend-button {
-    min-height: 40px;
-    padding: 8px 12px;
-    border: 1px solid var(--color-primary);
-    border-radius: var(--border-radius);
-    background-color: var(--color-surface);
-    color: var(--color-primary);
     font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
 }
 
-.auth-resend-button:disabled {
+.auth-resend:hover:not(:disabled) {
+    color: var(--color-primary);
+}
+
+.auth-resend:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
+
 
 /* 모바일 */
 @media (max-width: 768px) {

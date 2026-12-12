@@ -1,20 +1,38 @@
 package com.jpoparchive.back.common.config;
 
+import com.jpoparchive.back.member.security.MemberAuthenticationProvider;
+import com.jpoparchive.back.member.security.LoginSuccessHandler;
+import com.jpoparchive.back.member.security.LoginFailureHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import com.jpoparchive.back.common.security.SecurityExceptionHandler;
+import com.jpoparchive.back.member.repository.MemberRepository;
+import com.jpoparchive.back.member.security.MemberStatusFilter;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import com.jpoparchive.back.member.security.AuthRateLimitFilter;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 // 보안 설정
 @Configuration
 public class SecurityConfig {
+
+    // 비밀번호 해시 처리
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
 
     // 인증 정보 세션 저장소
     @Bean
@@ -26,12 +44,18 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
             SecurityContextRepository securityContextRepository,
-            Environment environment
+            Environment environment,
+            MemberAuthenticationProvider memberAuthenticationProvider,
+            LoginSuccessHandler loginSuccessHandler,
+            LoginFailureHandler loginFailureHandler,
+            SecurityExceptionHandler securityExceptionHandler,
+            MemberRepository memberRepository
     ) throws Exception {
 
         // 세션 관리
         http.sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
+                .sessionFixation(fixation -> fixation.changeSessionId())
         );
 
         // 인증 정보 관리
@@ -40,10 +64,32 @@ public class SecurityConfig {
                 .requireExplicitSave(true)
         );
 
+        // 회원 인증 처리
+        http.authenticationProvider(memberAuthenticationProvider);
+
+        // 이전 요청 자동 저장 비활성화
+        http.requestCache(cache -> cache.disable());
+
         // 접근 권한
         http.authorizeHttpRequests(auth -> {
 
+            // 비회원 접근 허용
             auth.requestMatchers("/api/health").permitAll();
+
+            auth.requestMatchers(
+                    HttpMethod.GET,
+                    "/api/auth/csrf",
+                    "/api/auth/verification-status"
+            ).permitAll();
+
+            auth.requestMatchers(
+                    HttpMethod.POST,
+                    "/api/auth/signup",
+                    "/api/auth/verify-email",
+                    "/api/auth/resend-verification",
+                    "/api/auth/login",
+                    "/api/auth/logout"
+            ).permitAll();
 
             // 관리자 전용 API
             auth.requestMatchers("/api/admin/**").hasRole("ADMIN");
@@ -55,6 +101,17 @@ public class SecurityConfig {
             auth.anyRequest().authenticated();
         });
 
+        // 로그인 설정
+        http.formLogin(form -> form
+                .loginPage("/login")
+                .loginProcessingUrl("/api/auth/login")
+                .usernameParameter("email")
+                .passwordParameter("password")
+                .securityContextRepository(securityContextRepository)
+                .successHandler(loginSuccessHandler)
+                .failureHandler(loginFailureHandler)
+        );
+
         // 로그아웃 설정
         http.logout(logout -> logout
                 .logoutUrl("/api/auth/logout")
@@ -65,8 +122,35 @@ public class SecurityConfig {
                         response.setStatus(204))
         );
 
+        // 인증 및 접근 권한 오류 처리
+        http.exceptionHandling(exception -> exception
+                .authenticationEntryPoint(securityExceptionHandler)
+                .accessDeniedHandler(securityExceptionHandler)
+        );
+
+        // 로그인 회원의 이용 상태 검증
+        http.addFilterBefore(
+                new MemberStatusFilter(
+                        memberRepository,
+                        securityContextRepository,
+                        securityExceptionHandler
+                ),
+                AuthorizationFilter.class
+        );
+
+        // 회원 인증 요청 횟수 제한
+        http.addFilterBefore(
+                new AuthRateLimitFilter(securityExceptionHandler),
+                UsernamePasswordAuthenticationFilter.class
+        );
+
+
         return http.build();
     }
+
+
+
+
 
 
 
@@ -118,5 +202,5 @@ public class SecurityConfig {
                 || "0:0:0:0:0:0:0:1".equals(address);
     }
 
-    // ---------------------------------------------------------------------------------------
+    // ------------------------------------------------------------
 }

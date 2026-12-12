@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
-import { resendVerification } from "../../api/memberApi";
 import { validateLogin } from "../../models/auth/authModel";
 
 export function useLoginController() {
@@ -21,16 +20,11 @@ export function useLoginController() {
     const [error, setError] = useState({});
     const [message, setMessage] = useState("");
 
-    // 이메일 인증 관련 상태
-    const [unverifiedEmail, setUnverifiedEmail] = useState("");
-    const [resending, setResending] = useState(false);
-    const [resendMessage, setResendMessage] = useState("");
-
     // 로그인 성공 후 이동 경로
     const from = location.state?.from;
 
-    const redirectPath = from
-        ? from.pathname + from.search + from.hash
+    const redirectPath = from?.pathname
+        ? from.pathname + (from.search || "") + (from.hash || "")
         : "/";
 
 
@@ -50,8 +44,6 @@ export function useLoginController() {
         }));
 
         setMessage("");
-        setUnverifiedEmail("");
-        setResendMessage("");
     }
 
 
@@ -69,14 +61,24 @@ export function useLoginController() {
     // 로그인 API 오류 처리
     function handleLoginError(data, email) {
 
+        // 이메일 미인증 회원
         if (data?.code === "EMAIL_NOT_VERIFIED") {
-            setUnverifiedEmail(email);
-        } else {
-            setMessage(
-                data?.message ||
-                "로그인에 실패했습니다."
-            );
+
+            navigate("/signup", {
+                replace: true,
+                state: {
+                    pendingEmail: email,
+                    from
+                }
+            });
+
+            return;
         }
+
+        setMessage(
+            data?.message ||
+            "로그인에 실패했습니다."
+        );
     }
 
 
@@ -85,63 +87,36 @@ export function useLoginController() {
 
         e.preventDefault();
 
-        if (loading || authLoading || resending || !validate()) return;
+        if (loading || authLoading || !validate()) return;
 
         setLoading(true);
         setMessage("");
-        setUnverifiedEmail("");
-        setResendMessage("");
 
         const email = form.email.trim();
 
         try {
+
             const response = await login({
                 email,
                 password: form.password
             });
 
             if (response.success) {
+
                 navigate(redirectPath, { replace: true });
+
             } else {
+
                 handleLoginError(response, email);
             }
 
         } catch (err) {
+
             handleLoginError(err.response?.data, email);
 
         } finally {
+
             setLoading(false);
-        }
-    }
-
-
-    // 인증 메일 재발송
-    async function handleResend() {
-
-        if (!unverifiedEmail || resending || loading) return;
-
-        setResending(true);
-        setResendMessage("");
-
-        try {
-            const response = await resendVerification(
-                unverifiedEmail
-            );
-
-            setResendMessage(
-                response.success
-                    ? "인증 메일을 다시 발송했습니다."
-                    : response.message || "재발송에 실패했습니다."
-            );
-
-        } catch (err) {
-            setResendMessage(
-                err.response?.data?.message ||
-                "인증 메일 재발송에 실패했습니다."
-            );
-
-        } finally {
-            setResending(false);
         }
     }
 
@@ -153,11 +128,7 @@ export function useLoginController() {
         authLoading,
         error,
         message,
-        unverifiedEmail,
-        resending,
-        resendMessage,
         handleChange,
-        handleSubmit,
-        handleResend
+        handleSubmit
     };
 }

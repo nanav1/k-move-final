@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J-POP ARCHIVE 회원가입 인증</title>
+</head>
+
+<body style="margin: 0; padding: 24px; background-color: #f5f5f5;
+             font-family: Arial, sans-serif; color: #222222;">
+
+<table role="presentation"
+       style="width: 100%; max-width: 520px; margin: 0 auto;
+              background-color: #ffffff; border: 1px solid #dddddd;
+              border-radius: 12px;">
+
+    <tr>
+        <td style="padding: 24px 32px; border-bottom: 1px solid #eeeeee;">
+            <h2 style="margin: 0; font-size: 20px;">
+                J-POP ARCHIVE
+            </h2>
+        </td>
+    </tr>
+
+    <tr>
+        <td style="padding: 40px 32px; text-align: center;">
+
+            <p>환영합니다! 임시가입이 완료되었습니다</p>
+            <p>이제 가입하신 이메일과 비밀번호를 통해 로그인 하실 수 있습니다
+            <br>
+            아래 번호를 입력해서 회원가입을 완료해주세요</p>
+            <p>인 증 번 호</p>
+
+            <div style="
+                background-color: #f5f5f5;
+                border-radius: 8px;
+                padding: 24px;
+                margin: 24px 0;
+                text-align: center;
+                font-size: 32px;
+                font-weight: bold;
+                letter-spacing: 8px;
+                color: #222222;
+            ">
+                {{verificationCode}}
+            </div>
+
+            <p>인증번호는 {{expirationMinutes}}분 후 만료됩니다.</p>
+        </td>
+    </tr>
+
+    <tr>
+        <td style="padding: 24px 32px; border-top: 1px solid #eeeeee;
+                   font-size: 12px; line-height: 1.8; color: #888888;">
+
+            이메일 인증 화면에서 벗어나도,
+            가입하신 이메일과 비밀번호를 통해 로그인 하실 수 있습니다
+
+            <br>
+
+            본 메일은 발신 전용입니다.
+
+            회원가입을 요청하지 않으셨다면 이 메일을 무시해 주세요.
+
+        </td>
+    </tr>
+
+</table>
+
+</body>
+</html>

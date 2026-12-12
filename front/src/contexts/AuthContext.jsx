@@ -77,15 +77,9 @@ export function AuthProvider({
 
         const response = await memberApi.login(data);
 
-        if (response.success) {
+        if (response.success && response.data) {
 
-            const me = await memberApi.getMe();
-
-            if (!me.success || !me.data) {
-                throw new Error("회원 정보를 불러오지 못했습니다.");
-            }
-
-            setUser(me.data);
+            setUser(response.data);
             setAuthError("");
         }
 

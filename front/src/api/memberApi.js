@@ -4,35 +4,79 @@ import api from "./client";
 
 // 회원가입
 export async function signup(data) {
-    const response = await api.post("/auth/signup", data);
+
+    const response = await api.post("/auth/signup", data, {
+        timeout: 10000
+    });
+
     return response.data;
 }
 
-// 이메일 인증
-export async function verifyEmail(token) {
-    const response = await api.post("/auth/verify-email", { token });
+// 이메일 인증번호 검증 및 자동 로그인
+export async function verifyEmail(code) {
+
+    const response = await api.post("/auth/verify-email", {
+        code
+    });
+
     return response.data;
 }
 
-// 인증메일 재발송
-export async function resendVerification(email) {
+// 이메일 인증 대기 상태 조회
+export async function getVerificationStatus() {
+
+    const response = await api.get(
+        "/auth/verification-status"
+    );
+
+    return response.data;
+}
+
+// 이메일 인증번호 재발송
+export async function resendVerification() {
+
     const response = await api.post(
         "/auth/resend-verification",
-        { email }
+        null,
+        { timeout: 10000 }
     );
+
     return response.data;
 }
+
+export async function completeSignup() {
+
+    const response = await api.post("/auth/signup/complete");
+
+    return response.data;
+}
+
 
 // 로그인
 export async function login(data) {
-    const response = await api.post("/auth/login", data);
+
+    const params = new URLSearchParams();
+
+    params.append("email", data.email);
+    params.append("password", data.password);
+
+    const response = await api.post("/auth/login", params, {
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        }
+    });
+
     return response.data;
 }
 
 // 로그아웃
 export async function logout() {
-    const response = await api.post("/auth/logout");
-    return response.data;
+
+    await api.post("/auth/logout");
+
+    return {
+        success: true
+    };
 }
 
 // ------------------------------------------------------------------------------
