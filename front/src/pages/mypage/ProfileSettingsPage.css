@@ -1,0 +1,252 @@
+
+/* 회원정보 관리 */
+.settings-page {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.settings-page h1 {
+    margin: 24px 0;
+    font-size: 24px;
+}
+
+.settings-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-primary);
+    font-size: 14px;
+}
+
+
+/* 항목별 카드 */
+.settings-card {
+    padding: 24px;
+    margin-bottom: 20px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+}
+
+.settings-card h2,
+.settings-dialog h2 {
+    margin: 0 0 24px;
+    font-size: 18px;
+}
+
+
+/* 프로필 사진 */
+.settings-profile {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.settings-profile > svg {
+    flex-shrink: 0;
+    color: var(--color-text-secondary);
+}
+
+.settings-profile-info {
+    min-width: 0;
+}
+
+.settings-avatar {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+
+/* 입력 항목 */
+.settings-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.settings-field label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.settings-field input {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+}
+
+.settings-field input:focus {
+    outline: 1px solid var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.settings-field input[readonly] {
+    background-color: var(--color-background);
+    color: var(--color-text-secondary);
+}
+
+.settings-input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.settings-input-row input {
+    flex: 1;
+}
+
+
+/* 버튼 */
+.settings-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.settings-actions.right {
+    justify-content: flex-end;
+}
+
+.settings-button {
+    min-height: 40px;
+    padding: 8px 16px;
+    flex-shrink: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: 14px;
+}
+
+.settings-button.primary {
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+    color: white;
+}
+
+.settings-button.danger {
+    border-color: #dc2626;
+    color: #dc2626;
+}
+
+.settings-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.settings-button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+
+/* 안내 */
+.settings-guide {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.settings-message {
+    margin: 12px 0;
+    font-size: 13px;
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+}
+
+
+/* 회원 탈퇴 배경 */
+.settings-overlay {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    z-index: 200;
+}
+
+
+/* 회원 탈퇴 모달 */
+.settings-dialog {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+
+    width: calc(100% - 32px);
+    max-width: 440px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+
+    padding: 24px;
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+    z-index: 201;
+}
+
+.settings-dialog h2 {
+    margin-bottom: 16px;
+}
+
+.settings-dialog > .settings-guide {
+    margin-bottom: 24px;
+}
+
+.settings-confirm {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.settings-confirm input {
+    flex-shrink: 0;
+    accent-color: var(--color-primary);
+}
+
+
+/* 모바일 */
+@media (max-width: 768px) {
+
+    .settings-card {
+        padding: 20px 16px;
+    }
+
+    .settings-profile {
+        gap: 16px;
+    }
+
+    .settings-page h1 {
+        font-size: 22px;
+    }
+
+    .settings-avatar {
+        width: 64px;
+        height: 64px;
+    }
+
+    .settings-profile > svg {
+        width: 64px;
+        height: 64px;
+    }
+
+    .settings-dialog {
+        padding: 20px;
+    }
+}

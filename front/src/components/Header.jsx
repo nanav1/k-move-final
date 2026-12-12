@@ -1,30 +1,35 @@
-import { Link, useNavigate } from "react-router-dom";
-import { Search, CircleUserRound } from "lucide-react";
-import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { DropdownMenu, Select } from "radix-ui";
+import { Search, CircleUserRound, UserRound, LogOut, ShieldCheck, ChevronDown, Check } from "lucide-react";
+
+import { useAuth } from "../contexts/AuthContext";
+import { useMusicSearchController } from "../controllers/music/useMusicSearchController";
+import { useLogoutController } from "../controllers/auth/useLogoutController";
 
 import "./Header.css";
-
-// 공통헤더
+// 공통 헤더
 export default function Header() {
 
     const navigate = useNavigate();
+    const location = useLocation();
 
-    const [type, setType] = useState("artist"); // 검색대상
-    const [query, setQuery] = useState("");     // 검색어
+    // 음악 검색
+    const {
+        type,
+        setType,
+        query,
+        setQuery,
+        handleSearch
+    } = useMusicSearchController();
 
-    // 검색
-    function handleSearch(e) {
-        e.preventDefault();
+    // 회원 인증 정보
+    const { user, isLoggedIn, loading } = useAuth();
 
-        if (!query.trim()) return;
-
-        const params = new URLSearchParams({
-            type: type,
-            query: query.trim()
-        });
-
-        navigate(`/search?${params.toString()}`);
-    }
+    // 로그아웃
+    const {
+        logoutLoading,
+        handleLogout
+    } = useLogoutController();
 
     return (
         <header className="site-header">
@@ -41,15 +46,52 @@ export default function Header() {
                     className="header-search"
                     onSubmit={handleSearch}
                 >
-                    <select
-                        aria-label="검색 대상"
-                        value={type}
-                        onChange={e => setType(e.target.value)}
-                    >
-                        <option value="artist">아티스트</option>
-                        <option value="album">앨범</option>
-                        <option value="song">곡</option>
-                    </select>
+                    <Select.Root value={type} onValueChange={setType}>
+
+                        <Select.Trigger
+                            className="search-select-trigger"
+                            aria-label="검색 대상"
+                        >
+                            <Select.Value />
+
+                            <Select.Icon asChild>
+                                <ChevronDown size={16} />
+                            </Select.Icon>
+                        </Select.Trigger>
+
+                        <Select.Portal>
+                            <Select.Content
+                                className="search-select-content"
+                                position="popper"
+                                sideOffset={6}
+                            >
+                                <Select.Viewport>
+
+                                    {[
+                                        { value: "artist", label: "아티스트" },
+                                        { value: "album", label: "앨범" },
+                                        { value: "song", label: "곡" }
+                                    ].map(item => (
+                                        <Select.Item
+                                            key={item.value}
+                                            value={item.value}
+                                            className="search-select-item"
+                                        >
+                                            <Select.ItemText>
+                                                {item.label}
+                                            </Select.ItemText>
+
+                                            <Select.ItemIndicator>
+                                                <Check size={14} />
+                                            </Select.ItemIndicator>
+                                        </Select.Item>
+                                    ))}
+
+                                </Select.Viewport>
+                            </Select.Content>
+                        </Select.Portal>
+
+                    </Select.Root>
 
                     <div className="search-input">
                         <input
@@ -67,10 +109,98 @@ export default function Header() {
                 </form>
 
                 {/* 회원 메뉴 */}
-                <Link to="/login" className="login-button">
-                    <CircleUserRound size={22} />
-                    로그인
-                </Link>
+                <div className="header-member">
+
+                    {loading ? (
+                        <div className="header-member-loading" />
+
+                    ) : isLoggedIn ? (
+
+                        <DropdownMenu.Root>
+
+                            {/* 프로필 버튼 */}
+                            <DropdownMenu.Trigger asChild>
+                                <button
+                                    type="button"
+                                    className="profile-button"
+                                    aria-label="회원 메뉴"
+                                >
+                                    {user.profileImageUrl ? (
+                                        <img
+                                            src={user.profileImageUrl}
+                                            alt="프로필 사진"
+                                        />
+                                    ) : (
+                                        <CircleUserRound size={32} />
+                                    )}
+                                </button>
+                            </DropdownMenu.Trigger>
+
+                            {/* 회원 드롭다운 */}
+                            <DropdownMenu.Portal>
+                                <DropdownMenu.Content
+                                    className="member-dropdown"
+                                    align="end"
+                                    sideOffset={12}
+                                >
+
+                                    <DropdownMenu.Label className="member-info">
+                                        <strong>{user.nickname}</strong>
+                                        <span>{user.email}</span>
+                                    </DropdownMenu.Label>
+
+                                    {user.role === "ADMIN" ? (
+
+                                        <DropdownMenu.Item
+                                            className="member-menu-item"
+                                            onSelect={() => navigate("/admin")}
+                                        >
+                                            <ShieldCheck size={18} />
+                                            관리자 페이지
+                                        </DropdownMenu.Item>
+
+                                    ) : (
+
+                                        <DropdownMenu.Item
+                                            className="member-menu-item"
+                                            onSelect={() => navigate("/mypage")}
+                                        >
+                                            <UserRound size={18} />
+                                            마이페이지
+                                        </DropdownMenu.Item>
+
+                                    )}
+
+                                    <DropdownMenu.Item
+                                        className="member-menu-item"
+                                        onSelect={handleLogout}
+                                        disabled={logoutLoading}
+                                    >
+                                        <LogOut size={18} />
+                                        {logoutLoading ? "처리 중..." : "로그아웃"}
+                                    </DropdownMenu.Item>
+
+                                </DropdownMenu.Content>
+                            </DropdownMenu.Portal>
+
+                        </DropdownMenu.Root>
+
+                    ) : (
+                        <Link
+                            to="/login"
+                            className="login-button"
+                            state={{
+                                from: ["/login", "/signup"].includes(location.pathname)
+                                    ? location.state?.from
+                                    : location
+                            }}
+                        >
+                            <CircleUserRound size={22} />
+                            로그인
+                        </Link>
+                    )}
+
+                </div>
 
             </div>
         </header>
