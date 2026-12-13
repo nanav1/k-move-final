@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Music, UserRound, Disc3, ChevronRight } from "lucide-react";
 import { useSearchResultController } from "../../controllers/music/useSearchResultController";
 import EmptyState from "../../components/EmptyState";
-import FavoriteButton from "../../components/music/FavoriteButton";
+import ArtistCard from "../../components/music/ArtistCard";
 
 // SCR-002 음악 정보 검색 결과 화면
 export default function SearchPage() {
@@ -44,9 +44,7 @@ export default function SearchPage() {
                     // 아티스트
                     if (type === "artist") {
 
-                        id = item.artistId;
-                        path = `/artists/${id}`;
-                        name = item.name;
+                        return <ArtistCard key={item.artistId} artist={item} />;
 
                     // 앨범
                     } else if (type === "album") {
@@ -77,7 +75,6 @@ export default function SearchPage() {
                                         <img src={item.imageUrl} alt={name} />
                                     ) : (
                                         <>
-                                            {type === "artist" && <UserRound />}
                                             {type === "album" && <Disc3 />}
                                             {type === "song" && <Music />}
                                         </>
@@ -94,9 +91,7 @@ export default function SearchPage() {
 
                             </Link>
 
-                            {/* 아티스트 즐겨찾기 */}
-                            {type === "artist" && <FavoriteButton />}
-
+                            
                         </div>
                     );
                 })}
