@@ -1,19 +1,12 @@
 import "./Music.css";
-import { Link, useLocation } from "react-router-dom";
-import { Music, UserRound, Disc3, ChevronRight, Heart } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Music, UserRound, Disc3, ChevronRight } from "lucide-react";
 import { useSearchResultController } from "../../controllers/music/useSearchResultController";
-import { useAuth } from "../../contexts/AuthContext";
 import EmptyState from "../../components/EmptyState";
-
+import FavoriteButton from "../../components/music/FavoriteButton";
 
 // SCR-002 음악 정보 검색 결과 화면
 export default function SearchPage() {
-
-    // 회원 로그인 상태 확인
-    const { isLoggedIn } = useAuth();
-
-    // 현재 화면 위치
-    const location = useLocation();
 
     // Controller에서 데이터 받아오기
     const { type, query, results } = useSearchResultController();
@@ -102,27 +95,7 @@ export default function SearchPage() {
                             </Link>
 
                             {/* 아티스트 즐겨찾기 */}
-                            {type === "artist" && (
-                                isLoggedIn ? (
-                                    <button
-                                        type="button"
-                                        className="music-favorite-button"
-                                        aria-label="즐겨찾기"
-                                        disabled
-                                    >
-                                        <Heart />
-                                    </button>
-                                ) : (
-                                    <Link
-                                        to="/login"
-                                        state={{ from: location }}
-                                        className="music-favorite-button"
-                                        aria-label="로그인 후 즐겨찾기"
-                                    >
-                                        <Heart />
-                                    </Link>
-                                )
-                            )}
+                            {type === "artist" && <FavoriteButton />}
 
                         </div>
                     );
