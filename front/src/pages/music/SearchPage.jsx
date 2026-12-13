@@ -1,9 +1,10 @@
 import "./Music.css";
 import { Link } from "react-router-dom";
-import { Music, UserRound, Disc3, ChevronRight } from "lucide-react";
+import { Music, ChevronRight } from "lucide-react";
 import { useSearchResultController } from "../../controllers/music/useSearchResultController";
 import EmptyState from "../../components/EmptyState";
 import ArtistCard from "../../components/music/ArtistCard";
+import AlbumCard from "../../components/music/AlbumCard";
 
 // SCR-002 음악 정보 검색 결과 화면
 export default function SearchPage() {
@@ -49,11 +50,7 @@ export default function SearchPage() {
                     // 앨범
                     } else if (type === "album") {
 
-                        id = item.albumId;
-                        path = `/albums/${id}`;
-                        name = item.title;
-                        description = `${item.artistName} · ${item.releaseDate?.slice(0, 4) ?? ""}`;
-
+                        return <AlbumCard key={item.albumId} album={item} />;
                     // 곡
                     } else if (type === "song") {
 
@@ -61,6 +58,10 @@ export default function SearchPage() {
                         path = `/songs/${id}`;
                         name = item.title;
                         description = item.artistName;
+
+                    // 지원하지 않는 검색 대상
+                    } else {
+                        return null;
                     }
 
                     return (
@@ -69,16 +70,9 @@ export default function SearchPage() {
                             {/* 상세 화면 이동 */}
                             <Link to={path} className="music-search-item">
 
-                                {/* 이미지 및 기본 아이콘 */}
+                                {/* 곡 기본 아이콘 */}
                                 <div className="music-search-image">
-                                    {type !== "song" && item.imageUrl ? (
-                                        <img src={item.imageUrl} alt={name} />
-                                    ) : (
-                                        <>
-                                            {type === "album" && <Disc3 />}
-                                            {type === "song" && <Music />}
-                                        </>
-                                    )}
+                                    <Music />
                                 </div>
 
                                 {/* 음악 정보 */}

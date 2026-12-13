@@ -1,0 +1,171 @@
+/* =================================
+   1. 음악 카드 공통 디자인
+   ================================= */
+
+/* 개별 카드 영역 */
+.music-search-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.music-search-row:last-child {
+    border-bottom: none;
+}
+
+/* 개별 검색 결과 */
+.music-search-item {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 16px;
+    padding: 12px;
+    text-decoration: none;
+    color: inherit;
+}
+
+/* 마우스를 올렸을 때 */
+.music-search-item:hover {
+    background-color: #f1f5f9;
+}
+
+/* 이미지 및 아이콘 영역 */
+.music-search-image {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    background-color: #eff6ff;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6095dc;
+    overflow: hidden;
+}
+
+/* 실제 이미지 */
+.music-search-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 음악 정보 영역 */
+.music-search-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 4px;
+}
+
+/* 음악 이름 */
+.music-search-info strong {
+    font-size: 15px;
+    color: #1e293b;
+}
+
+/* 부가 정보 */
+.music-search-info span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+/* 오른쪽 이동 화살표 */
+.music-search-item > svg {
+    width: 18px;
+    height: 18px;
+    color: #94a3b8;
+}
+
+
+/* =================================
+   2. 아티스트 상세 카드
+   ================================= */
+
+.artist-detail-card {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 24px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+/* 상세 프로필 이미지 */
+.artist-detail-card .music-search-image {
+    width: 120px;
+    height: 120px;
+}
+
+.artist-detail-card .music-search-image svg {
+    width: 56px;
+    height: 56px;
+}
+
+/* 아티스트 이름 */
+.artist-detail-card h2 {
+    font-size: 28px;
+    margin: 0;
+    color: #1e293b;
+}
+
+/* 상세 정보 영역 */
+.artist-detail-card .music-search-info {
+    align-items: flex-start;
+    gap: 8px;
+}
+
+
+/* =================================
+   3. 앨범 카드
+   ================================= */
+
+.album-grid-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.album-grid-card .music-search-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+}
+
+.album-grid-card:hover strong {
+    color: #2563eb;
+}
+
+
+/* =================================
+   4. 즐겨찾기 버튼
+   ================================= */
+
+.music-favorite-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-right: 12px;
+    background-color: transparent;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    color: #64748b;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.music-favorite-button:hover {
+    color: #ef4444;
+}
+
+.music-favorite-button:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
