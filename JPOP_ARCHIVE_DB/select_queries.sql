@@ -1,6 +1,9 @@
--- J-POP ARCHIVE 조회 쿼리 Q01~Q43 (화면별 재사용 포함)
+-- J-POP ARCHIVE 조회 쿼리 Q01~Q52 (화면별 재사용 포함)
+-- 일반 사용자 61개 + 관리자 9개 = SELECT 70개
+-- 출처: Google Docs SQL 복사본 (2026-12-13 최신본), 기존 GitHub 조회 SQL
 -- SET 값은 테스트 예시이며 실제 대상에 맞게 지정한다.
--- 검수용 초안: 수정본 전체의 MySQL 재검증은 미완료.
+-- 실행 전 로컬 테스트 DB를 선택한다. 관리자 쿼리는 실제 서비스에서 권한 확인 후 실행한다.
+-- 통합본: 실제 MySQL 실행 및 결과 검증 전. SQL 로직은 원문 유지.
 
 -- Q01
 
@@ -1191,3 +1194,114 @@ WHERE ts.start_at >= @from_date AND ts.start_at < @to_date
                     AND (@artist_id IS NULL OR ca.artist_id = @artist_id)
                     AND (@favorites_only = FALSE OR f.member_id IS NOT NULL)))
 ORDER BY ts.start_at, ts.ticket_sale_id;
+
+-- Q44
+-- SCR-017
+SELECT
+    (SELECT COUNT(*) FROM members) AS member_count,
+    (SELECT COUNT(*) FROM reviews) AS review_count,
+    (SELECT COUNT(*) FROM concerts) AS concert_count;
+
+-- Q45
+-- SCR-017
+SELECT acl.api_name,
+       COUNT(*) AS call_count,
+       SUM(acl.success = TRUE) AS success_count,
+       SUM(acl.success = FALSE) AS fail_count
+FROM api_call_logs acl
+WHERE DATE(acl.called_at) = CURDATE()
+GROUP BY acl.api_name;
+
+-- Q46
+-- SCR-017
+SELECT cl.started_at,
+       cl.collection_target,
+       cl.run_type,
+       cl.result,
+       cl.inserted_count,
+       cl.updated_count,
+       cl.error_summary
+FROM collection_logs cl
+ORDER BY cl.started_at DESC;
+
+-- Q47
+-- SCR-017
+SELECT aa.admin_id,
+       aa.target_type,
+       aa.target_id,
+       aa.action_summary,
+       aa.created_at
+FROM admin_actions aa
+ORDER BY aa.created_at DESC;
+
+-- Q48
+-- SCR-018
+SET @keyword = '';
+SELECT m.id,
+       m.email,
+       m.nickname,
+       m.created_at,
+       m.status
+FROM members m
+WHERE m.email LIKE CONCAT('%', @keyword, '%')
+   OR m.nickname LIKE CONCAT('%', @keyword, '%')
+ORDER BY m.created_at DESC;
+
+-- Q49
+-- SCR-019
+SELECT r.review_id,
+       r.review_type,
+       r.title,
+       m.nickname,
+       r.created_at
+FROM reviews r
+JOIN members m ON r.member_id = m.id
+WHERE r.is_public = TRUE
+ORDER BY r.created_at DESC;
+
+-- Q50
+-- SCR-019
+SELECT cm.comment_id,
+       r.review_id,
+       r.title,
+       m.nickname,
+       cm.content,
+       cm.created_at
+FROM comments cm
+JOIN reviews r ON cm.review_id = r.review_id
+JOIN members m ON cm.member_id = m.id
+WHERE r.is_public = TRUE
+ORDER BY cm.created_at DESC;
+
+-- Q51
+-- SCR-020
+SELECT c.concert_id,
+       c.name,
+       GROUP_CONCAT(DISTINCT COALESCE(a.name, ca.artist_name)) AS artist_name,
+       COALESCE(GROUP_CONCAT(DISTINCT cs.concert_date),
+                CONCAT_WS(' ~ ', c.period_start, c.period_end)) AS concert_date,
+       GROUP_CONCAT(DISTINCT COALESCE(cs.venue_name, c.venue_name)) AS venue_name,
+       c.status,
+       COALESCE(GROUP_CONCAT(DISTINCT ca.link_status), '미연계') AS link_status
+FROM concerts c
+LEFT JOIN concert_artists ca ON c.concert_id = ca.concert_id
+LEFT JOIN artists a ON ca.artist_id = a.artist_id
+LEFT JOIN concert_sessions cs ON c.concert_id = cs.concert_id
+GROUP BY c.concert_id;
+
+-- Q52
+-- SCR-020
+SELECT c.concert_id,
+       c.name,
+       GROUP_CONCAT(DISTINCT COALESCE(a.name, ca.artist_name)) AS artist_name,
+       COALESCE(GROUP_CONCAT(DISTINCT cs.concert_date),
+                CONCAT_WS(' ~ ', c.period_start, c.period_end)) AS concert_date,
+       GROUP_CONCAT(DISTINCT COALESCE(cs.venue_name, c.venue_name)) AS venue_name,
+       c.status,
+       COALESCE(GROUP_CONCAT(DISTINCT ca.link_status), '미연계') AS link_status
+FROM concerts c
+LEFT JOIN concert_artists ca ON c.concert_id = ca.concert_id
+LEFT JOIN artists a ON ca.artist_id = a.artist_id
+LEFT JOIN concert_sessions cs ON c.concert_id = cs.concert_id
+GROUP BY c.concert_id
+HAVING COUNT(ca.artist_id) < COUNT(*);
