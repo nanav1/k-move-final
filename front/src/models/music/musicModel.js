@@ -1,4 +1,8 @@
-// 데이터 받아오기
+// ========================================
+// SCR-002 음악 정보 검색
+// ========================================
+
+
 import {
     mockArtists,
     mockAlbums,
@@ -75,3 +79,4 @@ export function searchMockMusic(type, query) {
 // - 완전히 일치하면 → exactMatches.push(item)
 // - 검색어가 포함되어 있으면 → partialMatches.push(item)
 // - 둘 다 해당하지 않으면 → 저장하지 않음
+

@@ -917,3 +917,45 @@ export const mockTracks = [
         trackNumber: 2
     }
 ];
+
+
+
+// SCR-003 공연 화면 검증용 가데이터
+export const mockConcerts = [
+
+    // 다가오는 공연
+    {
+        concertId: "concert-1",
+        artistId: "artist-1",
+        title: "YOASOBI TEST LIVE 2027",
+        concertDate: "2027-04-17T18:00:00",
+        venue: "서울",
+        imageUrl: null
+    },
+    {
+        concertId: "concert-2",
+        artistId: "artist-1",
+        title: "YOASOBI TEST TOUR 2027",
+        concertDate: "2027-06-20T18:00:00",
+        venue: "도쿄",
+        imageUrl: null
+    },
+
+    // 지난 공연
+    {
+        concertId: "concert-3",
+        artistId: "artist-1",
+        title: "YOASOBI TEST LIVE 2026",
+        concertDate: "2026-10-15T18:00:00",
+        venue: "서울",
+        imageUrl: null
+    },
+    {
+        concertId: "concert-4",
+        artistId: "artist-1",
+        title: "YOASOBI TEST LIVE 2025",
+        concertDate: "2025-12-07T18:00:00",
+        venue: "오사카",
+        imageUrl: null
+    }
+];
