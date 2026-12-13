@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { Heart } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import "./MusicCard.css";
 
 export default function FavoriteButton() {
 

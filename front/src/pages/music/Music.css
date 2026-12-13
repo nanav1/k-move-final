@@ -137,3 +137,24 @@
     align-items: flex-start;
     gap: 8px;
 }
+
+
+/* 앨범 목록 공통 컴포넌트 */
+.album-grid-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.album-grid-card .music-search-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+}
+
+.album-grid-card:hover strong {
+    color: #2563eb;
+}

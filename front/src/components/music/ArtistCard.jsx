@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { UserRound, ChevronRight } from "lucide-react";
 import FavoriteButton from "./FavoriteButton";
+import "./MusicCard.css";
 
 // 아티스트 공통 컴포넌트
 export default function ArtistCard({ artist, detail = false }) {
