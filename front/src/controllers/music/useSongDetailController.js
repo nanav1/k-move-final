@@ -42,13 +42,20 @@ export function useSongDetailController() {
         isLoggedIn ? "mine" : "others"
     );
 
-    // 로그인 회원 변경 시 기본 탭 설정
-    useEffect(() => {
+    // 이전 로그인 상태
+    const [prevAuth, setPrevAuth] = useState({
+        isLoggedIn,
+        memberId
+    });
 
+    // 로그인 상태 변경 시 기본 탭 초기화
+    if (
+        prevAuth.isLoggedIn !== isLoggedIn ||
+        prevAuth.memberId !== memberId
+    ) {
+        setPrevAuth({ isLoggedIn, memberId });
         setTab(isLoggedIn ? "mine" : "others");
-
-    }, [isLoggedIn, memberId]);
-
+    }
     // 곡 상세 정보 조회
     useEffect(() => {
 

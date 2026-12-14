@@ -210,15 +210,9 @@ export function useHomeController() {
 
 
     // 로그아웃 시 즐겨찾기 필터 초기화
-    useEffect(() => {
-
-        if (!isLoggedIn) {
-            setFavoriteOnly(false);
-        }
-
-    }, [isLoggedIn]);
-
-
+    if (!isLoggedIn && favoriteOnly) {
+        setFavoriteOnly(false);
+    }
     // ========================================
     // 캘린더 검색 및 필터링
     // ========================================

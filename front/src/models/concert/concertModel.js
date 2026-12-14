@@ -152,7 +152,7 @@ export function getSessionSetlist(setlist, sessionId) {
 export function canWriteReview(session) {
 
     return session?.confirmed === true &&
-           session?.status === "ENDED";
+        session?.status === "ENDED";
 }
 
 
@@ -160,8 +160,7 @@ export function canWriteReview(session) {
 // SCR-024 아티스트별 공연 목록 조회
 // ========================================
 
-export async function getArtistConcerts(artistId, type, page = 1) {
-
+export async function getArtistConcerts(_artistId, _type, _page = 1) {
     // 공연 목록 API 연동 대기
     return {
         pending: true,

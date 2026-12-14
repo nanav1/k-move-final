@@ -31,8 +31,7 @@ export function useConcertDetailController() {
     const [tickets, setTickets] = useState([]);
     const [sessions, setSessions] = useState([]);
     const [setlist, setSetlist] = useState([]);
-    const [reviews, setReviews] = useState([]);
-
+    const [_reviews, setReviews] = useState([]);
     // 공연 날짜 및 회차 선택
     const [selectedDate, setSelectedDate] = useState("");
     const [selectedSessionId, setSelectedSessionId] = useState(null);
@@ -54,13 +53,20 @@ export function useConcertDetailController() {
         isLoggedIn ? "mine" : "others"
     );
 
-    // 로그인 상태에 따른 기본 탭 설정
-    useEffect(() => {
+    // 이전 로그인 상태
+    const [prevAuth, setPrevAuth] = useState({
+        isLoggedIn,
+        memberId
+    });
 
+    // 로그인 상태 변경 시 기본 탭 초기화
+    if (
+        prevAuth.isLoggedIn !== isLoggedIn ||
+        prevAuth.memberId !== memberId
+    ) {
+        setPrevAuth({ isLoggedIn, memberId });
         setTab(isLoggedIn ? "mine" : "others");
-
-    }, [isLoggedIn, memberId]);
-
+    }
 
     // ========================================
     // 공연 상세 정보 조회

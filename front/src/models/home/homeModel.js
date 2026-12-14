@@ -5,11 +5,10 @@
 
 // 공연 캘린더 일정 조회
 export async function getCalendarEvents(
-    startDate,
-    endDate,
-    memberId = null
+    _startDate,
+    _endDate,
+    _memberId = null
 ) {
-
     // 공연 및 예매 일정 API 연동 대기
     return {
         pending: true,
@@ -19,8 +18,7 @@ export async function getCalendarEvents(
 
 
 // 메인 화면 요약 정보 조회
-export async function getHomeSummary(memberId = null) {
-
+export async function getHomeSummary(_memberId = null) {
     // 예매·공연·후기 API 연동 대기
     return {
         pending: true,
