@@ -1,10 +1,13 @@
 package com.jpoparchive.back.music.service;
 
+import com.jpoparchive.back.external.coverart.CoverArtClient;
 import com.jpoparchive.back.external.musicbrainz.MusicBrainzClient;
+import com.jpoparchive.back.external.spotify.SpotifyClient;
 import com.jpoparchive.back.music.dto.SearchRequest;
 import com.jpoparchive.back.music.search.LuceneQueryBuilder;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,10 +17,15 @@ public class MusicService {
 
     private final MusicBrainzClient musicBrainzClient;
     private final LuceneQueryBuilder luceneQueryBuilder;
+    private final CoverArtClient coverArtClient;
+    private final SpotifyClient spotifyClient;
 
-    public MusicService(MusicBrainzClient musicBrainzClient, LuceneQueryBuilder luceneQueryBuilder){
+    public MusicService(MusicBrainzClient musicBrainzClient, LuceneQueryBuilder luceneQueryBuilder, CoverArtClient coverArtClient,
+                        SpotifyClient spotifyClient){
         this.musicBrainzClient = musicBrainzClient;
         this.luceneQueryBuilder = luceneQueryBuilder;
+        this.coverArtClient = coverArtClient;
+        this.spotifyClient = spotifyClient;
     }
     // 검색
     public Map<?,?> search(SearchRequest request){
@@ -29,122 +37,234 @@ public class MusicService {
     }
     // 상세 검색
     public Map<?,?> detail(String type, String mbid){
+
         // 아티스트 상세 조회
         if ("artist".equals(type)){
-            return musicBrainzClient.detail(type, mbid, "release-groups");
-        }
+            Map<?,?> result = musicBrainzClient.detail(
+                    type, mbid, "release-groups+aliases+url-rels");
 
-        // 앨범 상세 조회
-        if ("release-group".equals(type)){
-            Map<?,?> result = musicBrainzClient.detail(type, mbid, "releases+media");
+            List<?> relations = (List<?>) result.get("relations");
+            String spotifyUrl = null;
 
-            List<?> releases = (List<?>) result.get("releases");
+            for (Object item : relations) {
+                Map<?,?> relation = (Map<?,?>) item;
+                Map<?,?> url = (Map<?,?>) relation.get("url");
 
-            String releaseMbid = null;
+                String resource = (String) url.get("resource");
 
-            for (Object release : releases){
-                Map<?,?> releaseMap = (Map<?,?>) release;
-
-                if ("Official".equals(releaseMap.get("status"))){
-
-                    List<?> media = (List<?>) releaseMap.get("media");
-
-                    for (Object item : media){
-                        Map<?,?> mediaMap = (Map<?,?>) item;
-
-                        if ("CD".equals(mediaMap.get("format"))){
-                            Number trackCount = (Number) mediaMap.get("track-count");
-
-                            if (trackCount != null && trackCount.intValue() > 0){
-                                releaseMbid = (String) releaseMap.get("id");
-                                break;
-                            }
-                        }
-                    }
-                }
-
-
-                if (releaseMbid != null){
+                if (resource.startsWith("https://open.spotify.com/artist/")) {
+                    spotifyUrl = resource;
                     break;
                 }
             }
 
-            // 공식 CD 발매판이 없을 경우 대체 발매판 선택
-            if (releaseMbid == null){
-                for (Object release : releases){
-                    Map<?,?> releaseMap = (Map<?,?>) release;
+            String imageUrl = null;
 
-                    List<?> media = (List<?>) releaseMap.get("media");
-
-                    if (media == null){
-                        continue;
-                    }
-
-                    for (Object item : media){
-                        Map<?,?> mediaMap = (Map<?,?>) item;
-
-                        Number trackCount = (Number) mediaMap.get("track-count");
-
-                        if (trackCount != null && trackCount.intValue() > 0){
-                            releaseMbid = (String) releaseMap.get("id");
-                            break;
-                        }
-                    }
-
-                    if (releaseMbid != null){
-                        break;
-                    }
-                }
+            if (spotifyUrl != null) {
+                Map<?,?> spotify = spotifyClient.getImage(spotifyUrl);
+                imageUrl = (String) spotify.get("thumbnail_url");
             }
 
-            System.out.println("대표 발매판: " + releaseMbid);
+            System.out.println(imageUrl);
+
+            Map<String, Object> artist = new LinkedHashMap<>();
+
+            Map<?,?> lifeSpan = (Map<?,?>) result.get("life-span");
+            String begin = (String) lifeSpan.get("begin");
+
+            artist.put("artistId", result.get("id"));
+            artist.put("name", result.get("name"));
+            artist.put("country", result.get("country"));
+            artist.put("startYear", begin == null ? null :
+                    Integer.parseInt(begin.substring(0, 4)));
+            artist.put("imageUrl", imageUrl);
+            artist.put("isFavorite", false);
+
+
+            // 별칭 추출
+            List<?> aliases = (List<?>) result.get("aliases");
+            List<String> aliasList = new ArrayList<>();
+
+            for (Object item : aliases) {
+                Map<?,?> alias = (Map<?,?>) item;
+                aliasList.add((String) alias.get("name"));
+            }
+
+            artist.put("aliases", aliasList);
+
+            // 앨범 목록 추출
+            List<?> releaseGroups = (List<?>) result.get("release-groups");
+            List<Map<String, Object>> albumList = new ArrayList<>();
+
+            for (Object item : releaseGroups) {
+                Map<?,?> releaseGroup = (Map<?,?>) item;
+
+                Map<String, Object> album = new LinkedHashMap<>();
+
+                album.put("albumId", releaseGroup.get("id"));
+                album.put("title", releaseGroup.get("title"));
+                album.put("releaseDate", releaseGroup.get("first-release-date"));
+                album.put("type", releaseGroup.get("primary-type"));
+                album.put("imageUrl", null);
+
+                albumList.add(album);
+            }
+
+            // 최신순 정렬
+            albumList.sort((a, b) ->
+                    b.get("releaseDate").toString()
+                            .compareTo(a.get("releaseDate").toString()));
 
             Map<String, Object> response = new LinkedHashMap<>();
 
-            response.put("album", result);
-            response.put("representativeReleaseMbid", releaseMbid);
+            response.put("artist", artist);
+            response.put("recentAlbums",
+                    albumList.subList(0, Math.min(3, albumList.size())));
 
-            if (releaseMbid != null){
-                Map<?,?> releaseDetail = musicBrainzClient.detail(
-                        "release", releaseMbid, "recordings");
 
-                response.put("media", releaseDetail.get("media"));
+            return response;
+
+
+        }
+
+        // 앨범 상세 조회
+        if ("release-group".equals(type)){
+            Map<?,?> result = musicBrainzClient.detail(type, mbid, "artist-credits+releases+media");
+
+            // 앨범 이미지
+            Map<?,?> coverArt = coverArtClient.getCoverArt(mbid);
+            List<?> images = (List<?>) coverArt.get("images");
+            Map<?,?> imageMap = (Map<?,?>) images.get(0);
+            String imageUrl = (String) ((Map<?,?>) imageMap.get("thumbnails")).get("500");
+            Map<String, Object> album = new LinkedHashMap<>();
+
+            // 아티스트 정보 추출
+            List<?> artistCredits = (List<?>) result.get("artist-credit");
+            Map<?,?> artistCredit = (Map<?,?>) artistCredits.get(0);
+            Map<?,?> artist = (Map<?,?>) artistCredit.get("artist");
+
+
+            album.put("albumId", result.get("id"));
+            album.put("title", result.get("title"));
+            album.put("releaseDate", result.get("first-release-date"));
+            album.put("type", result.get("primary-type"));
+            album.put("imageUrl", imageUrl);
+            album.put("artistId", artist.get("id"));
+            album.put("artistName", artist.get("name"));
+
+            // 발매판 ID 추출
+            List<?> releases = (List<?>) result.get("releases");
+            Map<?,?> release = (Map<?,?>) releases.get(0);
+            String releaseId = (String) release.get("id");
+
+            album.put("releaseId", releaseId);
+
+            // 수록곡 조회
+            Map<?,?> releaseDetail = musicBrainzClient.detail(
+                    "release",
+                    releaseId,
+                    "recordings"
+            );
+
+            List<?> media = (List<?>) releaseDetail.get("media");
+            Map<?,?> mediaMap = (Map<?,?>) media.get(0);
+
+            List<?> tracks = (List<?>) mediaMap.get("tracks");
+
+            List<Map<String, Object>> trackList = new ArrayList<>();
+
+            for (Object item : tracks) {
+                Map<?,?> track = (Map<?,?>) item;
+                Map<?,?> recording = (Map<?,?>) track.get("recording");
+
+                Map<String, Object> song = new LinkedHashMap<>();
+
+                song.put("trackId", track.get("id"));
+                song.put("songId", recording.get("id"));
+                song.put("discNo", mediaMap.get("position"));
+                song.put("trackNumber", track.get("number"));
+                song.put("trackPosition", track.get("position"));
+                song.put("title", track.get("title"));
+                song.put("durationMs", track.get("length"));
+
+                trackList.add(song);
             }
 
+            album.put("trackCount", trackList.size());
+
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("album", album);
+            response.put("tracks", trackList);
             return response;
         }
 
         // 곡 상세 조회
         if ("recording".equals(type)){
             Map<?,?> result = musicBrainzClient.detail(
-                    type, mbid, "artist-credits+releases+release-groups");
+                    type, mbid, "artist-credits+releases+release-groups+url-rels");
+
+            List<?> relations = (List<?>) result.get("relations");
+            String spotifyUrl = null;
+
+            for (Object item : relations) {
+                Map<?,?> relation = (Map<?,?>) item;
+                Map<?,?> url = (Map<?,?>) relation.get("url");
+
+                String resource = (String) url.get("resource");
+
+                if (resource.startsWith("https://open.spotify.com/track/")) {
+                    spotifyUrl = resource;
+                    break;
+                }
+            }
+
+            String imageUrl = null;
+
+            if (spotifyUrl != null) {
+                Map<?,?> spotify = spotifyClient.getImage(spotifyUrl);
+                imageUrl = (String) spotify.get("thumbnail_url");
+            }
+
+            List<?> artistCredits = (List<?>) result.get("artist-credit");
+            Map<?,?> artistCredit = (Map<?,?>) artistCredits.get(0);
+            Map<?,?> artist = (Map<?,?>) artistCredit.get("artist");
+
+            Map<String, Object> song = new LinkedHashMap<>();
+
+            song.put("songId", result.get("id"));
+            song.put("title", result.get("title"));
+            song.put("artistId", artist.get("id"));
+            song.put("artistName", artist.get("name"));
+            song.put("releaseDate", result.get("first-release-date"));
+            song.put("durationMs", result.get("length"));
+            song.put("imageUrl", imageUrl);
+            song.put("imageSourceUrl", spotifyUrl);
+
 
             List<?> releases = (List<?>) result.get("releases");
-
             Map<String, Object> albums = new LinkedHashMap<>();
 
-            if (releases != null){
-                for (Object release : releases){
-                    Map<?,?> releaseMap = (Map<?,?>) release;
+            for (Object item : releases) {
+                Map<?,?> release = (Map<?,?>) item;
+                Map<?,?> releaseGroup = (Map<?,?>) release.get("release-group");
 
-                    Map<?,?> releaseGroup =
-                            (Map<?,?>) releaseMap.get("release-group");
+                String albumId = (String) releaseGroup.get("id");
 
-                    if (releaseGroup == null){
-                        continue;
-                    }
+                Map<String, Object> album = new LinkedHashMap<>();
 
-                    String albumMbid = (String) releaseGroup.get("id");
+                album.put("albumId", albumId);
+                album.put("title", releaseGroup.get("title"));
+                album.put("releaseDate", releaseGroup.get("first-release-date"));
+                album.put("type", releaseGroup.get("primary-type"));
+                album.put("imageUrl", null);
 
-                    if (albumMbid != null){
-                        albums.putIfAbsent(albumMbid, releaseGroup);
-                    }
-                }
+                albums.putIfAbsent(albumId, album);
             }
 
             Map<String, Object> response = new LinkedHashMap<>();
 
-            response.put("song", result);
+            response.put("song", song);
             response.put("albums", albums.values());
 
             return response;
