@@ -60,7 +60,10 @@ export function useArtistConcertsController() {
             } catch (err) {
 
                 if (active) {
-                    setArtistError("아티스트 조회에 실패했습니다.");
+                    setArtistError(
+                        err.response?.data?.message ||
+                        "아티스트 조회에 실패했습니다."
+                    );
                 }
 
             } finally {
@@ -141,7 +144,10 @@ export function useArtistConcertsController() {
             } catch (err) {
 
                 if (active) {
-                    setError("공연 목록 조회에 실패했습니다.");
+                    setError(
+                        err.response?.data?.message ||
+                        "공연 목록 조회에 실패했습니다."
+                    );
                 }
 
             } finally {

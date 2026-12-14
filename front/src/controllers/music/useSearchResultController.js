@@ -46,8 +46,11 @@ export function useSearchResultController() {
 
             } catch (err) {
 
-                if (active) {
-                    setError("음악 검색에 실패했습니다.");
+            if (active) {
+                setError(
+                    err.response?.data?.message ||
+                    "음악 검색에 실패했습니다."
+                    );
                 }
 
             } finally {

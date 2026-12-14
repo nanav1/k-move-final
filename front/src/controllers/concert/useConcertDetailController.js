@@ -116,7 +116,10 @@ export function useConcertDetailController() {
             } catch (err) {
 
                 if (active) {
-                    setError("공연 정보 조회에 실패했습니다.");
+                    setError(
+                        err.response?.data?.message ||
+                        "공연 정보 조회에 실패했습니다."
+                    );
                 }
 
             } finally {

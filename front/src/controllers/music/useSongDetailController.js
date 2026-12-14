@@ -75,7 +75,10 @@ export function useSongDetailController() {
             } catch (err) {
 
                 if (active) {
-                    setError("곡 조회에 실패했습니다.");
+                    setError(
+                        err.response?.data?.message ||
+                        "곡 조회에 실패했습니다."
+                    );
                 }
 
             } finally {

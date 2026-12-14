@@ -75,7 +75,10 @@ export function useAlbumDetailController() {
             } catch (err) {
 
                 if (active) {
-                    setError("앨범 조회에 실패했습니다.");
+                    setError(
+                        err.response?.data?.message ||
+                        "앨범 조회에 실패했습니다."
+                    );
                 }
 
             } finally {
