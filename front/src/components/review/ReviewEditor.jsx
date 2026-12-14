@@ -1,17 +1,15 @@
-import { useEditor, EditorContent, useEditorState } from "@tiptap/react";
+import {
+    useEditor,
+    EditorContent,
+    useEditorState,
+} from "@tiptap/react";
 
-import StarterKit from "@tiptap/starter-kit";
-import Image from "@tiptap/extension-image";
-import TextAlign from "@tiptap/extension-text-align";
-import { TextStyle, FontSize, Color } from "@tiptap/extension-text-style";
+import { createReviewExtensions } from "./extensions/reviewExtensions";
 
-import TrackReviewNode from "./extensions/TrackReviewNode";
 import TrackReviewPicker from "./TrackReviewPicker";
-
 import ReviewColorPicker from "./ReviewColorPicker";
 import ReviewImagePicker from "./ReviewImagePicker";
 
-import { Placeholder } from "@tiptap/extensions";
 
 import {
     Bold,
@@ -38,46 +36,18 @@ const fontSizes = [
 export default function ReviewEditor({
     initialContent = "",
     onChange,
+    imageFilesRef,
     trackGroups = null,
     trackLabel = "세트리스트",
     placeholder = "자유롭게 기록해 보세요.\n自分にしか出せない色で♪",
 }) {
+
     // Tiptap 편집기 설정
     const editor = useEditor({
-        extensions: [
-            StarterKit,
-
-            Image.configure({
-                resize: {
-                    enabled: true,
-                    directions: [
-                        "top-left",
-                        "top-right",
-                        "bottom-left",
-                        "bottom-right",
-                    ],
-                    minWidth: 50,
-                    minHeight: 50,
-                    alwaysPreserveAspectRatio: true,
-                },
-            }),
-
-            TextStyle,
-            FontSize,
-            Color,
-
-            TextAlign.configure({
-                types: ["heading", "paragraph"],
-                defaultAlignment: "left",
-            }),
-
-            TrackReviewNode,
-            Placeholder.configure({
-                placeholder,
-                showOnlyWhenEditable: true,
-                showOnlyCurrent: false,
-            }),
-        ],
+        extensions: createReviewExtensions({
+            editable: true,
+            placeholder,
+        }),
 
         content: initialContent,
 
@@ -208,7 +178,10 @@ export default function ReviewEditor({
                         </button>
                     ))}
                     {/* 사진 첨부 */}
-                    <ReviewImagePicker editor={editor} />
+                    <ReviewImagePicker
+                        editor={editor}
+                        imageFilesRef={imageFilesRef}
+                    />
                 </div>
 
                 {/* 본문 편집 영역 */}

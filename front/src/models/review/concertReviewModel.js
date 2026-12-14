@@ -5,9 +5,9 @@ import {
 } from "../concert/concertModel";
 
 
-// ========================================
+
 // 공연 후기 작성 대상 조회
-// ========================================
+
 
 export async function getConcertReviewTarget(concertId) {
 
@@ -22,9 +22,27 @@ export async function getConcertReviewTarget(concertId) {
 }
 
 
-// ========================================
+// 해당 공연 회차의 곡별 감상 존재 여부 확인
+export function hasSessionTrackReview(content, sessionId) {
+
+    if (!content) return false;
+
+    if (
+        content.type === "trackReview" &&
+        content.attrs?.sourceType === "CONCERT" &&
+        String(content.attrs?.sourceId) === String(sessionId)
+    ) {
+        return true;
+    }
+
+    return (content.content ?? []).some((node) =>
+        hasSessionTrackReview(node, sessionId)
+    );
+}
+
+
 // 선택한 회차의 세트리스트 변환
-// ========================================
+
 
 export function createTrackGroups(
     sessions,

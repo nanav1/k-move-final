@@ -1,26 +1,41 @@
-import { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { useSearchParams, useParams } from "react-router-dom";
+import { validateConcertReview } from
+    "../../models/review/reviewValidationModel";
 
 import {
     getConcertReviewTarget,
     createTrackGroups,
+    hasSessionTrackReview,
 } from "../../models/review/concertReviewModel";
 
+import {
+    REVIEW_TYPES,
+    getReviewEditData,
+} from "../../models/review/reviewDetailModel";
 
-// SCR-008 공연 후기 작성 Controller
+
+
+// SCR-008 공연 후기 작성·수정 Controller
 export function useConcertReviewController() {
 
     // URL 파라미터
     const [searchParams] = useSearchParams();
+    const { reviewId } = useParams();
 
-    const concertId = searchParams.get("concertId");
-    const sessionId = searchParams.get("sessionId");
+    const isEdit = Boolean(reviewId);
+
+    const queryConcertId = searchParams.get("concertId");
+    const querySessionId = searchParams.get("sessionId");
+
+    const [editConcertId, setEditConcertId] = useState(null);
+
+    const concertId = isEdit
+        ? editConcertId
+        : queryConcertId;
 
 
-    // ========================================
     // 공연 정보
-    // ========================================
-
     const [concert, setConcert] = useState(null);
     const [sessions, setSessions] = useState([]);
     const [setlist, setSetlist] = useState([]);
@@ -28,30 +43,26 @@ export function useConcertReviewController() {
     const [selectedSessionIds, setSelectedSessionIds] =
         useState([]);
 
+    const [sessionError, setSessionError] = useState("");
 
-    // ========================================
+
     // 후기 작성 상태
-    // ========================================
-
     const [title, setTitle] = useState("");
     const [content, setContent] = useState(null);
+    const [initialContent, setInitialContent] = useState(null);
     const [isPublic, setIsPublic] = useState(false);
+    const [submitError, setSubmitError] = useState("");
 
+    // 첨부 이미지 파일 관리
+    const imageFilesRef = useRef(new Map());
 
-    // ========================================
     // 조회 상태
-    // ========================================
-
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [preview, setPreview] = useState(false);
     const [retryCount, setRetryCount] = useState(0);
 
 
-    // ========================================
-    // 공연 정보 조회
-    // ========================================
-
+    // 공연 정보 및 기존 후기 조회
     useEffect(() => {
 
         let active = true;
@@ -60,23 +71,62 @@ export function useConcertReviewController() {
 
             setLoading(true);
             setError("");
+            setSubmitError("");
+            setSessionError("");
 
             setConcert(null);
             setSessions([]);
             setSetlist([]);
             setSelectedSessionIds([]);
-            setPreview(false);
+
+            setTitle("");
+            setContent(null);
+            setInitialContent(null);
+            setIsPublic(false);
+            setEditConcertId(null);
 
             try {
 
-                if (!concertId) {
+                let targetConcertId = queryConcertId;
+                let savedReview = null;
+                let savedSessionIds = [];
+
+                // 수정 모드
+                if (isEdit) {
+
+                    const detail = await getReviewEditData(
+                        reviewId,
+                        [REVIEW_TYPES.CONCERT]
+                    );
+
+                    if (!active) return;
+
+                    savedReview = detail.review;
+
+                    targetConcertId =
+                        detail.concert?.concertId;
+
+                    savedSessionIds = detail.sessions
+                        .filter((session) =>
+                            session.attended === true
+                        )
+                        .map((session) =>
+                            String(session.sessionId)
+                        );
+
+                    setEditConcertId(targetConcertId);
+                }
+
+                if (!targetConcertId) {
                     throw new Error(
                         "공연 정보가 지정되지 않았습니다."
                     );
                 }
 
-                const result =
-                    await getConcertReviewTarget(concertId);
+                // 공연 기본 정보 조회
+                const result = await getConcertReviewTarget(
+                    targetConcertId
+                );
 
                 if (!active) return;
 
@@ -95,21 +145,46 @@ export function useConcertReviewController() {
                 setConcert(result.concert);
                 setSessions(result.sessions);
                 setSetlist(result.setlist);
-                setPreview(result.preview);
 
+                // 수정 모드의 기존 후기 복원
+                if (savedReview) {
 
-                // URL에서 전달받은 관람 회차 확인
-                const initialSession = result.sessions.find(
-                    (session) =>
-                        String(session.sessionId) === sessionId
-                );
+                    const validSessionIds = result.sessions.map(
+                        (session) => String(session.sessionId)
+                    );
 
-                // 유효한 회차라면 기본 선택
-                setSelectedSessionIds(
-                    initialSession
-                        ? [String(initialSession.sessionId)]
-                        : []
-                );
+                    const invalidSession = savedSessionIds.some(
+                        (id) => !validSessionIds.includes(id)
+                    );
+
+                    if (invalidSession) {
+                        throw new Error(
+                            "기존 관람 회차 정보를 불러올 수 없습니다."
+                        );
+                    }
+
+                    setSelectedSessionIds(savedSessionIds);
+
+                    setTitle(savedReview.title ?? "");
+                    setContent(savedReview.content);
+                    setInitialContent(savedReview.content);
+                    setIsPublic(savedReview.isPublic === true);
+
+                } else {
+
+                    // 신규 작성 시 전달받은 회차 선택
+                    const initialSession = result.sessions.find(
+                        (session) =>
+                            String(session.sessionId) ===
+                            querySessionId
+                    );
+
+                    setSelectedSessionIds(
+                        initialSession
+                            ? [String(initialSession.sessionId)]
+                            : []
+                    );
+                }
 
             } catch (err) {
 
@@ -134,18 +209,22 @@ export function useConcertReviewController() {
             active = false;
         };
 
-    }, [concertId, sessionId, retryCount]);
+    }, [
+        queryConcertId,
+        querySessionId,
+        reviewId,
+        isEdit,
+        retryCount,
+    ]);
 
 
-    // ========================================
     // 관람 회차 선택 및 해제
-    // ========================================
-
     function toggleSession(id) {
+
+        setSessionError("");
 
         const targetId = String(id);
 
-        // 선택 가능한 회차인지 확인
         const exists = sessions.some(
             (session) =>
                 String(session.sessionId) === targetId
@@ -153,25 +232,34 @@ export function useConcertReviewController() {
 
         if (!exists) return;
 
-        setSelectedSessionIds((previous) => {
+        // 이미 선택된 회차 해제
+        if (selectedSessionIds.includes(targetId)) {
 
-            // 이미 선택된 회차라면 해제
-            if (previous.includes(targetId)) {
-                return previous.filter(
-                    (id) => id !== targetId
+            // 곡별 감상이 존재하는 회차는 해제 불가
+            if (hasSessionTrackReview(content, targetId)) {
+
+                setSessionError(
+                    "해당 회차의 곡별 감상을 삭제한 후 선택을 해제해주세요."
                 );
+
+                return;
             }
 
-            // 선택되지 않은 회차라면 추가
-            return [...previous, targetId];
-        });
+            setSelectedSessionIds((previous) =>
+                previous.filter((id) => id !== targetId)
+            );
+
+            return;
+        }
+
+        // 새로운 회차 선택
+        setSelectedSessionIds((previous) =>
+            [...previous, targetId]
+        );
     }
 
 
-    // ========================================
     // 선택한 회차의 세트리스트
-    // ========================================
-
     const trackGroups = useMemo(() => {
 
         return createTrackGroups(
@@ -183,20 +271,37 @@ export function useConcertReviewController() {
     }, [sessions, setlist, selectedSessionIds]);
 
 
-    // ========================================
-    // 공연 정보 재조회
-    // ========================================
+    // 후기 등록·수정
+    function submitReview() {
 
+        setSubmitError("");
+
+        const validationError = validateConcertReview({
+            title,
+            content,
+            sessions,
+            selectedSessionIds,
+            trackGroups,
+        });
+
+        if (validationError) {
+            setSubmitError(validationError);
+            return;
+        }
+
+        // TODO: 후기 등록·수정 API 연동
+        setSubmitError("등록 API 연동 준비 중입니다.");
+    }
+
+    // 공연 정보 재조회
     function retry() {
         setRetryCount((previous) => previous + 1);
     }
 
 
-    // ========================================
-    // View에 전달할 상태 및 처리 함수
-    // ========================================
-
     return {
+        reviewId,
+        isEdit,
         concertId,
 
         // 공연 정보
@@ -205,17 +310,24 @@ export function useConcertReviewController() {
         selectedSessionIds,
         toggleSession,
         trackGroups,
+        sessionError,
 
         // 후기 작성
         title,
         setTitle,
         content,
         setContent,
+        initialContent,
         isPublic,
         setIsPublic,
 
+
+        submitError,
+        submitReview,
+
+        imageFilesRef,
+
         // 조회 상태
-        preview,
         loading,
         error,
         retry,

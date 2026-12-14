@@ -31,9 +31,9 @@ export default function ConcertCard({
         statusLabels[concert?.status] ?? "미확인";
 
 
-    // ========================================
+    
     // 메인 화면 모드 (SCR-001)
-    // ========================================
+    
 
     if (home) {
 
@@ -115,9 +115,9 @@ export default function ConcertCard({
     );
 
 
-    // ========================================
+    
     // 공연 상세 모드 (SCR-007)
-    // ========================================
+    
 
     if (detail) {
         return (
@@ -182,9 +182,9 @@ export default function ConcertCard({
     }
 
 
-    // ========================================
+    
     // 공연 목록 모드 (SCR-003, 024)
-    // ========================================
+    
 
     return (
         <Link to={path} className="concert-card">

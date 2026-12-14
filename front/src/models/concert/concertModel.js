@@ -1,6 +1,6 @@
-// ========================================
+
 // SCR-007 공연 상세 화면 테스트 데이터
-// ========================================
+
 
 const previewConcert = {
     concertId: "preview",
@@ -90,9 +90,9 @@ const previewSetlist = [
 ];
 
 
-// ========================================
+
 // 공연 상세 조회
-// ========================================
+
 
 export async function getConcertDetail(concertId) {
 
@@ -123,9 +123,9 @@ export async function getConcertDetail(concertId) {
 }
 
 
-// ========================================
+
 // 회차별 세트리스트 조회
-// ========================================
+
 
 export function getSessionSetlist(setlist, sessionId) {
 
@@ -145,9 +145,9 @@ export function getSessionSetlist(setlist, sessionId) {
 }
 
 
-// ========================================
+
 // 후기 작성 가능 회차 확인
-// ========================================
+
 
 export function canWriteReview(session) {
 
@@ -156,9 +156,9 @@ export function canWriteReview(session) {
 }
 
 
-// ========================================
+
 // SCR-024 아티스트별 공연 목록 조회
-// ========================================
+
 
 export async function getArtistConcerts(artistId, type, page = 1) {
 
@@ -171,9 +171,9 @@ export async function getArtistConcerts(artistId, type, page = 1) {
 }
 
 
-// ========================================
+
 // 공연 목록 정렬
-// ========================================
+
 
 export function sortConcerts(concerts, type) {
 

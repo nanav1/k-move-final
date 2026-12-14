@@ -11,29 +11,39 @@ import ErrorMessage from "../../components/ErrorMessage";
 import EmptyState from "../../components/EmptyState";
 
 import "../concert/Concert.css";
-import "./ConcertReviewEditor.css";
+import "./ReviewWritePage.css";
 
 
-// SCR-008 공연 후기 작성 화면
+// SCR-008 공연 후기 작성·수정 화면
 export default function ConcertReviewEditor() {
 
     const navigate = useNavigate();
 
     const {
+        reviewId,
+        isEdit,
+        concertId,
+
         concert,
         sessions,
         selectedSessionIds,
         toggleSession,
+        sessionError,
         trackGroups,
 
         title,
         setTitle,
         content,
         setContent,
+        initialContent,
         isPublic,
         setIsPublic,
 
-        preview,
+        submitError,
+        submitReview,
+
+        imageFilesRef,
+
         loading,
         error,
         retry,
@@ -69,28 +79,22 @@ export default function ConcertReviewEditor() {
 
 
     return (
-        <div className="concert-review-editor-page">
+        <div className="review-write-page">
 
             {/* 화면 제목 */}
             <h2 className="review-page-title">
-                공연 후기 작성
+                {isEdit ? "공연 후기 수정" : "공연 후기 작성"}
             </h2>
 
 
-            {/* ========================================
-                1. 공연 기본 정보
-            ======================================== */}
-
+            {/* 공연 기본 정보 */}
             <ConcertCard
                 concert={concert}
                 detail={true}
             />
 
 
-            {/* ========================================
-                2. 관람 회차 선택
-            ======================================== */}
-
+            {/* 관람 회차 선택 */}
             <section className="review-session-section">
 
                 <h3>관람 회차</h3>
@@ -107,8 +111,7 @@ export default function ConcertReviewEditor() {
 
                         {sessions.map((session) => {
 
-                            const id =
-                                String(session.sessionId);
+                            const id = String(session.sessionId);
 
                             const selected =
                                 selectedSessionIds.includes(id);
@@ -151,13 +154,19 @@ export default function ConcertReviewEditor() {
                     여러 회차를 선택하여 하나의 후기로 기록할 수 있습니다.
                 </p>
 
+                {sessionError && (
+                    <p
+                        className="review-session-error"
+                        role="alert"
+                    >
+                        {sessionError}
+                    </p>
+                )}
+
             </section>
 
 
-            {/* ========================================
-                3. 후기 제목
-            ======================================== */}
-
+            {/* 후기 제목 */}
             <section className="review-title-section">
 
                 <input
@@ -174,21 +183,22 @@ export default function ConcertReviewEditor() {
             </section>
 
 
-            {/* ========================================
-                4. 후기 본문
-            ======================================== */}
-
+            {/* 후기 본문 */}
             <ReviewEditor
+                key={
+                    isEdit
+                        ? `edit-${reviewId}`
+                        : `write-${concertId}`
+                }
+                initialContent={initialContent ?? ""}
+                imageFilesRef={imageFilesRef}
                 onChange={setContent}
                 trackGroups={trackGroups}
                 trackLabel="세트리스트"
             />
 
 
-            {/* ========================================
-                5. 공개 설정
-            ======================================== */}
-
+            {/* 공개 설정 */}
             <section className="review-visibility-section">
 
                 <h3>공개 설정</h3>
@@ -227,11 +237,18 @@ export default function ConcertReviewEditor() {
 
             </section>
 
+            {/* 입력값 검증 오류 */}
+            {submitError && (
+                <p
+                    className="review-submit-error"
+                    role="alert"
+                >
+                    {submitError}
+                </p>
+            )}
 
-            {/* ========================================
-                6. 하단 버튼
-            ======================================== */}
 
+            {/* 하단 버튼 */}
             <div className="review-page-actions">
 
                 <button
@@ -239,16 +256,20 @@ export default function ConcertReviewEditor() {
                     className="review-cancel-button"
                     onClick={() => {
 
-                        if (title.trim() || content) {
+                        const confirmed = window.confirm(
+                            isEdit
+                                ? "수정을 취소하시겠습니까?"
+                                : "작성을 취소하시겠습니까?"
+                        );
 
-                            const confirmed = window.confirm(
-                                "작성 중인 내용을 취소하시겠습니까?"
-                            );
+                        if (!confirmed) return;
 
-                            if (!confirmed) return;
+                        if (isEdit) {
+                            navigate(`/reviews/${reviewId}`);
+                            return;
                         }
 
-                        navigate(-1);
+                        navigate(`/concerts/${concertId}`);
                     }}
                 >
                     취소
@@ -257,10 +278,9 @@ export default function ConcertReviewEditor() {
                 <button
                     type="button"
                     className="review-submit-button"
-                    disabled
-                    title="후기 등록 API 연동 준비 중"
+                    onClick={submitReview}
                 >
-                    등록
+                    {isEdit ? "수정" : "등록"}
                 </button>
 
             </div>

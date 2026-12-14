@@ -19,14 +19,11 @@ import {
     applyImageChanges,
 } from "../../models/review/reviewImageModel";
 
-export default function ReviewImagePicker({ editor }) {
+export default function ReviewImagePicker({ editor, imageFilesRef, }) {
     const inputRef = useRef(null);
     const dialogRef = useRef(null);
     const dragIdRef = useRef(null);
     const editorSnapshotRef = useRef(null);
-
-    // 적용된 이미지 파일
-    const imageFilesRef = useRef(new Map());
 
     // 아직 적용하지 않은 이미지 파일
     const pendingFilesRef = useRef(new Map());

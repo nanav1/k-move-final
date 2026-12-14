@@ -17,9 +17,9 @@ export default function ReviewCard({
     const path = `/reviews/${review.reviewId}`;
 
 
-    // ========================================
+    
     // 메인 화면 모드 (SCR-001)
-    // ========================================
+    
 
     if (home) {
 
@@ -89,9 +89,9 @@ export default function ReviewCard({
     if (!review.reviewId) return null;
 
 
-    // ========================================
+    
     // 기존 후기 및 감상 모드 (SCR-004, 005, 007)
-    // ========================================
+    
 
     return (
         <Link to={path} className="music-review-card">

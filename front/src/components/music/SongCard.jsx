@@ -13,11 +13,15 @@ export default function SongCard({
     // 곡 상세 화면 경로
     const path = `/songs/${song?.songId}`;
 
-    // 재생 시간 변환 (초 → 분:초)
-    const duration = song?.duration == null
-        ? "-"
-        : `${Math.floor(song.duration / 60)}:${String(song.duration % 60).padStart(2, "0")}`;
+    // 재생 시간 변환 (밀리초 → 초)
+    const totalSeconds = song?.durationMs == null
+        ? null
+        : Math.floor(song.durationMs / 1000);
 
+    // 재생 시간 표시 (분:초)
+    const duration = totalSeconds == null
+        ? "-"
+        : `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
 
     // 곡 상세 모드 (SCR-005)
     if (detail) {

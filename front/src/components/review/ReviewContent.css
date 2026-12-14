@@ -1,0 +1,106 @@
+/* ========================================
+   1. 읽기 전용 후기 본문
+======================================== */
+
+.review-content-view {
+    min-width: 0;
+    width: 100%;
+}
+
+.review-content-view .tiptap {
+    padding: 0;
+
+    font-size: 12pt;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+
+    outline: none;
+}
+
+.review-content-view .tiptap p {
+    margin: 0.8em 0;
+}
+
+/* ========================================
+   2. 목록
+======================================== */
+
+.review-content-view .tiptap ul,
+.review-content-view .tiptap ol {
+    padding-left: 24px;
+}
+
+.review-content-view .tiptap ul {
+    list-style-type: disc;
+}
+
+.review-content-view .tiptap ol {
+    list-style-type: decimal;
+}
+
+/* ========================================
+   3. 본문 이미지
+======================================== */
+
+.review-content-view .tiptap img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+
+    margin: 16px 0;
+    border-radius: 2px;
+}
+
+/* ========================================
+   4. 읽기 전용 곡별 감상
+======================================== */
+
+.review-content-view .track-review {
+    margin: 28px 0;
+
+    border: none;
+    border-radius: 0;
+    background: transparent;
+
+    overflow: visible;
+}
+
+.review-content-view .track-review-header {
+    padding: 0;
+    margin-bottom: 12px;
+
+    background: transparent;
+    border: none;
+
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.review-content-view .track-review-date {
+    font-size: 12px;
+    font-weight: 400;
+    color: #888;
+}
+
+.review-content-view .track-review-content {
+    padding: 0;
+    min-height: 0;
+
+    border: none;
+    background: transparent;
+}
+
+/* ========================================
+   5. 편집 관련 UI 숨김
+======================================== */
+
+.review-content-view .track-review-drag,
+.review-content-view .track-review-delete,
+.review-content-view .track-review-footer,
+.review-content-view [data-resize-handle] {
+    display: none;
+}
+
+.review-content-view .ProseMirror-selectednode {
+    outline: none;
+}

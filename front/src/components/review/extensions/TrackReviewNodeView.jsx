@@ -85,11 +85,6 @@ export default function TrackReviewNodeView({
                     className="track-review-footer"
                     contentEditable={false}
                 >
-                    <button
-                        type="button"
-                        onClick={exitTrackReview}
-                    >
-                    </button>
                 </div>
             )}
         </NodeViewWrapper>
