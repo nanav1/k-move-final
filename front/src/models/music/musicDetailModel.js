@@ -1,113 +1,74 @@
+import { getArtist } from "../../api/musicApi";
+
 import {
-    mockArtists,
     mockAlbums,
-    mockConcerts,
     mockSongs,
     mockTracks
 } from "../../mocks/musicMock";
 
 
 // ========================================
-// SCR-003 아티스트 상세 조회
+// SCR-003 실제 아티스트 상세 조회
 // ========================================
 
-export function getMockArtist(artistId) {
+export async function getApiArtistDetail(artistId) {
 
-    for (let i = 0; i < mockArtists.length; i++) {
+    // 백엔드 API 호출
+    const response = await getArtist(artistId);
 
-        if (mockArtists[i].artistId === artistId) {
-            return mockArtists[i];
-        }
+    // 응답 성공 여부 확인
+    if (!response.success || !response.data) {
+        throw new Error("아티스트 조회에 실패했습니다.");
     }
 
-    return null;
-}
+    const data = response.data;
 
+    // 아티스트 기본 정보 변환
+    const artist = {
+        artistId: data.id,
+        name: data.name,
+        aliases: (data.aliases ?? []).map(alias => alias.name),
+        country: data.country,
+        startYear: data["life-span"]?.begin?.slice(0, 4),
+        imageUrl: null
+    };
 
-// 아티스트별 앨범 조회
-export function getMockArtistAlbums(artistId) {
+    // 아티스트별 앨범 목록
+    const releaseGroups = data["release-groups"] ?? [];
 
     const albums = [];
 
-    for (let i = 0; i < mockAlbums.length; i++) {
+    for (let i = 0; i < releaseGroups.length; i++) {
 
-        if (mockAlbums[i].artistId === artistId) {
-            albums.push(mockAlbums[i]);
-        }
+        const item = releaseGroups[i];
+
+        albums.push({
+            albumId: item.id,
+            title: item.title,
+            artistId: artist.artistId,
+            artistName: artist.name,
+            releaseDate: item["first-release-date"],
+            type: item["primary-type"],
+            imageUrl: null
+        });
     }
 
-    // 발매일 내림차순 정렬
+    // 최초 발매일 내림차순 정렬
     albums.sort((a, b) =>
         (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "")
     );
 
-    return albums;
+    // 아티스트 정보 및 앨범 목록 반환
+    return {
+        artist,
+        albums
+    };
 }
-
-
-
-// 다가오는 공연 조회
-export function getMockUpcomingConcerts(artistId) {
-
-    const concerts = [];
-
-    // 현재 날짜 및 시간
-    const now = new Date();
-
-    for (let i = 0; i < mockConcerts.length; i++) {
-
-        const concert = mockConcerts[i];
-
-        // 아티스트 ID와 공연 날짜 비교
-        if (
-            concert.artistId === artistId &&
-            new Date(concert.concertDate) >= now
-        ) {
-            concerts.push(concert);
-        }
-    }
-
-    // 공연 개최일 오름차순 정렬
-    concerts.sort((a, b) =>
-        new Date(a.concertDate) - new Date(b.concertDate)
-    );
-
-    return concerts;
-}
-
-
-// 지난 공연 조회
-export function getMockPastConcerts(artistId) {
-
-    const concerts = [];
-
-    const now = new Date();
-
-    for (let i = 0; i < mockConcerts.length; i++) {
-
-        const concert = mockConcerts[i];
-
-        if (
-            concert.artistId === artistId &&
-            new Date(concert.concertDate) < now
-        ) {
-            concerts.push(concert);
-        }
-    }
-
-    // 공연 개최일 내림차순 정렬
-    concerts.sort((a, b) =>
-        new Date(b.concertDate) - new Date(a.concertDate)
-    );
-
-    return concerts;
-}
-
-
 
 
 // ========================================
-// SCR-004 앨범 상세 조회
+// SCR-004 기존 앨범 상세 조회
+// API 전환 후 제거 예정
 // ========================================
 
 // 앨범 기본 정보 조회

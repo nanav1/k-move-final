@@ -15,8 +15,31 @@ export default function ArtistDetailPage() {
         artist,
         upcomingConcerts,
         pastConcerts,
-        recentAlbums
+        recentAlbums,
+        loading,
+        error,
+        retry
     } = useArtistDetailController();
+
+    // 로딩 상태
+    if (loading) {
+        return <EmptyState message="아티스트 정보를 조회 중입니다." />;
+    }
+
+    // 조회 오류
+    if (error) {
+        return (
+            <div className="music-search-error">
+
+                <p>{error}</p>
+
+                <button type="button" onClick={retry}>
+                    다시 시도
+                </button>
+
+            </div>
+        );
+    }
 
     // 아티스트 정보가 없는 경우
     if (!artist) {
@@ -33,11 +56,13 @@ export default function ArtistDetailPage() {
             <section className="artist-detail-section">
 
                 <div className="artist-section-header">
+
                     <h3>공연</h3>
 
                     <Link to={`/artists/${artist.artistId}/concerts`}>
                         전체 공연 보기
                     </Link>
+
                 </div>
 
                 <div className="artist-concert-grid">
@@ -48,7 +73,7 @@ export default function ArtistDetailPage() {
                         <h4>다가오는 공연</h4>
 
                         {upcomingConcerts.length === 0 && (
-                            <EmptyState message="다가오는 공연이 없습니다." />
+                            <EmptyState message="공연 정보를 준비 중입니다." />
                         )}
 
                         {upcomingConcerts.map(concert => (
@@ -66,7 +91,7 @@ export default function ArtistDetailPage() {
                         <h4>지난 공연</h4>
 
                         {pastConcerts.length === 0 && (
-                            <EmptyState message="지난 공연이 없습니다." />
+                            <EmptyState message="공연 정보를 준비 중입니다." />
                         )}
 
                         {pastConcerts.map(concert => (
@@ -86,11 +111,13 @@ export default function ArtistDetailPage() {
             <section className="artist-detail-section">
 
                 <div className="artist-section-header">
+
                     <h3>최근 발매 앨범</h3>
 
                     <Link to={`/artists/${artist.artistId}/albums`}>
                         전체 앨범 보기
                     </Link>
+
                 </div>
 
                 {recentAlbums.length === 0 && (
