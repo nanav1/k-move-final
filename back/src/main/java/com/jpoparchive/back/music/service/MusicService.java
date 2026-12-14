@@ -33,7 +33,79 @@ public class MusicService {
                 request.type(), request.query());
 
         System.out.println("최종 검색 조건: " + query);
-        return musicBrainzClient.search(request.type(), query);
+        Map<?,?> result = musicBrainzClient.search(request.type(), query);
+        if ("artist".equals(request.type())) {
+            List<?> artists = (List<?>) result.get("artists");
+
+            List<Map<String, Object>> items = new ArrayList<>();
+
+            for (Object item : artists) {
+                Map<?,?> data = (Map<?,?>) item;
+                Map<String, Object> artist = new LinkedHashMap<>();
+
+                artist.put("artistId", data.get("id"));
+                artist.put("name", data.get("name"));
+                artist.put("imageUrl", null);
+                artist.put("isFavorite", false);
+
+                items.add(artist);
+            }
+
+            return Map.of("items", items);
+        }
+
+        // 앨범 검색
+        if ("release-group".equals(request.type())) {
+            List<?> releaseGroups = (List<?>) result.get("release-groups");
+            List<Map<String, Object>> items = new ArrayList<>();
+
+            for (Object item : releaseGroups) {
+                Map<?,?> data = (Map<?,?>) item;
+
+                List<?> artistCredits = (List<?>) data.get("artist-credit");
+                Map<?,?> artistCredit = (Map<?,?>) artistCredits.get(0);
+                Map<?,?> artist = (Map<?,?>) artistCredit.get("artist");
+
+                Map<String, Object> album = new LinkedHashMap<>();
+
+                album.put("albumId", data.get("id"));
+                album.put("title", data.get("title"));
+                album.put("releaseDate", data.get("first-release-date"));
+                album.put("artistId", artist.get("id"));
+                album.put("artistName", artist.get("name"));
+                album.put("imageUrl", null);
+
+                items.add(album);
+            }
+
+            return Map.of("items", items);
+        }
+
+        // 곡 검색
+        if ("recording".equals(request.type())) {
+            List<?> recordings = (List<?>) result.get("recordings");
+            List<Map<String, Object>> items = new ArrayList<>();
+
+            for (Object item : recordings) {
+                Map<?,?> data = (Map<?,?>) item;
+
+                List<?> artistCredits = (List<?>) data.get("artist-credit");
+                Map<?,?> artistCredit = (Map<?,?>) artistCredits.get(0);
+                Map<?,?> artist = (Map<?,?>) artistCredit.get("artist");
+
+                Map<String, Object> song = new LinkedHashMap<>();
+
+                song.put("songId", data.get("id"));
+                song.put("title", data.get("title"));
+                song.put("artistId", artist.get("id"));
+                song.put("artistName", artist.get("name"));
+
+                items.add(song);
+            }
+
+            return Map.of("items", items);
+        }
+        return result;
     }
     // 상세 검색
     public Map<?,?> detail(String type, String mbid){
@@ -115,11 +187,27 @@ public class MusicService {
                     b.get("releaseDate").toString()
                             .compareTo(a.get("releaseDate").toString()));
 
+            List<Map<String, Object>> recentAlbums =
+                    albumList.subList(0, Math.min(3, albumList.size()));
+
+            // 최근 앨범 이미지 조회
+            for (Map<String, Object> album : recentAlbums) {
+                String albumId = (String) album.get("albumId");
+
+                Map<?,?> coverArt = coverArtClient.getCoverArt(albumId);
+                List<?> images = (List<?>) coverArt.get("images");
+                Map<?,?> imageMap = (Map<?,?>) images.get(0);
+
+                String albumImageUrl = (String)
+                        ((Map<?,?>) imageMap.get("thumbnails")).get("500");
+
+                album.put("imageUrl", albumImageUrl);
+            }
+
             Map<String, Object> response = new LinkedHashMap<>();
 
             response.put("artist", artist);
-            response.put("recentAlbums",
-                    albumList.subList(0, Math.min(3, albumList.size())));
+            response.put("recentAlbums", recentAlbums);
 
 
             return response;
@@ -243,7 +331,7 @@ public class MusicService {
 
 
             List<?> releases = (List<?>) result.get("releases");
-            Map<String, Object> albums = new LinkedHashMap<>();
+            Map<String, Map<String, Object>> albums = new LinkedHashMap<>();
 
             for (Object item : releases) {
                 Map<?,?> release = (Map<?,?>) item;
@@ -260,6 +348,20 @@ public class MusicService {
                 album.put("imageUrl", null);
 
                 albums.putIfAbsent(albumId, album);
+            }
+
+            // 수록 앨범 이미지 조회
+            for (Map<String, Object> album : albums.values()) {
+                String albumId = (String) album.get("albumId");
+
+                Map<?,?> coverArt = coverArtClient.getCoverArt(albumId);
+                List<?> images = (List<?>) coverArt.get("images");
+                Map<?,?> imageMap = (Map<?,?>) images.get(0);
+
+                String albumImageUrl = (String)
+                        ((Map<?,?>) imageMap.get("thumbnails")).get("500");
+
+                album.put("imageUrl", albumImageUrl);
             }
 
             Map<String, Object> response = new LinkedHashMap<>();
