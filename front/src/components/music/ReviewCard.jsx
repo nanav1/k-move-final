@@ -2,8 +2,12 @@ import { Link } from "react-router-dom";
 import { UserRound, Heart, MessageCircle } from "lucide-react";
 import "./MusicCard.css";
 
-// 감상 공통 컴포넌트
-export default function ReviewCard({ review, mine = false }) {
+// 후기 및 감상 공통 컴포넌트
+export default function ReviewCard({
+    review,
+    mine = false,
+    concert = false
+}) {
 
     // 기록 상세 화면 경로
     const path = `/reviews/${review.reviewId}`;
@@ -31,12 +35,13 @@ export default function ReviewCard({ review, mine = false }) {
                 </div>
             )}
 
-            {/* 감상 제목 및 작성일 */}
+            {/* 제목 및 작성일 */}
             <div className="review-card-header">
 
                 <strong>{review.title}</strong>
 
                 <div className="review-meta">
+
                     <span>{review.createdAt}</span>
 
                     {mine && (
@@ -44,14 +49,44 @@ export default function ReviewCard({ review, mine = false }) {
                             · {review.isPublic ? "공개" : "비공개"}
                         </span>
                     )}
+
                 </div>
 
             </div>
 
-            {/* 감상 본문 */}
+            {/* 공연 관람 회차 (SCR-007) */}
+            {concert && (
+                <div className="review-session">
+
+                    관람 회차: {review.sessionDate ?? "미확인"}
+
+                    {review.sessionNumber != null && (
+                        <span> · {review.sessionNumber}회차</span>
+                    )}
+
+                </div>
+            )}
+
+            {/* 후기 및 감상 본문 */}
             <p className="review-content">
                 {review.content}
             </p>
+
+            {/* 공연 후기 첨부 이미지 (SCR-007) */}
+            {concert && review.imageUrls?.length > 0 && (
+                <div className="review-images">
+
+                    {review.imageUrls.slice(0, 3).map((url, index) => (
+                        <img
+                            key={index}
+                            src={url}
+                            alt={`첨부 이미지 ${index + 1}`}
+                            loading="lazy"
+                        />
+                    ))}
+
+                </div>
+            )}
 
             {/* 다른 사용자의 좋아요 및 댓글 수 */}
             {!mine && (
