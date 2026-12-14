@@ -959,3 +959,8 @@ export const mockConcerts = [
         imageUrl: null
     }
 ];
+
+
+export const mockReviews = [
+    // 감상 가데이터
+];

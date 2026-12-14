@@ -3,8 +3,12 @@ import { Disc3, ChevronRight } from "lucide-react";
 import "./MusicCard.css";
 
 // 앨범 공통 컴포넌트
-export default function AlbumCard({ album, grid = false }) {
-
+export default function AlbumCard({
+    album,
+    grid = false,
+    detail = false,
+    trackCount = 0
+}) {
     // 발매 연도
     const year = album.releaseDate?.slice(0, 4);
 
@@ -21,6 +25,31 @@ export default function AlbumCard({ album, grid = false }) {
             )}
         </div>
     );
+
+    // 앨범 상세 모드 (SCR-004)
+    if (detail) {
+        return (
+            <div className="album-detail-card">
+
+                {coverImage}
+
+                <div className="music-search-info">
+
+                    <h2>{album.title}</h2>
+
+                    <Link to={`/artists/${album.artistId}`}>
+                        {album.artistName}
+                    </Link>
+
+                    <span>발매일: {album.releaseDate ?? "-"}</span>
+                    <span>유형: {album.type}</span>
+                    <span>수록곡: {trackCount}곡</span>
+
+                </div>
+
+            </div>
+        );
+    }
 
     // 앨범 목록 모드 (SCR-003, 025)
     if (grid) {

@@ -129,3 +129,109 @@
         grid-template-columns: 1fr;
     }
 }
+
+
+
+
+/* =================================
+   SCR-004 앨범 상세 화면
+   ================================= */
+
+/* 전체 화면 */
+.album-detail-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 0;
+}
+
+/* 수록곡 영역 */
+.album-detail-section {
+    margin-top: 20px;
+}
+
+.album-detail-section h3 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    color: #1e293b;
+}
+
+/* 수록곡 목록 */
+.album-track-list {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+
+/* =================================
+   9. 감상 공통 영역 (SCR-004, 005)
+   ================================= */
+
+.music-review-section {
+    margin-top: 20px;
+    padding: 16px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+/* 감상 기록 제목 및 작성 버튼 */
+.review-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.review-section-header h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #1e293b;
+}
+
+/* 감상 작성 버튼 */
+.review-write-button {
+    padding: 8px 14px;
+    background-color: #3565a8;
+    border-radius: 6px;
+    color: #ffffff;
+    font-size: 13px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.review-write-button:hover {
+    background-color: #28518a;
+}
+
+/* 감상 탭 영역 */
+.review-tabs {
+    display: flex;
+    gap: 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+/* 감상 탭 버튼 */
+.review-tabs button {
+    padding: 10px 4px;
+    background-color: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: #64748b;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* 선택된 감상 탭 */
+.review-tabs button.active {
+    color: #3565a8;
+    border-bottom-color: #3565a8;
+    font-weight: 600;
+}
+
+/* 감상 목록 */
+.review-list {
+    min-width: 0;
+}
