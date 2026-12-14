@@ -10,6 +10,12 @@ import com.jpoparchive.back.member.security.MemberPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.jpoparchive.back.member.dto.UpdateMemberRequest;
+import org.springframework.dao.DataIntegrityViolationException;
+import com.jpoparchive.back.member.dto.ChangePasswordRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import java.nio.charset.StandardCharsets;
+
 
 // 회원 정보 관리
 @Service
@@ -17,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class MemberService {
 
     private final MemberRepository memberRepository;
+    private final PasswordEncoder passwordEncoder;
 
 
     // 현재 로그인 회원 정보 조회
@@ -50,5 +57,146 @@ public class MemberService {
 
         // 회원 정보 반환
         return MemberResponse.from(member);
+    }
+    // 닉네임 변경
+    @Transactional
+    public MemberResponse updateMe(
+            MemberPrincipal principal,
+            UpdateMemberRequest request
+    ) {
+
+        // 1. 로그인 여부 확인
+        if (principal == null) {
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED
+            );
+        }
+
+        // 2. 현재 로그인한 회원 조회
+        Member member = memberRepository
+                .findOneById(principal.id())
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.UNAUTHORIZED
+                ));
+
+        // 3. 이용 정지 여부 확인
+        if (member.getStatus() == MemberStatus.SUSPENDED) {
+            throw new BusinessException(
+                    ErrorCode.ACCOUNT_SUSPENDED
+            );
+        }
+
+        // 4. 이메일 인증 여부 확인
+        if (!member.isEmailVerified()) {
+            throw new BusinessException(
+                    ErrorCode.EMAIL_NOT_VERIFIED
+            );
+        }
+
+        // 5. 새로운 닉네임 가져오기
+        String nickname = request.nickname().trim();
+
+        // 6. 닉네임 길이 재검증
+        if (nickname.length() < 2 || nickname.length() > 20) {
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST
+            );
+        }
+
+        // 7. 기존 닉네임과 같으면 그대로 반환
+        if (nickname.equals(member.getNickname())) {
+            return MemberResponse.from(member);
+        }
+
+        // 8. 닉네임 중복 확인
+        if (memberRepository.existsByNickname(nickname)) {
+            throw new BusinessException(
+                    ErrorCode.NICKNAME_DUPLICATED
+            );
+        }
+
+        // 9. 닉네임 변경
+        member.changeNickname(nickname);
+
+        // 10. 데이터베이스 저장
+        try {
+            memberRepository.saveAndFlush(member);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(
+                    ErrorCode.NICKNAME_DUPLICATED
+            );
+        }
+
+        // 11. 변경된 회원 정보 반환
+        return MemberResponse.from(member);
+    }
+    // 비밀번호 변경
+    @Transactional
+    public void changePassword(
+            MemberPrincipal principal,
+            ChangePasswordRequest request
+    ) {
+
+        // 1. 로그인 여부 확인
+        if (principal == null) {
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED
+            );
+        }
+
+        // 2. 현재 로그인한 회원 조회
+        Member member = memberRepository
+                .findOneById(principal.id())
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.UNAUTHORIZED
+                ));
+
+        // 3. 이용 정지 여부 확인
+        if (member.getStatus() == MemberStatus.SUSPENDED) {
+            throw new BusinessException(
+                    ErrorCode.ACCOUNT_SUSPENDED
+            );
+        }
+
+        // 4. 이메일 인증 여부 확인
+        if (!member.isEmailVerified()) {
+            throw new BusinessException(
+                    ErrorCode.EMAIL_NOT_VERIFIED
+            );
+        }
+
+        // 5. 현재 비밀번호와 새 비밀번호 가져오기
+        String currentPassword = request.currentPassword();
+        String newPassword = request.newPassword();
+
+        // 6. 비밀번호 길이 검증
+        if (currentPassword.getBytes(StandardCharsets.UTF_8).length > 72
+                || newPassword.length() < 8
+                || newPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST
+            );
+        }
+
+        // 7. 현재 비밀번호가 일치하는지 확인
+        if (!passwordEncoder.matches(
+                currentPassword,
+                member.getPasswordHash()
+        )) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_CREDENTIALS
+            );
+        }
+
+        // 8. 새 비밀번호 해시 처리
+        String newPasswordHash =
+                passwordEncoder.encode(newPassword);
+
+        // 9. 회원 비밀번호 변경
+        member.changePassword(newPasswordHash);
+
+        // 10. 데이터베이스 저장
+        memberRepository.save(member);
     }
 }
