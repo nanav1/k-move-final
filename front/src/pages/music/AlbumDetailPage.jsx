@@ -5,7 +5,7 @@ import ReviewSection from "../../components/music/ReviewSection";
 import AlbumCard from "../../components/music/AlbumCard";
 import SongCard from "../../components/music/SongCard";
 import EmptyState from "../../components/EmptyState";
-
+import Loading from "../../components/Loading";
 
 // SCR-004 앨범 상세 화면
 export default function AlbumDetailPage() {
@@ -37,7 +37,7 @@ export default function AlbumDetailPage() {
 
             {/* 로딩 상태 */}
             {loading && (
-                <p>앨범 정보를 조회 중입니다.</p>
+                <Loading message="앨범 정보를 조회 중입니다." />
             )}
 
 

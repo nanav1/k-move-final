@@ -6,7 +6,7 @@ import TicketCard from "../../components/concert/TicketCard";
 import SetlistSection from "../../components/concert/SetlistSection";
 import ConcertReviewSection from "../../components/concert/ConcertReviewSection";
 import EmptyState from "../../components/EmptyState";
-
+import Loading from "../../components/Loading";
 
 // SCR-007 공연 상세 화면
 export default function ConcertDetailPage({ mode = "detail" }) {
@@ -78,9 +78,8 @@ function ConcertDetailView() {
 
             {/* 로딩 상태 */}
             {loading && (
-                <p>공연 정보를 조회 중입니다.</p>
+                <Loading message="공연 정보를 조회 중입니다." />
             )}
-
 
             {/* 조회 오류 */}
             {!loading && error && (

@@ -5,7 +5,7 @@ import { useArtistConcertsController } from "../../controllers/concert/useArtist
 
 import ConcertCard from "../../components/music/ConcertCard";
 import EmptyState from "../../components/EmptyState";
-
+import Loading from "../../components/Loading";
 
 // 공연 유형
 const concertTypes = [
@@ -92,7 +92,7 @@ export default function ArtistConcertsPage() {
 
             {/* 아티스트 조회 중 */}
             {artistLoading && (
-                <p>아티스트 정보를 조회 중입니다.</p>
+                <Loading message="아티스트 정보를 조회 중입니다." />
             )}
 
 
@@ -152,12 +152,9 @@ export default function ArtistConcertsPage() {
 
                 ))}
 
-
                 {/* 공연 조회 중 */}
                 {loading && (
-
-                    <EmptyState message="공연 정보를 조회 중입니다." />
-
+                    <Loading message="공연 정보를 조회 중입니다." />
                 )}
 
 

@@ -6,7 +6,7 @@ import ArtistCard from "../../components/music/ArtistCard";
 import ConcertCard from "../../components/music/ConcertCard";
 import AlbumCard from "../../components/music/AlbumCard";
 import EmptyState from "../../components/EmptyState";
-
+import Loading from "../../components/Loading";
 
 // SCR-003 아티스트 상세 화면
 export default function ArtistDetailPage() {
@@ -34,7 +34,7 @@ export default function ArtistDetailPage() {
 
             {/* 로딩 상태 */}
             {loading && (
-                <p>아티스트 정보를 조회 중입니다.</p>
+                <Loading message="아티스트 정보를 조회 중입니다." />
             )}
 
 

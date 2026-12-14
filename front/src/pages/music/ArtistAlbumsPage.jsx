@@ -4,7 +4,7 @@ import { useArtistAlbumsController } from "../../controllers/music/useArtistAlbu
 
 import AlbumCard from "../../components/music/AlbumCard";
 import EmptyState from "../../components/EmptyState";
-
+import Loading from "../../components/Loading";
 
 // 앨범 유형
 const albumTypes = [
@@ -74,9 +74,8 @@ export default function ArtistAlbumsPage() {
 
             {/* 로딩 상태 */}
             {loading && (
-                <p>아티스트 정보를 조회 중입니다.</p>
+                <Loading message="아티스트 정보를 조회 중입니다." />
             )}
-
 
             {/* 조회 오류 */}
             {!loading && error && (

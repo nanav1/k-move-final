@@ -4,6 +4,8 @@ import EmptyState from "../../components/EmptyState";
 import ArtistCard from "../../components/music/ArtistCard";
 import AlbumCard from "../../components/music/AlbumCard";
 import SongCard from "../../components/music/SongCard";
+import Loading from "../../components/Loading";
+
 
 // SCR-002 음악 정보 검색 결과 화면
 export default function SearchPage() {
@@ -37,7 +39,7 @@ export default function SearchPage() {
 
                 {/* 로딩 상태 */}
                 {loading && (
-                    <p>검색 중입니다.</p>
+                    <Loading message="검색 중입니다." />
                 )}
 
                 {/* 조회 오류 및 재시도 */}
