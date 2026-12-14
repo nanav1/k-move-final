@@ -2,12 +2,7 @@
 // SCR-002 음악 정보 검색
 // ========================================
 
-
-import {
-    mockArtists,
-    mockAlbums,
-    mockSongs
-} from "../../mocks/musicMock";
+import { searchMusic } from "../../api/musicApi";
 
 
 // 검색어 정규화
@@ -16,67 +11,147 @@ export function normalizeQuery(value) {
 }
 
 
-// 음악 정보 검색                   (검색 대상, 검색어)
-export function searchMockMusic(type, query) {
+// ========================================
+// 실제 백엔드 API 검색
+// ========================================
+
+export async function searchApiMusic(type, query) {
 
     const keyword = normalizeQuery(query);
 
     if (!keyword) return [];
-    // keyword 비워있으면 빈배열 반환
-    let data;
-    // 검색 대상에 해당하는 전체 가데이터를 담을 변수
 
-    // 검색 대상 선택
+    // 백엔드 API 호출
+    const response = await searchMusic(type, keyword);
+
+    // 응답 성공 여부 확인
+    if (!response.success || !response.data) {
+        throw new Error("음악 검색에 실패했습니다.");
+    }
+
+    const data = response.data;
+
+    let items;
+
+    // 검색 대상별 데이터 추출
     switch (type) {
+
         case "artist":
-            data = mockArtists;
+            items = data.artists ?? [];
             break;
 
         case "album":
-            data = mockAlbums;
+            items = data["release-groups"] ?? [];
             break;
 
         case "song":
-            data = mockSongs;
+            items = data.recordings ?? [];
             break;
 
         default:
             return [];
     }
 
-    // 완전 일치 및 부분 일치
-    const exactMatches = [];
-    const partialMatches = [];
+    // 화면 데이터 형식으로 변환
+    const results = [];
 
-    for (let i = 0; i < data.length; i++) {
+    for (let i = 0; i < items.length; i++) {
 
-        const item = data[i];
+        const item = convertSearchItem(type, items[i]);
 
-        const names = [
-            //왼쪽 값이 null 또는 undefined이면 오른쪽 값을 사용한다는 의미
-            item.name ?? item.title,
-            ...(item.aliases ?? [])
-            //- 별칭이 있으면 → 별칭들을 하나씩 펼쳐서 나열
-            //- 별칭이 없으면 → 빈 배열 [] 사용
-
-        ].map(normalizeQuery);
-        //some 배열 요소중 조건을 만족하는게 하나라도 있으면 true반환
-        
-        // 완전 일치하면 exactMatches 배열에 추가
-        if (names.some(name => name === keyword)) {
-            exactMatches.push(item);
-
-        } else if (names.some(name => name.includes(keyword))) {
-            partialMatches.push(item);
+        if (item !== null) {
+            results.push(item);
         }
     }
-    return [...exactMatches, ...partialMatches];
 
+    return sortSearchResults(results, keyword);
 }
 
 
-// 가져온 데이터의 이름과 별칭을 검색어(keyword)와 비교해서,
-// - 완전히 일치하면 → exactMatches.push(item)
-// - 검색어가 포함되어 있으면 → partialMatches.push(item)
-// - 둘 다 해당하지 않으면 → 저장하지 않음
+// ========================================
+// 백엔드 데이터 변환
+// ========================================
 
+function convertSearchItem(type, item) {
+
+    const artistCredit = item["artist-credit"]?.[0];
+
+    switch (type) {
+
+        case "artist":
+            return {
+                artistId: item.id,
+                name: item.name,
+                aliases: (item.aliases ?? []).map(alias => alias.name),
+                country: item.country,
+                startYear: item["life-span"]?.begin?.slice(0, 4),
+                imageUrl: null
+            };
+
+        case "album":
+            return {
+                albumId: item.id,
+                title: item.title,
+                artistId: artistCredit?.artist?.id,
+                artistName: artistCredit?.name,
+                releaseDate: item["first-release-date"],
+                type: item["primary-type"],
+                imageUrl: null
+            };
+
+        case "song":
+            return {
+                songId: item.id,
+                title: item.title,
+                artistId: artistCredit?.artist?.id,
+                artistName: artistCredit?.name,
+                duration: item.length == null
+                    ? null
+                    : Math.floor(item.length / 1000)
+            };
+
+        default:
+            return null;
+    }
+}
+
+
+// ========================================
+// 검색 결과 우선순위 정렬
+// ========================================
+
+function sortSearchResults(results, keyword) {
+
+    const exactMatches = [];
+    const partialMatches = [];
+    const relatedMatches = [];
+
+    for (let i = 0; i < results.length; i++) {
+
+        const item = results[i];
+
+        const names = [
+            item.name ?? item.title ?? "",
+            ...(item.aliases ?? [])
+        ].map(normalizeQuery);
+
+        // 완전 일치
+        if (names.some(name => name === keyword)) {
+            exactMatches.push(item);
+
+        // 부분 일치
+        } else if (names.some(name => name.includes(keyword))) {
+            partialMatches.push(item);
+
+        // 관련 검색 결과
+        } else {
+            relatedMatches.push(item);
+        }
+    }
+
+    return [
+        ...exactMatches,
+        ...partialMatches,
+        ...relatedMatches
+    ];
+}

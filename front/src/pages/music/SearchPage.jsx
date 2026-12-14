@@ -9,7 +9,14 @@ import SongCard from "../../components/music/SongCard";
 export default function SearchPage() {
 
     // Controller에서 데이터 받아오기
-    const { type, query, results } = useSearchResultController();
+    const {
+        type,
+        query,
+        results,
+        loading,
+        error,
+        retry
+    } = useSearchResultController();
 
     // 검색 대상별 제목
     const titles = {
@@ -28,25 +35,58 @@ export default function SearchPage() {
 
                 <h3>{titles[type]}</h3>
 
+                {/* 로딩 상태 */}
+                {loading && (
+                    <p>검색 중입니다.</p>
+                )}
+
+                {/* 조회 오류 및 재시도 */}
+                {!loading && error && (
+                    <div className="music-search-error">
+
+                        <p>{error}</p>
+
+                        <button type="button" onClick={retry}>
+                            다시 시도
+                        </button>
+
+                    </div>
+                )}
+
                 {/* 검색 결과가 없는 경우 */}
-                {results.length === 0 && (
+                {!loading && !error && results.length === 0 && (
                     <EmptyState message="검색 결과가 없습니다." />
                 )}
 
                 {/* 검색 결과 출력 */}
-                {results.map(item => {
+                {!loading && !error && results.map(item => {
 
                     // 아티스트
                     if (type === "artist") {
-                        return <ArtistCard key={item.artistId} artist={item} />;
+                        return (
+                            <ArtistCard
+                                key={item.artistId}
+                                artist={item}
+                            />
+                        );
 
                     // 앨범
                     } else if (type === "album") {
-                        return <AlbumCard key={item.albumId} album={item} />;
+                        return (
+                            <AlbumCard
+                                key={item.albumId}
+                                album={item}
+                            />
+                        );
 
                     // 곡
                     } else if (type === "song") {
-                        return <SongCard key={item.songId} song={item} />;
+                        return (
+                            <SongCard
+                                key={item.songId}
+                                song={item}
+                            />
+                        );
                     }
 
                     return null;

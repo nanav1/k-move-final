@@ -4,13 +4,22 @@ import api from "./client";
 
 // 음악 정보 검색
 export async function searchMusic(type, query) {
+
+    const typeMap = {
+        artist: "artist",
+        album: "release-group",
+        song: "recording"
+    };
+
     const response = await api.get("/search", {
-        params: { type, query }
+        params: {
+            type: typeMap[type],
+            query: query
+        }
     });
 
     return response.data;
-}
-
+}   
 
 //-----------------------------------------------------------------
 
