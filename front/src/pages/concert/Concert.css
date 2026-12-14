@@ -350,3 +350,205 @@
         min-width: 480px;
     }
 }
+
+
+
+
+/* =================================
+   SCR-024 아티스트별 공연 목록
+   ================================= */
+
+/* 전체 화면 */
+.artist-concerts-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 0;
+}
+
+/* 아티스트 상세 돌아가기 */
+.artist-concerts-back {
+    display: inline-block;
+    margin-bottom: 16px;
+    font-size: 14px;
+    color: #3565a8;
+    text-decoration: none;
+}
+
+.artist-concerts-back:hover {
+    text-decoration: underline;
+}
+
+
+/* 아티스트 프로필 */
+.artist-concerts-profile {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    text-decoration: none;
+    color: inherit;
+}
+
+/* 아티스트 이미지 */
+.artist-concerts-profile .music-search-image {
+    width: 100px;
+    height: 100px;
+}
+
+/* 아티스트 이름 */
+.artist-concerts-profile h2 {
+    margin: 0;
+    font-size: 24px;
+    color: #1e293b;
+}
+
+.artist-concerts-profile:hover h2 {
+    color: #3565a8;
+}
+
+
+/* 공연 목록 제목 */
+.artist-concerts-page h3 {
+    margin: 24px 0 12px;
+    font-size: 18px;
+    color: #1e293b;
+}
+
+
+/* =================================
+   공연 유형 탭
+   ================================= */
+
+.concert-type-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.concert-type-tabs button {
+    padding: 8px 18px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    color: #64748b;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* 선택된 공연 유형 */
+.concert-type-tabs button.active {
+    background-color: #3565a8;
+    border-color: #3565a8;
+    color: #ffffff;
+}
+
+
+/* =================================
+   공연 목록
+   ================================= */
+
+.artist-concerts-list {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* SCR-024 전용 공연 카드 */
+.artist-concerts-list .concert-card {
+    padding: 16px;
+    gap: 20px;
+}
+
+/* 공연 대표 이미지 */
+.artist-concerts-list .concert-card-image {
+    width: 100px;
+    height: 120px;
+}
+
+/* 공연 정보 */
+.artist-concerts-list .concert-card-info {
+    gap: 8px;
+}
+
+/* 공연명 */
+.artist-concerts-list .concert-card-info strong {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+}
+
+/* 공연 일시 및 장소 */
+.artist-concerts-list .concert-card-info span {
+    font-size: 14px;
+}
+
+
+/* =================================
+   더보기
+   ================================= */
+
+.concert-load-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 24px;
+}
+
+.concert-load-more button {
+    padding: 10px 40px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    color: #3565a8;
+    cursor: pointer;
+}
+
+.concert-load-more button:hover {
+    background-color: #f1f5f9;
+}
+
+.concert-load-more button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+
+/* =================================
+   모바일 화면 대응
+   ================================= */
+
+@media (max-width: 768px) {
+
+    .artist-concerts-profile {
+        padding: 16px;
+        gap: 16px;
+    }
+
+    .artist-concerts-profile .music-search-image {
+        width: 80px;
+        height: 80px;
+    }
+
+    .artist-concerts-profile h2 {
+        font-size: 20px;
+    }
+
+    .artist-concerts-list .concert-card {
+        gap: 12px;
+    }
+
+    .artist-concerts-list .concert-card-image {
+        width: 80px;
+        height: 100px;
+    }
+
+    .artist-concerts-list .concert-card-info strong {
+        font-size: 15px;
+    }
+
+    .concert-type-tabs {
+        flex-wrap: wrap;
+    }
+}
