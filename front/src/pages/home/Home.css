@@ -1,0 +1,596 @@
+/* =================================
+   SCR-001 메인 화면
+   ================================= */
+
+.home-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 0;
+}
+
+.home-page .home-main-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+    align-items: stretch;
+    gap: 20px;
+}
+
+
+/* =================================
+   1. 공연 캘린더
+   ================================= */
+
+.home-page .home-calendar-section {
+    min-width: 0;
+    padding: 16px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+
+/* 캘린더 상단 */
+.home-page .calendar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 12px;
+}
+
+
+/* 연도 및 월 이동 */
+.home-page .calendar-month-navigation {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.home-page .calendar-month-navigation h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    color: #1e293b;
+    white-space: nowrap;
+}
+
+
+/* 이전·다음 월 버튼 */
+.home-page .calendar-month-navigation button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background-color: transparent;
+    color: #475569;
+}
+
+.home-page .calendar-month-navigation button:hover {
+    background-color: #f1f5f9;
+}
+
+
+/* =================================
+   2. 캘린더 필터
+   ================================= */
+
+.home-page .calendar-filter-wrapper {
+    position: relative;
+}
+
+.home-page .calendar-filter-button {
+    padding: 6px 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background-color: #f8fafc;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.home-page .calendar-filter-button:hover {
+    background-color: #e2e8f0;
+}
+
+
+/* 필터 드롭다운 */
+.home-page .calendar-filter-panel {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 20;
+
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    width: 260px;
+    padding: 16px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+
+/* 공연 검색 */
+.home-page .calendar-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    color: #64748b;
+}
+
+.home-page .calendar-search input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background-color: transparent;
+    font-size: 13px;
+}
+
+.home-page .calendar-search:focus-within {
+    border-color: #3565a8;
+}
+
+
+/* 즐겨찾기 아티스트 필터 */
+.home-page .calendar-filter-panel select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background-color: #ffffff;
+    color: #334155;
+    font-size: 13px;
+}
+
+
+/* 공연·예매 색상 안내 */
+.home-page .calendar-legend {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.home-page .calendar-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.home-page .calendar-legend i {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+.home-page .calendar-concert-color {
+    background-color: #e2f1e8;
+}
+
+.home-page .calendar-ticket-color {
+    background-color: #e8eff8;
+}
+
+
+/* 필터 확인 버튼 */
+.home-page .calendar-filter-close {
+    padding: 8px;
+    border: none;
+    border-radius: 6px;
+    background-color: #3565a8;
+    color: #ffffff;
+    font-size: 13px;
+}
+
+
+/* =================================
+   3. FullCalendar
+   ================================= */
+
+.home-page .fc {
+    --fc-border-color: #e2e8f0;
+    --fc-today-bg-color: transparent;
+
+    font-size: 13px;
+}
+
+
+/* 요일 */
+.home-page .fc .fc-col-header-cell {
+    padding: 8px 0;
+    border: none;
+    background-color: #ffffff;
+}
+
+.home-page .fc .fc-col-header-cell-cushion {
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+
+/* 날짜 영역 */
+.home-page .fc .fc-daygrid-day-frame {
+    min-height: 90px;
+    cursor: pointer;
+}
+
+
+/* 날짜 숫자를 왼쪽으로 배치 */
+.home-page .fc .fc-daygrid-day-top {
+    flex-direction: row;
+    justify-content: flex-start;
+}
+
+.home-page .fc .fc-daygrid-day-number {
+    padding: 6px 8px;
+    color: #475569;
+    font-size: 12px;
+}
+
+
+/* 일요일 */
+.home-page .fc .fc-day-sun .fc-daygrid-day-number,
+.home-page .fc .fc-day-sun .fc-col-header-cell-cushion {
+    color: #dc7373;
+}
+
+
+/* 토요일 */
+.home-page .fc .fc-day-sat .fc-daygrid-day-number,
+.home-page .fc .fc-day-sat .fc-col-header-cell-cushion {
+    color: #475569;
+}
+
+
+/* 이전 달·다음 달 빈칸 */
+.home-page .fc .fc-day-other,
+.home-page .fc .fc-day-disabled {
+    background-color: #f1f5f9;
+}
+
+
+/* 오늘 날짜 원형 표시 */
+.home-page .fc .fc-day-today .fc-daygrid-day-number {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 24px;
+    height: 24px;
+    margin: 4px;
+    padding: 0;
+
+    background-color: #3565a8;
+    color: #ffffff;
+    border-radius: 50%;
+}
+
+
+/* 선택한 날짜 */
+.home-page .fc .calendar-selected-date {
+    background-color: #eff6ff;
+}
+
+
+/* 캘린더 일정 */
+.home-page .fc .fc-event {
+    margin: 2px 4px;
+    padding: 3px 5px;
+    border-radius: 3px;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.home-page .fc .fc-event-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+/* API 조회 상태 */
+.home-page .calendar-status-text {
+    margin: 12px 0 0;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+
+/* =================================
+   4. 선택 날짜의 일정 목록
+   ================================= */
+
+.home-page .calendar-date-section {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.home-page .calendar-date-section h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: #1e293b;
+}
+
+.home-page .calendar-date-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.home-page .calendar-date-item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 13px;
+    color: #334155;
+}
+
+.home-page a.calendar-date-item:hover {
+    background-color: #f8fafc;
+}
+
+
+/* 공연 일정 */
+.home-page .calendar-concert-label {
+    padding: 4px 8px;
+    border-radius: 4px;
+    background-color: #e2f1e8;
+    color: #347a50;
+    font-size: 12px;
+}
+
+
+/* 예매 일정 */
+.home-page .calendar-ticket-label {
+    padding: 4px 8px;
+    border-radius: 4px;
+    background-color: #e8eff8;
+    color: #3565a8;
+    font-size: 12px;
+}
+
+
+/* =================================
+   5. 다가오는 예매 및 공연
+   ================================= */
+
+.home-page .home-schedule-area {
+    display: grid;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+    gap: 16px;
+}
+
+
+/* 예매·공연 영역 */
+.home-page .home-schedule-section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+
+    padding: 16px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.home-page .home-schedule-section h3 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1e293b;
+}
+
+
+/* 일정 목록 */
+.home-page .home-schedule-list {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+
+/* 일정 카드 */
+.home-page .home-schedule-card {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid #e2e8f0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.home-page a.home-schedule-card:hover {
+    background-color: #f8fafc;
+}
+
+
+/* 아티스트 이미지 */
+.home-page .home-card-image {
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    overflow: hidden;
+    background-color: #f1f5f9;
+    border-radius: 4px;
+}
+
+.home-page .home-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+
+/* 카드 정보 */
+.home-page .home-card-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 5px;
+    overflow-wrap: anywhere;
+}
+
+.home-page .home-card-info strong {
+    font-size: 14px;
+    color: #1e293b;
+}
+
+.home-page .home-card-info span {
+    font-size: 12px;
+    color: #64748b;
+}
+
+
+/* 아티스트명을 가장 위에 배치 */
+.home-page .home-schedule-card .home-card-info strong {
+    order: -1;
+}
+
+.home-page .home-card-info .home-card-date {
+    color: #64748b;
+    font-size: 12px;
+}
+
+
+/* =================================
+   6. 나의 최근 후기
+   ================================= */
+
+.home-page .home-recent-section {
+    margin-top: 16px;
+    padding: 16px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+
+/* 제목 및 마이페이지 링크 */
+.home-page .home-recent-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.home-page .home-recent-header h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #1e293b;
+}
+
+.home-page .home-mypage-link {
+    font-size: 13px;
+    color: #3565a8;
+}
+
+.home-page .home-mypage-link:hover {
+    text-decoration: underline;
+}
+
+
+/* 후기 가로 3칸 */
+.home-page .home-recent-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+
+/* 최근 후기 카드 */
+.home-page .home-review-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 12px;
+    background-color: #f1f5f9;
+    border-radius: 6px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.home-page a.home-review-card:hover {
+    background-color: #e2e8f0;
+}
+
+
+/* =================================
+   7. 조회 상태 메시지
+   ================================= */
+
+.home-page .status-message {
+    min-height: 80px;
+    padding: 12px;
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+
+/* =================================
+   8. 반응형 화면
+   ================================= */
+
+@media (max-width: 900px) {
+
+    .home-page .home-main-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .home-page .home-schedule-area {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto;
+    }
+
+    .home-page .home-schedule-section {
+        min-height: 200px;
+    }
+}
+
+
+@media (max-width: 600px) {
+
+    .home-page .home-schedule-area,
+    .home-page .home-recent-list {
+        grid-template-columns: 1fr;
+    }
+
+    .home-page .home-calendar-section {
+        padding: 12px;
+    }
+
+    .home-page .calendar-month-navigation h2 {
+        font-size: 18px;
+    }
+
+    .home-page .fc .fc-daygrid-day-frame {
+        min-height: 60px;
+    }
+}

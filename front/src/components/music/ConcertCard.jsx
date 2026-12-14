@@ -15,7 +15,8 @@ const statusLabels = {
 // 공연 공통 컴포넌트
 export default function ConcertCard({
     concert,
-    detail = false
+    detail = false,
+    home = false
 }) {
 
     // 공연 상세 화면 경로
@@ -28,6 +29,75 @@ export default function ConcertCard({
     // 공연 상태
     const status =
         statusLabels[concert?.status] ?? "미확인";
+
+
+    // ========================================
+    // 메인 화면 모드 (SCR-001)
+    // ========================================
+
+    if (home) {
+
+        if (!concert) return null;
+
+        const content = (
+            <>
+                {/* 아티스트 프로필 이미지 */}
+                <div className="home-card-image">
+
+                    {concert.artistImageUrl && (
+                        <img
+                            key={concert.artistImageUrl}
+                            src={concert.artistImageUrl}
+                            alt={concert.artistName}
+                            onError={e => {
+                                e.currentTarget.style.display = "none";
+                            }}
+                        />
+                    )}
+
+                </div>
+
+
+                {/* 공연 정보 */}
+                <div className="home-card-info">
+
+                    {/* 공연일 */}
+                    <span className="home-card-date">
+                        {concert.concertDate?.slice(0, 10) ?? "-"}
+                    </span>
+
+                    {/* 아티스트명 */}
+                    <strong>
+                        {concert.artistName ?? "-"}
+                    </strong>
+
+                    {/* 공연 장소 */}
+                    <span>
+                        {concert.venue ?? "-"}
+                    </span>
+
+                </div>
+            </>
+        );
+
+
+        return concert.concertId ? (
+
+            <Link
+                to={path}
+                className="home-schedule-card"
+            >
+                {content}
+            </Link>
+
+        ) : (
+
+            <div className="home-schedule-card">
+                {content}
+            </div>
+
+        );
+    }
 
 
     // 공연 대표 이미지
@@ -45,7 +115,10 @@ export default function ConcertCard({
     );
 
 
+    // ========================================
     // 공연 상세 모드 (SCR-007)
+    // ========================================
+
     if (detail) {
         return (
             <div className="concert-detail-card">
@@ -109,7 +182,10 @@ export default function ConcertCard({
     }
 
 
+    // ========================================
     // 공연 목록 모드 (SCR-003, 024)
+    // ========================================
+
     return (
         <Link to={path} className="concert-card">
 

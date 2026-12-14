@@ -1,5 +1,6 @@
 import "./Concert.css";
-import { Link } from "react-router-dom";
+
+import { Link, useParams } from "react-router-dom";
 import { useArtistConcertsController } from "../../controllers/concert/useArtistConcertsController";
 
 import ConcertCard from "../../components/music/ConcertCard";
@@ -15,6 +16,9 @@ const concertTypes = [
 
 // SCR-024 아티스트별 공연 목록 화면
 export default function ArtistConcertsPage() {
+
+    // URL에서 아티스트 ID 확인
+    const { artistId } = useParams();
 
     const {
         artist,
@@ -32,6 +36,7 @@ export default function ArtistConcertsPage() {
         pending,
         error,
         retry
+
     } = useArtistConcertsController();
 
 
@@ -58,22 +63,12 @@ export default function ArtistConcertsPage() {
         <div className="artist-concerts-page">
 
             {/* 아티스트 상세 화면으로 돌아가기 */}
-            {artist?.artistId ? (
-
-                <Link
-                    to={`/artists/${artist.artistId}`}
-                    className="artist-concerts-back"
-                >
-                    ← 아티스트 상세
-                </Link>
-
-            ) : (
-
-                <span className="artist-concerts-back">
-                    ← 아티스트 상세
-                </span>
-
-            )}
+            <Link
+                to={`/artists/${artistId}`}
+                className="artist-concerts-back"
+            >
+                ← 아티스트 상세
+            </Link>
 
 
             {/* 아티스트 기본 정보 */}
@@ -103,15 +98,20 @@ export default function ArtistConcertsPage() {
 
             {/* 아티스트 조회 오류 */}
             {!artistLoading && artistError && (
+
                 <div className="concert-load-error">
 
                     <p>{artistError}</p>
 
-                    <button type="button" onClick={retry}>
+                    <button
+                        type="button"
+                        onClick={retry}
+                    >
                         다시 시도
                     </button>
 
                 </div>
+
             )}
 
 
@@ -123,6 +123,7 @@ export default function ArtistConcertsPage() {
             <div className="concert-type-tabs">
 
                 {concertTypes.map(item => (
+
                     <button
                         key={item.value}
                         type="button"
@@ -133,6 +134,7 @@ export default function ArtistConcertsPage() {
                     >
                         {item.label}
                     </button>
+
                 ))}
 
             </div>
@@ -142,36 +144,47 @@ export default function ArtistConcertsPage() {
             <section className="artist-concerts-list">
 
                 {concerts.map(concert => (
+
                     <ConcertCard
                         key={concert.concertId}
                         concert={concert}
                     />
+
                 ))}
 
 
                 {/* 공연 조회 중 */}
                 {loading && (
+
                     <EmptyState message="공연 정보를 조회 중입니다." />
+
                 )}
 
 
                 {/* 공연 정보 미확인 */}
                 {!loading && pending && !error && (
+
                     <EmptyState message="공연 정보를 불러올 수 없습니다." />
+
                 )}
 
 
                 {/* 공연 조회 오류 */}
                 {!loading && error && (
+
                     <div className="concert-load-error">
 
                         <p>{error}</p>
 
-                        <button type="button" onClick={retry}>
+                        <button
+                            type="button"
+                            onClick={retry}
+                        >
                             다시 시도
                         </button>
 
                     </div>
+
                 )}
 
 
@@ -196,6 +209,7 @@ export default function ArtistConcertsPage() {
 
             {/* 더보기 */}
             {hasMore && !pending && !error && (
+
                 <div className="concert-load-more">
 
                     <button
@@ -207,6 +221,7 @@ export default function ArtistConcertsPage() {
                     </button>
 
                 </div>
+
             )}
 
         </div>
