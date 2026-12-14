@@ -77,6 +77,7 @@ export function useSongDetailController() {
                 if (active) {
                     setError(
                         err.response?.data?.message ||
+                        err.message ||
                         "곡 조회에 실패했습니다."
                     );
                 }

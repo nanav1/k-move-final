@@ -118,6 +118,7 @@ export function useConcertDetailController() {
                 if (active) {
                     setError(
                         err.response?.data?.message ||
+                        err.message ||
                         "공연 정보 조회에 실패했습니다."
                     );
                 }

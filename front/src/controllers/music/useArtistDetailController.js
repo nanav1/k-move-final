@@ -58,6 +58,7 @@ export function useArtistDetailController() {
                 if (active) {
                     setError(
                         err.response?.data?.message ||
+                        err.message ||
                         "아티스트 조회에 실패했습니다."
                     );
                 }

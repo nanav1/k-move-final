@@ -77,6 +77,7 @@ export function useAlbumDetailController() {
                 if (active) {
                     setError(
                         err.response?.data?.message ||
+                        err.message ||
                         "앨범 조회에 실패했습니다."
                     );
                 }

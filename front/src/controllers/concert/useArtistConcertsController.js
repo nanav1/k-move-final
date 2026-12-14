@@ -62,6 +62,7 @@ export function useArtistConcertsController() {
                 if (active) {
                     setArtistError(
                         err.response?.data?.message ||
+                        err.message ||
                         "아티스트 조회에 실패했습니다."
                     );
                 }
@@ -146,6 +147,7 @@ export function useArtistConcertsController() {
                 if (active) {
                     setError(
                         err.response?.data?.message ||
+                        err.message ||
                         "공연 목록 조회에 실패했습니다."
                     );
                 }

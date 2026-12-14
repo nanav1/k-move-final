@@ -125,6 +125,7 @@ export function useHomeController() {
                 if (active) {
                     setCalendarError(
                         err.response?.data?.message ||
+                        err.message ||
                         "일정 정보를 불러올 수 없습니다."
                     );
                 }
@@ -186,6 +187,7 @@ export function useHomeController() {
                 if (active) {
                     setSummaryError(
                         err.response?.data?.message ||
+                        err.message ||
                         "일정 및 후기 정보를 불러올 수 없습니다."
                     );
                 }

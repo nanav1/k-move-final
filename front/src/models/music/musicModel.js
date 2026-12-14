@@ -26,7 +26,10 @@ export async function searchApiMusic(type, query) {
 
     // 응답 성공 여부 확인
     if (!response.success || !response.data) {
-        throw new Error("음악 검색에 실패했습니다.");
+        throw new Error(
+            response.message ||
+            "음악 검색에 실패했습니다."
+        );
     }
 
     const data = response.data;
@@ -139,11 +142,11 @@ function sortSearchResults(results, keyword) {
         if (names.some(name => name === keyword)) {
             exactMatches.push(item);
 
-        // 부분 일치
+            // 부분 일치
         } else if (names.some(name => name.includes(keyword))) {
             partialMatches.push(item);
 
-        // 관련 검색 결과
+            // 관련 검색 결과
         } else {
             relatedMatches.push(item);
         }

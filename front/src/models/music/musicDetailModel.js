@@ -10,7 +10,10 @@ export async function getApiArtistDetail(artistId) {
     const response = await getArtist(artistId);
 
     if (!response.success || !response.data) {
-        throw new Error("아티스트 조회에 실패했습니다.");
+        throw new Error(
+            response.message ||
+            "아티스트 조회에 실패했습니다."
+        );
     }
 
     const data = response.data;
@@ -63,7 +66,10 @@ export async function getApiAlbumDetail(albumId) {
     const response = await getAlbum(albumId);
 
     if (!response.success || !response.data?.album) {
-        throw new Error("앨범 조회에 실패했습니다.");
+        throw new Error(
+            response.message ||
+            "앨범 조회에 실패했습니다."
+        );
     }
 
     const data = response.data;
@@ -135,7 +141,10 @@ export async function getApiSongDetail(songId) {
 
     // 응답 성공 여부 확인
     if (!response.success || !response.data?.song) {
-        throw new Error("곡 조회에 실패했습니다.");
+        throw new Error(
+            response.message ||
+            "곡 조회에 실패했습니다."
+        );
     }
 
     const data = response.data;
