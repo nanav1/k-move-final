@@ -1,64 +1,270 @@
-// SCR-008 공연 후기 작성·수정 화면
+import { useNavigate } from "react-router-dom";
 
+import { useConcertReviewController } from
+    "../../controllers/review/useConcertReviewController";
+
+import ConcertCard from "../../components/music/ConcertCard";
 import ReviewEditor from "../../components/review/ReviewEditor";
 
-// 개발 및 테스트용 데이터
-const mockSessions = [
-    {
-        id: "101",
-        date: "2024-12-07",
-        songs: ["夜に駆ける", "怪物", "群青"],
-    },
-    {
-        id: "102",
-        date: "2024-12-08",
-        songs: ["夜に駆ける", "アイドル", "群青"],
-    },
-];
+import Loading from "../../components/Loading";
+import ErrorMessage from "../../components/ErrorMessage";
+import EmptyState from "../../components/EmptyState";
 
-const trackGroups = mockSessions.map((session) => ({
-    id: session.id,
-    label: session.date,
+import "../concert/Concert.css";
+import "./ConcertReviewEditor.css";
 
-    tracks: session.songs.map((songTitle, index) => ({
-        sourceType: "CONCERT",
-        sourceId: session.id,
-        sourceItemId: String(index + 1),
-        recordingMbid: null,
-        trackNumber: index + 1,
-        songTitle,
-        concertDate: session.date,
-    })),
-}));
 
+// SCR-008 공연 후기 작성 화면
 export default function ConcertReviewEditor() {
-    return (
-        <main
-            style={{
-                maxWidth: "1200px",
-                margin: "40px auto",
-                padding: "0 20px",
-            }}
-        >
-            <h2>YOASOBI ASIA TOUR 2024-2025</h2>
 
-            <input
-                type="text"
-                placeholder="후기 제목을 입력하세요."
-                style={{
-                    width: "100%",
-                    padding: "12px",
-                    marginBottom: "20px",
-                    boxSizing: "border-box",
-                }}
+    const navigate = useNavigate();
+
+    const {
+        concert,
+        sessions,
+        selectedSessionIds,
+        toggleSession,
+        trackGroups,
+
+        title,
+        setTitle,
+        content,
+        setContent,
+        isPublic,
+        setIsPublic,
+
+        preview,
+        loading,
+        error,
+        retry,
+
+    } = useConcertReviewController();
+
+
+    // 로딩 상태
+    if (loading) {
+        return (
+            <Loading message="공연 정보를 조회 중입니다." />
+        );
+    }
+
+
+    // 조회 오류
+    if (error) {
+        return (
+            <ErrorMessage
+                message={error}
+                onRetry={retry}
             />
+        );
+    }
+
+
+    // 공연 정보 없음
+    if (!concert) {
+        return (
+            <EmptyState message="공연 정보가 없습니다." />
+        );
+    }
+
+
+    return (
+        <div className="concert-review-editor-page">
+
+            {/* 화면 제목 */}
+            <h2 className="review-page-title">
+                공연 후기 작성
+            </h2>
+
+
+            {/* ========================================
+                1. 공연 기본 정보
+            ======================================== */}
+
+            <ConcertCard
+                concert={concert}
+                detail={true}
+            />
+
+
+            {/* ========================================
+                2. 관람 회차 선택
+            ======================================== */}
+
+            <section className="review-session-section">
+
+                <h3>관람 회차</h3>
+
+                {sessions.length === 0 ? (
+
+                    <EmptyState
+                        message="후기를 작성할 수 있는 공연 회차가 없습니다."
+                    />
+
+                ) : (
+
+                    <div className="review-session-options">
+
+                        {sessions.map((session) => {
+
+                            const id =
+                                String(session.sessionId);
+
+                            const selected =
+                                selectedSessionIds.includes(id);
+
+                            return (
+                                <label
+                                    key={id}
+                                    className={
+                                        `review-session-option ${
+                                            selected ? "selected" : ""
+                                        }`
+                                    }
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={selected}
+                                        onChange={() =>
+                                            toggleSession(id)
+                                        }
+                                    />
+
+                                    <span>
+                                        {session.concertDate
+                                            ?.replace("T", " ")
+                                            .slice(0, 16)}
+                                    </span>
+
+                                    <span className="review-session-number">
+                                        {session.sessionNumber}회차
+                                    </span>
+
+                                </label>
+                            );
+                        })}
+
+                    </div>
+                )}
+
+                <p className="review-session-guide">
+                    여러 회차를 선택하여 하나의 후기로 기록할 수 있습니다.
+                </p>
+
+            </section>
+
+
+            {/* ========================================
+                3. 후기 제목
+            ======================================== */}
+
+            <section className="review-title-section">
+
+                <input
+                    type="text"
+                    className="review-title-input"
+                    aria-label="후기 제목"
+                    placeholder="제목을 입력해주세요."
+                    value={title}
+                    onChange={(event) =>
+                        setTitle(event.target.value)
+                    }
+                />
+
+            </section>
+
+
+            {/* ========================================
+                4. 후기 본문
+            ======================================== */}
 
             <ReviewEditor
+                onChange={setContent}
                 trackGroups={trackGroups}
-                onChange={(content) => {
-                    console.log("본문 JSON:", content);
-                }}
+                trackLabel="세트리스트"
             />
-        </main>
+
+
+            {/* ========================================
+                5. 공개 설정
+            ======================================== */}
+
+            <section className="review-visibility-section">
+
+                <h3>공개 설정</h3>
+
+                <div className="review-visibility-options">
+
+                    <label>
+                        <input
+                            type="radio"
+                            name="visibility"
+                            checked={isPublic}
+                            onChange={() => setIsPublic(true)}
+                        />
+
+                        공개
+                    </label>
+
+                    <label>
+                        <input
+                            type="radio"
+                            name="visibility"
+                            checked={!isPublic}
+                            onChange={() => setIsPublic(false)}
+                        />
+
+                        비공개
+                    </label>
+
+                </div>
+
+                <p className="review-visibility-guide">
+                    {isPublic
+                        ? "다른 사용자도 이 후기를 볼 수 있습니다."
+                        : "나만 볼 수 있는 후기입니다."}
+                </p>
+
+            </section>
+
+
+            {/* ========================================
+                6. 하단 버튼
+            ======================================== */}
+
+            <div className="review-page-actions">
+
+                <button
+                    type="button"
+                    className="review-cancel-button"
+                    onClick={() => {
+
+                        if (title.trim() || content) {
+
+                            const confirmed = window.confirm(
+                                "작성 중인 내용을 취소하시겠습니까?"
+                            );
+
+                            if (!confirmed) return;
+                        }
+
+                        navigate(-1);
+                    }}
+                >
+                    취소
+                </button>
+
+                <button
+                    type="button"
+                    className="review-submit-button"
+                    disabled
+                    title="후기 등록 API 연동 준비 중"
+                >
+                    등록
+                </button>
+
+            </div>
+
+        </div>
     );
 }
