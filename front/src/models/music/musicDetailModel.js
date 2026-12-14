@@ -1,10 +1,10 @@
 import {
     mockArtists,
     mockAlbums,
-    mockConcerts
+    mockConcerts,
+    mockSongs,
+    mockTracks
 } from "../../mocks/musicMock";
-
-
 
 
 // ========================================
@@ -101,4 +101,61 @@ export function getMockPastConcerts(artistId) {
     );
 
     return concerts;
+}
+
+
+
+
+// ========================================
+// SCR-004 앨범 상세 조회
+// ========================================
+
+// 앨범 기본 정보 조회
+export function getMockAlbum(albumId) {
+
+    for (let i = 0; i < mockAlbums.length; i++) {
+
+        if (mockAlbums[i].albumId === albumId) {
+            return mockAlbums[i];
+        }
+    }
+
+    return null;
+}
+
+
+// 앨범별 수록곡 조회
+export function getMockAlbumTracks(albumId) {
+
+    const tracks = [];
+
+    for (let i = 0; i < mockTracks.length; i++) {
+
+        const track = mockTracks[i];
+
+        if (track.albumId === albumId) {
+
+            for (let j = 0; j < mockSongs.length; j++) {
+
+                const song = mockSongs[j];
+
+                if (song.songId === track.songId) {
+
+                    tracks.push({
+                        trackNumber: track.trackNumber,
+                        songId: song.songId,
+                        title: song.title,
+                        duration: song.duration
+                    });
+
+                    break;
+                }
+            }
+        }
+    }
+
+    // 트랙 번호 오름차순 정렬
+    tracks.sort((a, b) => a.trackNumber - b.trackNumber);
+
+    return tracks;
 }
