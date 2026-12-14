@@ -59,7 +59,7 @@ export default function SignupPage() {
 
                         <strong>{form.email}</strong>
 
-                        <p>이메일로 발송된 인증번호를 입력해 주세요.
+                        <p>인증번호 발송을 요청했습니다. 이메일을 확인해 주세요.
                             <br/>
                             이 화면을 벗어나도 가입하신 이메일과 비밀번호로 로그인하면 24시간 동안 다시 이메일 인증을 진행할 수 있습니다.
                         </p>

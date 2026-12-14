@@ -10,9 +10,10 @@ import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
-
+import lombok.extern.slf4j.Slf4j;
 
 // 이메일 발송
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class EmailService {
@@ -41,9 +42,15 @@ public class EmailService {
             helper.setSubject(subject);
             helper.setText(content, true);
 
+            long start = System.nanoTime();
+
             mailSender.send(message);
 
+            log.info("SMTP 메일 발송 소요 시간: {}ms",
+                    (System.nanoTime() - start) / 1_000_000);
+
         } catch (MessagingException | MailException e) {
+            log.error("SMTP 메일 발송 실패", e);
             throw new BusinessException(ErrorCode.EMAIL_SEND_FAILED);
         }
     }

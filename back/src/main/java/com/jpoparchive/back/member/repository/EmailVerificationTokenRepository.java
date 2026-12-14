@@ -17,6 +17,26 @@ import org.springframework.data.repository.query.Param;
 public interface EmailVerificationTokenRepository
         extends JpaRepository<EmailVerificationToken, Long> {
 
+    // 발송 해도되는 인증번호인지?
+    boolean existsByIdAndUsedFalseAndInvalidatedFalseAndExpiresAtAfter(
+            Long id,
+            LocalDateTime now
+    );
+
+    // 이메일 발송 실패 시 해당 인증번호 무효화
+    @Modifying
+    @org.springframework.transaction.annotation.Transactional
+    @Query("""
+    UPDATE EmailVerificationToken t
+    SET t.invalidated = true
+    WHERE t.id = :tokenId
+      AND t.used = false
+      AND t.invalidated = false
+    """)
+    int invalidateFailedToken(
+            @Param("tokenId") Long tokenId
+    );
+
     // 회원별 최신 미사용 인증번호 조회
     Optional<EmailVerificationToken>
     findFirstByMember_IdAndUsedFalseAndInvalidatedFalseOrderByIdDesc(
