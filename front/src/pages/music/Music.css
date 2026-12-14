@@ -30,3 +30,102 @@
     color: #1e293b;
     margin: 0 0 12px;
 }
+
+
+
+
+/* =================================
+   SCR-003 아티스트 상세 화면
+   ================================= */
+
+/* 전체 화면 */
+.artist-detail-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 0;
+}
+
+/* 공연 및 최근 발매 앨범 영역 */
+.artist-detail-section {
+    margin-top: 20px;
+}
+
+/* 영역 제목 및 전체 보기 버튼 */
+.artist-section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.artist-section-header h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #1e293b;
+}
+
+.artist-section-header a {
+    font-size: 13px;
+    color: #3266a5;
+    text-decoration: none;
+}
+
+/* 공연 좌우 2칸 배치 */
+.artist-concert-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+/* 다가오는 공연 및 지난 공연 영역 */
+.artist-concert-section {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+}
+
+.artist-concert-section h4 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: #1e293b;
+}
+
+/* 최근 발매 앨범 가로 3칸 배치 */
+.artist-album-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+/* SCR-003 전용 가로형 앨범 카드 */
+.artist-album-grid .album-grid-card {
+    flex-direction: row;
+    align-items: center;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+    gap: 12px;
+}
+
+/* 앨범 커버 이미지 크기 */
+.artist-album-grid .album-grid-card .music-search-image {
+    width: 44%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+}
+
+/* 앨범 정보 영역 */
+.artist-album-grid .music-search-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* 작은 화면 대응 */
+@media (max-width: 768px) {
+    .artist-concert-grid,
+    .artist-album-grid {
+        grid-template-columns: 1fr;
+    }
+}
