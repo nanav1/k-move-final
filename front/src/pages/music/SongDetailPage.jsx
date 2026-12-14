@@ -56,16 +56,8 @@ export default function SongDetailPage() {
 
 
                 {/* 수록 앨범 정보 없음 */}
-                {albums.length === 0 && (
-                    <EmptyState
-                        message={
-                            loading
-                                ? "수록 앨범 정보를 조회 중입니다."
-                                : error || !song
-                                    ? "수록 앨범 정보를 불러올 수 없습니다."
-                                    : "수록 앨범 정보가 없습니다."
-                        }
-                    />
+                {!loading && !error && song && albums.length === 0 && (
+                    <EmptyState message="수록 앨범 정보가 없습니다." />
                 )}
 
 

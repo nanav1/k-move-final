@@ -129,16 +129,8 @@ export default function ArtistDetailPage() {
 
 
                 {/* 앨범 정보 없음 */}
-                {recentAlbums.length === 0 && (
-                    <EmptyState
-                        message={
-                            loading
-                                ? "앨범 정보를 조회 중입니다."
-                                : error
-                                    ? "앨범 정보를 불러올 수 없습니다."
-                                    : "발매 앨범이 없습니다."
-                        }
-                    />
+                {!loading && !error && artist && recentAlbums.length === 0 && (
+                    <EmptyState message="발매 앨범이 없습니다." />
                 )}
 
 

@@ -68,16 +68,8 @@ export default function AlbumDetailPage() {
 
 
                     {/* 수록곡 정보 없음 */}
-                    {tracks.length === 0 && (
-                        <EmptyState
-                            message={
-                                loading
-                                    ? "수록곡 정보를 조회 중입니다."
-                                    : error || !album
-                                        ? "수록곡 정보를 불러올 수 없습니다."
-                                        : "수록곡 정보가 없습니다."
-                            }
-                        />
+                    {!loading && !error && album && tracks.length === 0 && (
+                        <EmptyState message="수록곡 정보가 없습니다." />
                     )}
 
 

@@ -100,7 +100,7 @@ export default function HomePage() {
                             ) : summaryError ? (
 
                                 <ErrorMessage
-                                    message="예매 정보를 불러올 수 없습니다."
+                                    message={summaryError}
                                     onRetry={retry}
                                 />
 
@@ -143,7 +143,7 @@ export default function HomePage() {
                             ) : summaryError ? (
 
                                 <ErrorMessage
-                                    message="공연 정보를 불러올 수 없습니다."
+                                    message={summaryError}
                                     onRetry={retry}
                                 />
 
@@ -216,7 +216,7 @@ export default function HomePage() {
                 ) : summaryError ? (
 
                     <ErrorMessage
-                        message="후기 정보를 불러올 수 없습니다."
+                        message={summaryError}
                         onRetry={retry}
                     />
 

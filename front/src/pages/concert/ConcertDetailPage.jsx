@@ -113,20 +113,10 @@ function ConcertDetailView() {
                         <tbody>
 
                             {/* 예매 정보 없음 */}
-                            {tickets.length === 0 && (
+                            {!loading && !error && !pending && concert && tickets.length === 0 && (
                                 <tr>
                                     <td colSpan={4}>
-
-                                        <EmptyState
-                                            message={
-                                                loading
-                                                    ? "예매 정보를 조회 중입니다."
-                                                    : error || pending || !concert
-                                                        ? "예매 정보를 불러올 수 없습니다."
-                                                        : "예매 정보가 없습니다."
-                                            }
-                                        />
-
+                                        <EmptyState message="예매 정보가 없습니다." />
                                     </td>
                                 </tr>
                             )}
