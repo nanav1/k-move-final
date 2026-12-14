@@ -1,5 +1,5 @@
-const MAX_IMAGE_COUNT = 10;
-
+import { MAX_IMAGE_COUNT } from "./reviewImageModel";
+import { getTrackReviewBlockId, getTrackReviewNodes, } from "./trackReviewModel";
 
 // 본문 내부의 모든 노드 조회
 function collectNodes(node, type) {
@@ -43,29 +43,18 @@ export function getReviewImageCount(content) {
 }
 
 
-// 곡별 감상 식별자 생성
-function getTrackKey(track) {
-
-    return [
-        track.sourceType,
-        track.sourceId,
-        track.sourceItemId,
-    ].map(encodeURIComponent).join(":");
-}
 
 
 // 곡별 감상 데이터 검증
 function validateTrackReviews(content, trackGroups) {
 
-    const trackReviews = collectNodes(
-        content,
-        "trackReview"
-    );
+    const trackReviews = getTrackReviewNodes(content);
 
     const allowedTracks = new Set(
         (trackGroups ?? [])
             .flatMap((group) => group.tracks)
-            .map(getTrackKey)
+            .map(getTrackReviewBlockId)
+            .filter(Boolean)
     );
 
     const usedTracks = new Set();
@@ -74,17 +63,25 @@ function validateTrackReviews(content, trackGroups) {
 
         const attrs = node.attrs ?? {};
 
-        const key = getTrackKey(attrs);
+        const blockId = getTrackReviewBlockId(attrs);
 
-        if (!allowedTracks.has(key)) {
+        if (!blockId || attrs.blockId !== blockId) {
+            return "올바르지 않은 곡별 감상 정보가 있습니다.";
+        }
+
+        if (blockId.length > 100) {
+            return "곡별 감상 식별자 길이가 올바르지 않습니다.";
+        }
+
+        if (!allowedTracks.has(blockId)) {
             return "감상 대상에 포함되지 않은 곡이 있습니다.";
         }
 
-        if (usedTracks.has(key)) {
+        if (usedTracks.has(blockId)) {
             return "중복된 곡별 감상이 있습니다.";
         }
 
-        usedTracks.add(key);
+        usedTracks.add(blockId);
     }
 
     return "";
@@ -100,6 +97,10 @@ export function validateReview({
 
     if (!title?.trim()) {
         return "제목을 입력해주세요.";
+    }
+
+    if (Array.from(title.trim()).length > 255) {
+        return "제목은 최대 255자까지 입력할 수 있습니다.";
     }
 
     if (!hasReviewContent(content)) {

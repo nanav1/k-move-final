@@ -57,7 +57,7 @@ export default function ReviewImagePicker({ editor, imageFilesRef, }) {
             imageFiles.clear();
             pendingFiles.clear();
         };
-    }, []);
+    }, [imageFilesRef]);
 
     // 이미지 첨부 창 열기
     const openDialog = () => {

@@ -257,30 +257,6 @@
 }
 
 
-/* 일반 감상 전환 */
-
-.track-review-footer {
-    display: flex;
-    justify-content: flex-end;
-    padding: 8px 12px;
-}
-
-.track-review-footer button {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    border: none;
-    background: transparent;
-    color: #777;
-    font-size: 12px;
-    cursor: pointer;
-}
-
-.track-review-footer button:hover {
-    color: #333;
-}
-
-
 /* ========================================
    7. 세트리스트 및 수록곡 선택 영역
 ======================================== */

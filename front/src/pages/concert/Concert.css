@@ -8,15 +8,6 @@
     padding: 24px 0;
 }
 
-/* 테스트 화면 안내 */
-.concert-preview-notice {
-    padding: 10px 14px;
-    background-color: #fff7ed;
-    border-radius: 6px;
-    font-size: 13px;
-    color: #9a3412;
-}
-
 
 /* =================================
    1. 공연 기본 정보

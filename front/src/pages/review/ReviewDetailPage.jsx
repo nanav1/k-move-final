@@ -240,8 +240,6 @@ export default function ReviewDetailPage() {
                                 <button
                                     type="button"
                                     onClick={moveToEdit}
-                                    disabled
-                                    title="수정 기능 준비 중"
                                 >
                                     <Pencil size={15} />
                                     수정

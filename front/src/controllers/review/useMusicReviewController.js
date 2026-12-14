@@ -14,6 +14,8 @@ import {
     createAlbumTrackGroups,
 } from "../../models/review/musicReviewModel";
 
+import { useReviewSubmitController } from
+    "./useReviewSubmitController";
 
 // SCR-009 음악 감상 작성 Controller
 export function useMusicReviewController() {
@@ -54,7 +56,6 @@ export function useMusicReviewController() {
     const [content, setContent] = useState(null);
     const [isPublic, setIsPublic] = useState(false);
     const [initialContent, setInitialContent] = useState(null);
-    const [submitError, setSubmitError] = useState("");
 
 
     
@@ -70,6 +71,39 @@ export function useMusicReviewController() {
     
     // 감상 대상 음악 정보 조회
     
+
+     // 앨범 수록곡 그룹 생성
+    
+
+    const trackGroups = useMemo(() => {
+
+        // 곡 감상에서는 수록곡 선택 영역 미표시
+        if (!isAlbum) return null;
+
+        if (!album) return [];
+
+        return createAlbumTrackGroups(
+            album.albumId,
+            tracks
+        );
+
+    }, [isAlbum, album, tracks]);
+
+    // 감상 등록·수정
+    const {
+        submitting,
+        submitError,
+        setSubmitError,
+        submitReview,
+    } = useReviewSubmitController({
+
+        validate: () => validateReview({
+            title,
+            content,
+            trackGroups,
+        }),
+
+    });
 
     // 감상 대상 및 기존 기록 조회
     useEffect(() => {
@@ -173,47 +207,18 @@ export function useMusicReviewController() {
         return () => {
             active = false;
         };
-
-    }, [queryType, queryId, reviewId, isEdit, retryCount]);
+    }, [
+        queryType,
+        queryId,
+        reviewId,
+        isEdit,
+        retryCount,
+        setSubmitError,
+    ]);
 
 
     
-    // 앨범 수록곡 그룹 생성
-    
-
-    const trackGroups = useMemo(() => {
-
-        // 곡 감상에서는 수록곡 선택 영역 미표시
-        if (!isAlbum) return null;
-
-        if (!album) return [];
-
-        return createAlbumTrackGroups(
-            album.albumId,
-            tracks
-        );
-
-    }, [isAlbum, album, tracks]);
-
-    // 감상 등록·수정
-    function submitReview() {
-
-        setSubmitError("");
-
-        const validationError = validateReview({
-            title,
-            content,
-            trackGroups,
-        });
-
-        if (validationError) {
-            setSubmitError(validationError);
-            return;
-        }
-
-        // TODO: 감상 등록·수정 API 연동
-        setSubmitError("등록 API 연동 준비 중입니다.");
-    }
+   
 
 
     
@@ -255,10 +260,12 @@ export function useMusicReviewController() {
         isPublic,
         setIsPublic,
         
+        imageFilesRef,
+
+        // 저장 상태
+        submitting,
         submitError,
         submitReview,
-
-        imageFilesRef,
 
         // 조회 상태
         loading,

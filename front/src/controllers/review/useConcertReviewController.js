@@ -14,7 +14,8 @@ import {
     getReviewEditData,
 } from "../../models/review/reviewDetailModel";
 
-
+import { useReviewSubmitController } from
+    "./useReviewSubmitController";
 
 // SCR-008 공연 후기 작성·수정 Controller
 export function useConcertReviewController() {
@@ -51,7 +52,7 @@ export function useConcertReviewController() {
     const [content, setContent] = useState(null);
     const [initialContent, setInitialContent] = useState(null);
     const [isPublic, setIsPublic] = useState(false);
-    const [submitError, setSubmitError] = useState("");
+
 
     // 첨부 이미지 파일 관리
     const imageFilesRef = useRef(new Map());
@@ -61,6 +62,36 @@ export function useConcertReviewController() {
     const [error, setError] = useState("");
     const [retryCount, setRetryCount] = useState(0);
 
+
+        // 선택한 회차의 세트리스트
+    const trackGroups = useMemo(() => {
+
+        return createTrackGroups(
+            sessions,
+            setlist,
+            selectedSessionIds
+        );
+
+    }, [sessions, setlist, selectedSessionIds]);
+
+
+    // 후기 등록·수정
+    const {
+        submitting,
+        submitError,
+        setSubmitError,
+        submitReview,
+    } = useReviewSubmitController({
+
+        validate: () => validateConcertReview({
+            title,
+            content,
+            sessions,
+            selectedSessionIds,
+            trackGroups,
+        }),
+
+    });
 
     // 공연 정보 및 기존 후기 조회
     useEffect(() => {
@@ -215,6 +246,7 @@ export function useConcertReviewController() {
         reviewId,
         isEdit,
         retryCount,
+        setSubmitError,
     ]);
 
 
@@ -259,39 +291,7 @@ export function useConcertReviewController() {
     }
 
 
-    // 선택한 회차의 세트리스트
-    const trackGroups = useMemo(() => {
 
-        return createTrackGroups(
-            sessions,
-            setlist,
-            selectedSessionIds
-        );
-
-    }, [sessions, setlist, selectedSessionIds]);
-
-
-    // 후기 등록·수정
-    function submitReview() {
-
-        setSubmitError("");
-
-        const validationError = validateConcertReview({
-            title,
-            content,
-            sessions,
-            selectedSessionIds,
-            trackGroups,
-        });
-
-        if (validationError) {
-            setSubmitError(validationError);
-            return;
-        }
-
-        // TODO: 후기 등록·수정 API 연동
-        setSubmitError("등록 API 연동 준비 중입니다.");
-    }
 
     // 공연 정보 재조회
     function retry() {
@@ -322,10 +322,12 @@ export function useConcertReviewController() {
         setIsPublic,
 
 
+        imageFilesRef,
+
+        // 저장 상태
+        submitting,
         submitError,
         submitReview,
-
-        imageFilesRef,
 
         // 조회 상태
         loading,

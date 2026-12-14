@@ -7,16 +7,26 @@ import {
 
 
 // 공연 후기 작성 대상 조회
-
-
 export async function getConcertReviewTarget(concertId) {
 
     const result = await getConcertDetail(concertId);
 
+    // 세트리스트 곡 식별자 검증
+    if (!result.pending) {
+
+        const hasInvalidTrack = result.setlist.some(
+            (song) => song.setlistTrackId == null
+        );
+
+        if (hasInvalidTrack) {
+            throw new Error(
+                "세트리스트 곡 식별자 정보가 누락되었습니다."
+            );
+        }
+    }
+
     return {
         ...result,
-
-        // 종료 및 확정된 공연 회차만 선택 가능
         sessions: result.sessions.filter(canWriteReview),
     };
 }
@@ -74,11 +84,13 @@ export function createTrackGroups(
 
                 tracks: songs.map((song) => ({
                     sourceType: "CONCERT",
+
                     sourceId: String(session.sessionId),
-                    sourceItemId: String(song.order),
+
+                    sourceItemId: String(song.setlistTrackId),
 
                     recordingMbid:
-                        song.recordingMbid ?? null,
+                        song.recordingMbid ?? song.songId ?? null,
 
                     trackNumber: song.order,
                     songTitle: song.title,

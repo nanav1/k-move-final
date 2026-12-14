@@ -33,7 +33,6 @@ export default function ConcertReviewEditor() {
 
         title,
         setTitle,
-        content,
         setContent,
         initialContent,
         isPublic,
@@ -41,6 +40,8 @@ export default function ConcertReviewEditor() {
 
         submitError,
         submitReview,
+        
+        submitting,
 
         imageFilesRef,
 
@@ -254,6 +255,7 @@ export default function ConcertReviewEditor() {
                 <button
                     type="button"
                     className="review-cancel-button"
+                    disabled={submitting}
                     onClick={() => {
 
                         const confirmed = window.confirm(
@@ -279,10 +281,14 @@ export default function ConcertReviewEditor() {
                     type="button"
                     className="review-submit-button"
                     onClick={submitReview}
+                    disabled={submitting}
                 >
-                    {isEdit ? "수정" : "등록"}
+                    {submitting
+                        ? "저장 중..."
+                        : isEdit
+                            ? "수정"
+                            : "등록"}
                 </button>
-
             </div>
 
         </div>

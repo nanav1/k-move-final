@@ -3,12 +3,11 @@ import {
     NodeViewContent,
 } from "@tiptap/react";
 
-import { GripVertical, X, ArrowDown } from "lucide-react";
+import { GripVertical, X } from "lucide-react";
 
 export default function TrackReviewNodeView({
     node,
     editor,
-    getPos,
     deleteNode,
 }) {
     const {
@@ -17,23 +16,6 @@ export default function TrackReviewNodeView({
         songTitle,
         concertDate,
     } = node.attrs;
-
-    const exitTrackReview = () => {
-        const position = getPos();
-
-        if (typeof position !== "number") return;
-
-        const end = position + node.nodeSize;
-
-        editor
-            .chain()
-            .focus()
-            .insertContentAt(end, {
-                type: "paragraph",
-            })
-            .setTextSelection(end + 1)
-            .run();
-    };
 
     return (
         <NodeViewWrapper
@@ -80,13 +62,6 @@ export default function TrackReviewNodeView({
 
             <NodeViewContent className="track-review-content" />
 
-            {editor.isEditable && (
-                <div
-                    className="track-review-footer"
-                    contentEditable={false}
-                >
-                </div>
-            )}
         </NodeViewWrapper>
     );
 }

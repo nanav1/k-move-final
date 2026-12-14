@@ -1,13 +1,6 @@
 import { useEditorState } from "@tiptap/react";
 import { Check, Plus } from "lucide-react";
-
-function getBlockId(track) {
-    return [
-        track.sourceType,
-        track.sourceId,
-        track.sourceItemId,
-    ].map(encodeURIComponent).join(":");
-}
+import { getTrackReviewBlockId } from "../../models/review/trackReviewModel";
 
 export default function TrackReviewPicker({
     editor,
@@ -56,7 +49,9 @@ export default function TrackReviewPicker({
 
     // 개별 곡 삽입
     const insertTrack = (track) => {
-        const blockId = getBlockId(track);
+        const blockId = getTrackReviewBlockId(track);
+
+        if (!blockId) return;
 
         if (insertedIds.includes(blockId)) {
             moveToTrack(blockId);
@@ -72,15 +67,16 @@ export default function TrackReviewPicker({
     // 아직 삽입하지 않은 곡 전체 삽입
     const insertAllTracks = (tracks) => {
         const nodes = tracks
-            .filter(
-                (track) =>
-                    !insertedIds.includes(getBlockId(track))
-            )
+            .filter((track) => {
+                const blockId = getTrackReviewBlockId(track);
+
+                return blockId && !insertedIds.includes(blockId);
+            })
             .map((track) => ({
                 type: "trackReview",
                 attrs: {
                     ...track,
-                    blockId: getBlockId(track),
+                    blockId: getTrackReviewBlockId(track),
                 },
                 content: [
                     {
@@ -129,7 +125,7 @@ export default function TrackReviewPicker({
                                 group.tracks.length === 0 ||
                                 group.tracks.every((track) =>
                                     insertedIds.includes(
-                                        getBlockId(track)
+                                        getTrackReviewBlockId(track)
                                     )
                                 )
                             }
@@ -139,7 +135,7 @@ export default function TrackReviewPicker({
                     </div>
 
                     {group.tracks.map((track) => {
-                        const blockId = getBlockId(track);
+                        const blockId = getTrackReviewBlockId(track);
                         const inserted =
                             insertedIds.includes(blockId);
 

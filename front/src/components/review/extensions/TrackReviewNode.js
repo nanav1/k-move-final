@@ -1,6 +1,7 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
 import TrackReviewNodeView from "./TrackReviewNodeView";
+import { getTrackReviewBlockId } from "../../../models/review/trackReviewModel";
 
 const TrackReviewNode = Node.create({
     name: "trackReview",
@@ -61,11 +62,9 @@ const TrackReviewNode = Node.create({
                         return false;
                     }
 
-                    const blockId = [
-                        attrs.sourceType,
-                        attrs.sourceId,
-                        attrs.sourceItemId,
-                    ].map(encodeURIComponent).join(":");
+                    const blockId = getTrackReviewBlockId(attrs);
+
+                    if (!blockId) return false;
 
                     let exists = false;
 

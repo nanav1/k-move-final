@@ -15,8 +15,21 @@ export async function getMusicReviewTarget(type, id) {
     }
 
     if (type === "album") {
-        return getApiAlbumDetail(id);
+
+    const result = await getApiAlbumDetail(id);
+
+    const hasInvalidTrack = result.tracks.some(
+        (track) => !track.trackId
+    );
+
+    if (hasInvalidTrack) {
+        throw new Error(
+            "앨범 수록곡 식별자 정보가 누락되었습니다."
+        );
     }
+
+    return result;
+}
 
     if (type === "song") {
         return getApiSongDetail(id);
@@ -55,10 +68,7 @@ export function createAlbumTrackGroups(albumId, tracks) {
             sourceType: "ALBUM",
             sourceId: String(albumId),
 
-            sourceItemId: String(
-                track.trackId ??
-                `${discNo}-${track.trackPosition}`
-            ),
+            sourceItemId: String(track.trackId),
 
             recordingMbid: track.songId ?? null,
             trackNumber: track.trackNumber,

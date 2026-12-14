@@ -194,3 +194,169 @@ export function applyImageChanges(
         view.dispatch(tr);
     }
 }
+
+// 본문 JSON에 포함된 이미지 조회
+export function getReviewImageNodes(content) {
+
+    if (!content) return [];
+
+    const images = [];
+
+    if (content.type === "image") {
+        images.push(content);
+    }
+
+    for (const child of content.content ?? []) {
+        images.push(...getReviewImageNodes(child));
+    }
+
+    return images;
+}
+
+
+// 신규 업로드 대상 이미지 추출
+export function getPendingReviewImages(content, imageFiles) {
+
+    const images = getReviewImageNodes(content);
+
+    const pendingImages = new Map();
+
+    if (images.length > MAX_IMAGE_COUNT) {
+        throw new Error(
+            `사진은 최대 ${MAX_IMAGE_COUNT}장까지 첨부할 수 있습니다.`
+        );
+    }
+
+    for (const image of images) {
+
+        const src = image.attrs?.src;
+
+        if (typeof src !== "string" || !src.trim()) {
+            throw new Error("올바르지 않은 이미지가 포함되어 있습니다.");
+        }
+
+        // 기존에 저장된 이미지는 업로드 대상에서 제외
+        if (!src.startsWith("blob:")) continue;
+
+        // 동일한 파일의 중복 업로드 방지
+        if (pendingImages.has(src)) continue;
+
+        const file = imageFiles.get(src);
+
+        if (!file) {
+            throw new Error(
+                "첨부 이미지 파일을 찾을 수 없습니다. 다시 첨부해주세요."
+            );
+        }
+
+        const validationError = validateImage(file);
+
+        if (validationError) {
+            throw new Error(
+                `${file.name}: ${validationError}`
+            );
+        }
+
+        pendingImages.set(src, file);
+    }
+
+    return Array.from(
+        pendingImages,
+        ([previewUrl, file]) => ({
+            previewUrl,
+            file,
+        })
+    );
+}
+
+// 본문 이미지 URL 변환
+export function replaceReviewImageUrls(content, uploadedUrls) {
+
+    if (!content) return content;
+
+    const node = { ...content };
+
+    if (node.type === "image") {
+
+        const src = node.attrs?.src;
+
+        if (typeof src !== "string" || !src.trim()) {
+            throw new Error(
+                "올바르지 않은 이미지가 포함되어 있습니다."
+            );
+        }
+
+        // 신규 이미지의 임시 URL 교체
+        if (src.startsWith("blob:")) {
+
+            const uploadedUrl = uploadedUrls.get(src);
+
+            if (
+                typeof uploadedUrl !== "string" ||
+                !uploadedUrl.trim() ||
+                uploadedUrl.startsWith("blob:")
+            ) {
+                throw new Error(
+                    "업로드된 이미지 주소를 찾을 수 없습니다."
+                );
+            }
+
+            node.attrs = {
+                ...node.attrs,
+                src: uploadedUrl,
+            };
+        }
+    }
+
+    // 하위 노드의 이미지 URL 변환
+    if (Array.isArray(node.content)) {
+
+        node.content = node.content.map((child) =>
+            replaceReviewImageUrls(child, uploadedUrls)
+        );
+    }
+
+    return node;
+}
+
+// 이미지 업로드 및 저장용 본문 생성
+export async function prepareReviewContent(
+    content,
+    imageFiles,
+    uploadImage
+) {
+
+    const pendingImages = getPendingReviewImages(
+        content,
+        imageFiles
+    );
+
+    const uploadedUrls = new Map();
+
+    // 신규 이미지 순차 업로드
+    for (const { previewUrl, file } of pendingImages) {
+
+        const uploadedUrl = await uploadImage(file);
+
+        if (
+            typeof uploadedUrl !== "string" ||
+            !uploadedUrl.trim() ||
+            uploadedUrl.startsWith("blob:")
+        ) {
+            throw new Error(
+                "이미지 업로드 결과가 올바르지 않습니다."
+            );
+        }
+
+        uploadedUrls.set(
+            previewUrl,
+            uploadedUrl
+        );
+    }
+
+    // 저장용 본문 생성
+    return replaceReviewImageUrls(
+        content,
+        uploadedUrls
+    );
+}
