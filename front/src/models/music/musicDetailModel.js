@@ -1,5 +1,15 @@
-import { getArtist, getAlbum, getSong } from "../../api/musicApi";
+import {
+    getArtist,
+    getAlbum,
+    getSong,
+    getArtistAlbums
+} from "../../api/musicApi";
 
+
+import {
+    getAlbumReviews,
+    getSongReviews
+} from "../../api/reviewApi";
 
 // ========================================
 // SCR-003 아티스트 상세 조회
@@ -9,53 +19,29 @@ export async function getApiArtistDetail(artistId) {
 
     const response = await getArtist(artistId);
 
-    if (!response.success || !response.data) {
+    // 응답 실패 처리
+    if (!response.success) {
         throw new Error(
             response.message ||
             "아티스트 조회에 실패했습니다."
         );
     }
 
+    // 응답 데이터 구조 확인
     const data = response.data;
 
-    const artist = {
-        artistId: data.id,
-        name: data.name,
-        aliases: (data.aliases ?? []).map(alias => alias.name),
-        country: data.country,
-        startYear: data["life-span"]?.begin?.slice(0, 4),
-        imageUrl: null
-    };
-
-    const releaseGroups = data["release-groups"] ?? [];
-
-    const albums = [];
-
-    for (let i = 0; i < releaseGroups.length; i++) {
-
-        const item = releaseGroups[i];
-
-        albums.push({
-            albumId: item.id,
-            title: item.title,
-            artistId: artist.artistId,
-            artistName: artist.name,
-            releaseDate: item["first-release-date"],
-            type: item["primary-type"],
-            imageUrl: null
-        });
+    if (!data?.artist ||
+        !Array.isArray(data.recentAlbums)) {
+        throw new Error(
+            "아티스트 정보 형식이 올바르지 않습니다."
+        );
     }
 
-    albums.sort((a, b) =>
-        (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "")
-    );
-
     return {
-        artist,
-        albums
+        artist: data.artist,
+        albums: data.recentAlbums
     };
 }
-
 
 // ========================================
 // SCR-004 앨범 상세 조회
@@ -65,145 +51,158 @@ export async function getApiAlbumDetail(albumId) {
 
     const response = await getAlbum(albumId);
 
-    if (!response.success || !response.data?.album) {
+    // 응답 실패 처리
+    if (!response.success) {
         throw new Error(
             response.message ||
             "앨범 조회에 실패했습니다."
         );
     }
 
+    // 응답 데이터 구조 확인
     const data = response.data;
-    const albumData = data.album;
 
-    const artistCredit = albumData["artist-credit"]?.[0];
-
-    const album = {
-        albumId: albumData.id,
-        title: albumData.title,
-        artistId: artistCredit?.artist?.id ?? null,
-        artistName: artistCredit?.name ?? "-",
-        releaseDate: albumData["first-release-date"],
-        type: albumData["primary-type"],
-        imageUrl: null
-    };
-
-    const media = data.media ?? [];
-
-    const tracks = [];
-
-    for (let i = 0; i < media.length; i++) {
-
-        const disc = media[i];
-
-        const discTracks = disc.tracks ?? [];
-
-        for (let j = 0; j < discTracks.length; j++) {
-
-            const track = discTracks[j];
-
-            const durationMs =
-                track.length ?? track.recording?.length;
-
-            tracks.push({
-                trackId: track.id,
-                discNumber: disc.position ?? i + 1,
-                trackPosition: track.position ?? j + 1,
-                trackNumber: track.number ?? track.position ?? j + 1,
-                songId: track.recording?.id ?? null,
-                title: track.title ?? track.recording?.title,
-                duration: durationMs == null
-                    ? null
-                    : Math.floor(durationMs / 1000)
-            });
-        }
+    if (!data?.album ||
+        !Array.isArray(data.tracks)) {
+        throw new Error(
+            "앨범 정보 형식이 올바르지 않습니다."
+        );
     }
 
-    tracks.sort((a, b) =>
-        a.discNumber - b.discNumber ||
-        a.trackPosition - b.trackPosition
-    );
-
     return {
-        album,
-        tracks
+        album: data.album,
+        tracks: data.tracks
     };
 }
-
-
 // ========================================
 // SCR-005 곡 상세 조회
 // ========================================
 
 export async function getApiSongDetail(songId) {
 
-    // 백엔드 API 호출
     const response = await getSong(songId);
 
-    // 응답 성공 여부 확인
-    if (!response.success || !response.data?.song) {
+    // 응답 실패 처리
+    if (!response.success) {
         throw new Error(
             response.message ||
             "곡 조회에 실패했습니다."
         );
     }
 
+    // 응답 데이터 구조 확인
     const data = response.data;
-    const songData = data.song;
 
-    // 아티스트 정보
-    const artistCredit = songData["artist-credit"]?.[0];
-
-    // 곡 기본 정보 변환
-    const song = {
-        songId: songData.id,
-        title: songData.title,
-        artistId: artistCredit?.artist?.id ?? null,
-        artistName: artistCredit?.name
-            ?? artistCredit?.artist?.name
-            ?? "-",
-        releaseDate: songData["first-release-date"] ?? null,
-        duration: songData.length == null
-            ? null
-            : Math.floor(songData.length / 1000),
-        imageUrl: null
-    };
-
-    // 수록 앨범 목록
-    const releaseGroups = data.albums ?? [];
-
-    const albums = [];
-
-    // 중복 앨범 확인
-    const albumIds = new Set();
-
-    for (let i = 0; i < releaseGroups.length; i++) {
-
-        const item = releaseGroups[i];
-
-        // ID가 없거나 중복된 앨범 제외
-        if (!item.id || albumIds.has(item.id)) {
-            continue;
-        }
-
-        albumIds.add(item.id);
-
-        albums.push({
-            albumId: item.id,
-            title: item.title,
-            releaseDate: item["first-release-date"],
-            type: item["primary-type"],
-            imageUrl: null
-        });
+    if (!data?.song ||
+        !Array.isArray(data.albums)) {
+        throw new Error(
+            "곡 정보 형식이 올바르지 않습니다."
+        );
     }
 
-    // 최초 발매일 내림차순 정렬
-    albums.sort((a, b) =>
-        (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "")
+    return {
+        song: data.song,
+        albums: data.albums
+    };
+}
+
+
+// ========================================
+// SCR-025 아티스트별 앨범 목록 조회
+// ========================================
+
+export async function getApiArtistAlbums(
+    artistId,
+    type = "all",
+    offset = 0,
+    limit = 20
+) {
+
+    const response = await getArtistAlbums(
+        artistId,
+        type,
+        offset,
+        limit
     );
 
-    // 곡 기본 정보 및 수록 앨범 반환
+    // 응답 실패 처리
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "앨범 목록 조회에 실패했습니다."
+        );
+    }
+
+    // 응답 데이터 구조 확인
+    const data = response.data;
+
+    if (!data ||
+        typeof data.artistId !== "string" ||
+        typeof data.artistName !== "string" ||
+        !Array.isArray(data.albums) ||
+        typeof data.hasMore !== "boolean") {
+        throw new Error(
+            "앨범 목록 형식이 올바르지 않습니다."
+        );
+    }
+
     return {
-        song,
-        albums
+        artist: {
+            artistId: data.artistId,
+            name: data.artistName,
+            imageUrl: data.imageUrl
+        },
+        albums: data.albums,
+        hasMore: data.hasMore
     };
+}
+
+
+// ========================================
+// SCR-004 앨범 감상 조회
+// ========================================
+
+export async function getApiAlbumReviews(albumId, scope) {
+
+    const response = await getAlbumReviews(albumId, scope);
+
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "앨범 감상 조회에 실패했습니다."
+        );
+    }
+
+    if (!Array.isArray(response.data?.items)) {
+        throw new Error(
+            "앨범 감상 정보 형식이 올바르지 않습니다."
+        );
+    }
+
+    return response.data.items;
+}
+
+
+// ========================================
+// SCR-005 곡 감상 조회
+// ========================================
+
+export async function getApiSongReviews(songId, scope) {
+
+    const response = await getSongReviews(songId, scope);
+
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "곡 감상 조회에 실패했습니다."
+        );
+    }
+
+    if (!Array.isArray(response.data?.items)) {
+        throw new Error(
+            "곡 감상 정보 형식이 올바르지 않습니다."
+        );
+    }
+
+    return response.data.items;
 }

@@ -8,13 +8,17 @@ export default function ReviewCard({
     review,
     mine = false,
     concert = false,
-    home = false
+    home = false,
+    songReview = false
 }) {
 
     if (!review) return null;
 
     // 기록 상세 화면 경로
     const path = `/reviews/${review.reviewId}`;
+
+    // 곡 감상에서는 개별 링크 사용
+    const Card = songReview ? "div" : Link;
 
 
     // ========================================
@@ -90,11 +94,14 @@ export default function ReviewCard({
 
 
     // ========================================
-    // 기존 후기 및 감상 모드 (SCR-004, 005, 007)
+    // 후기 및 감상 모드 (SCR-004, 005, 007)
     // ========================================
 
     return (
-        <Link to={path} className="music-review-card">
+        <Card
+            {...(songReview ? {} : { to: path })}
+            className="music-review-card"
+        >
 
             {/* 다른 사용자의 프로필 */}
             {!mine && (
@@ -126,12 +133,61 @@ export default function ReviewCard({
             {/* 제목 및 작성일 */}
             <div className="review-card-header">
 
-                <strong>{review.title}</strong>
+                {songReview ? (
+
+                    <Link to={path}>
+                        <strong>{review.title}</strong>
+                    </Link>
+
+                ) : (
+
+                    <strong>{review.title}</strong>
+
+                )}
 
                 <div className="review-meta">
 
+                    {/* 연계 앨범 */}
+                    {songReview && review.albumTitle && (
+
+                        review.albumId ? (
+
+                            <Link to={`/albums/${review.albumId}`}>
+                                {review.albumTitle}
+                            </Link>
+
+                        ) : (
+
+                            <span>{review.albumTitle}</span>
+
+                        )
+
+                    )}
+
+
+                    {/* 연계 공연 */}
+                    {songReview && review.concertTitle && (
+
+                        review.concertId ? (
+
+                            <Link to={`/concerts/${review.concertId}`}>
+                                {review.concertTitle}
+                            </Link>
+
+                        ) : (
+
+                            <span>{review.concertTitle}</span>
+
+                        )
+
+                    )}
+
+
+                    {/* 작성일 */}
                     <span>{review.createdAt}</span>
 
+
+                    {/* 본인 기록 공개 여부 */}
                     {mine && (
                         <span>
                             · {review.isPublic ? "공개" : "비공개"}
@@ -197,6 +253,6 @@ export default function ReviewCard({
                 </div>
             )}
 
-        </Link>
+        </Card>
     );
 }

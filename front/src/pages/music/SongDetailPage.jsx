@@ -20,6 +20,8 @@ export default function SongDetailPage() {
         setTab,
         isLoggedIn,
         authLoading,
+        reviewLoading,
+        reviewError,
         loading,
         error,
         retry
@@ -41,6 +43,7 @@ export default function SongDetailPage() {
                 <Loading message="곡 정보를 조회 중입니다." />
             )}
 
+
             {/* 조회 오류 */}
             {!loading && error && (
                 <ErrorMessage
@@ -49,6 +52,7 @@ export default function SongDetailPage() {
                 />
             )}
 
+
             {/* 수록 앨범 영역 */}
             <section className="song-detail-section">
 
@@ -56,9 +60,12 @@ export default function SongDetailPage() {
 
 
                 {/* 수록 앨범 정보 없음 */}
-                {!loading && !error && song && albums.length === 0 && (
-                    <EmptyState message="수록 앨범 정보가 없습니다." />
-                )}
+                {!loading &&
+                    !error &&
+                    song &&
+                    albums.length === 0 && (
+                        <EmptyState message="수록 앨범 정보가 없습니다." />
+                    )}
 
 
                 {/* 수록 앨범 목록 */}
@@ -84,10 +91,12 @@ export default function SongDetailPage() {
                 setTab={setTab}
                 isLoggedIn={isLoggedIn}
                 loading={authLoading}
+                reviewLoading={reviewLoading}
+                reviewError={reviewError}
+                onRetry={retry}
                 targetType="song"
                 targetId={song?.songId ?? null}
                 disabled={!song?.songId}
-                pending={true}
             />
 
         </div>

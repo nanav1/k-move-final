@@ -24,7 +24,12 @@ export default function ConcertCard({
 
     // 공연 일시
     const concertDate = concert?.concertDate
-        ?.replace("T", " ").slice(0, 16) ?? "-";
+        ? [
+            concert.concertDate.replace("T", " ").slice(0, 10),
+            concert.startTime?.slice(0, 5) ||
+            concert.concertDate.replace("T", " ").slice(11, 16)
+        ].filter(Boolean).join(" ")
+        : "-";
 
     // 공연 상태
     const status =

@@ -1,6 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 import ReviewCard from "./ReviewCard";
 import EmptyState from "../EmptyState";
+import Loading from "../Loading";
+import ErrorMessage from "../ErrorMessage";
 import "./MusicCard.css";
 
 
@@ -11,6 +13,9 @@ export default function ReviewSection({
     setTab,
     isLoggedIn,
     loading,
+    reviewLoading = false,
+    reviewError = "",
+    onRetry,
     targetType,
     targetId,
     disabled = false,
@@ -67,11 +72,14 @@ export default function ReviewSection({
                     type="button"
                     className={tab === "mine" ? "active" : ""}
                     onClick={() => setTab("mine")}
+                    disabled={!isLoggedIn || loading}
                 >
                     나의 감상
 
                     {tab === "mine" &&
                         !loading &&
+                        !reviewLoading &&
+                        !reviewError &&
                         !pending &&
                         !disabled &&
                         ` (${reviews.length})`
@@ -83,6 +91,7 @@ export default function ReviewSection({
                     type="button"
                     className={tab === "others" ? "active" : ""}
                     onClick={() => setTab("others")}
+                    disabled={loading}
                 >
                     다른 사용자의 감상
                 </button>
@@ -93,13 +102,20 @@ export default function ReviewSection({
             {/* 감상 목록 */}
             <div className="review-list">
 
-                {loading ? (
+                {loading || reviewLoading ? (
 
-                    <EmptyState message="감상 정보를 확인 중입니다." />
+                    <Loading message="감상 정보를 조회 중입니다." />
 
                 ) : disabled || pending ? (
 
                     <EmptyState message="감상 정보를 불러올 수 없습니다." />
+
+                ) : reviewError ? (
+
+                    <ErrorMessage
+                        message={reviewError}
+                        onRetry={onRetry}
+                    />
 
                 ) : reviews.length === 0 ? (
 
@@ -109,9 +125,10 @@ export default function ReviewSection({
 
                     reviews.map(review => (
                         <ReviewCard
-                            key={review.reviewId}
+                            key={`${review.reviewId}:${review.blockId ?? ""}`}
                             review={review}
                             mine={tab === "mine"}
+                            songReview={targetType === "song"}
                         />
                     ))
 

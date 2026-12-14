@@ -18,6 +18,8 @@ export default function ArtistDetailPage() {
         upcomingConcerts,
         pastConcerts,
         recentAlbums,
+        concertLoading,
+        concertError,
         loading,
         error,
         retry
@@ -34,19 +36,20 @@ export default function ArtistDetailPage() {
             />
 
 
-            {/* 로딩 상태 */}
+            {/* 아티스트 로딩 상태 */}
             {loading && (
                 <Loading message="아티스트 정보를 조회 중입니다." />
             )}
 
 
-            {/* 조회 오류 */}
+            {/* 아티스트 조회 오류 */}
             {!loading && error && (
                 <ErrorMessage
                     message={error}
                     onRetry={retry}
                 />
             )}
+
 
             {/* 공연 영역 */}
             <section className="artist-detail-section">
@@ -66,46 +69,66 @@ export default function ArtistDetailPage() {
                 </div>
 
 
-                <div className="artist-concert-grid">
+                {/* 공연 로딩 상태 */}
+                {concertLoading && (
+                    <Loading message="공연 정보를 조회 중입니다." />
+                )}
 
-                    {/* 다가오는 공연 */}
-                    <div className="artist-concert-section">
 
-                        <h4>다가오는 공연</h4>
+                {/* 공연 조회 오류 */}
+                {!concertLoading && concertError && (
+                    <ErrorMessage
+                        message={concertError}
+                        onRetry={retry}
+                    />
+                )}
 
-                        {upcomingConcerts.length === 0 && (
-                            <EmptyState message="공연 정보를 불러올 수 없습니다." />
-                        )}
 
-                        {upcomingConcerts.map(concert => (
-                            <ConcertCard
-                                key={concert.concertId}
-                                concert={concert}
-                            />
-                        ))}
+                {/* 공연 조회 성공 */}
+                {!concertLoading && !concertError && (
+
+                    <div className="artist-concert-grid">
+
+                        {/* 다가오는 공연 */}
+                        <div className="artist-concert-section">
+
+                            <h4>다가오는 공연</h4>
+
+                            {upcomingConcerts.length === 0 && (
+                                <EmptyState message="다가오는 공연이 없습니다." />
+                            )}
+
+                            {upcomingConcerts.map(concert => (
+                                <ConcertCard
+                                    key={concert.concertId}
+                                    concert={concert}
+                                />
+                            ))}
+
+                        </div>
+
+
+                        {/* 지난 공연 */}
+                        <div className="artist-concert-section">
+
+                            <h4>지난 공연</h4>
+
+                            {pastConcerts.length === 0 && (
+                                <EmptyState message="지난 공연이 없습니다." />
+                            )}
+
+                            {pastConcerts.map(concert => (
+                                <ConcertCard
+                                    key={concert.concertId}
+                                    concert={concert}
+                                />
+                            ))}
+
+                        </div>
 
                     </div>
 
-
-                    {/* 지난 공연 */}
-                    <div className="artist-concert-section">
-
-                        <h4>지난 공연</h4>
-
-                        {pastConcerts.length === 0 && (
-                            <EmptyState message="공연 정보를 불러올 수 없습니다." />
-                        )}
-
-                        {pastConcerts.map(concert => (
-                            <ConcertCard
-                                key={concert.concertId}
-                                concert={concert}
-                            />
-                        ))}
-
-                    </div>
-
-                </div>
+                )}
 
             </section>
 
@@ -129,23 +152,28 @@ export default function ArtistDetailPage() {
 
 
                 {/* 앨범 정보 없음 */}
-                {!loading && !error && artist && recentAlbums.length === 0 && (
-                    <EmptyState message="발매 앨범이 없습니다." />
-                )}
+                {!loading &&
+                    !error &&
+                    artist &&
+                    recentAlbums.length === 0 && (
+                        <EmptyState message="발매 앨범이 없습니다." />
+                    )}
 
 
                 {/* 앨범 목록 */}
-                <div className="artist-album-grid">
+                {!loading && !error && (
+                    <div className="artist-album-grid">
 
-                    {recentAlbums.map(album => (
-                        <AlbumCard
-                            key={album.albumId}
-                            album={album}
-                            grid={true}
-                        />
-                    ))}
+                        {recentAlbums.map(album => (
+                            <AlbumCard
+                                key={album.albumId}
+                                album={album}
+                                grid={true}
+                            />
+                        ))}
 
-                </div>
+                    </div>
+                )}
 
             </section>
 

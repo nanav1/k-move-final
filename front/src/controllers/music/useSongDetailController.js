@@ -3,13 +3,14 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 
 import {
-    getApiSongDetail
+    getApiSongDetail,
+    getApiSongReviews
 } from "../../models/music/musicDetailModel";
+
 
 // SCR-005 곡 상세 화면 Controller
 export function useSongDetailController() {
 
-    // URL에서 곡 MBID 가져오기
     const { songId } = useParams();
 
     // 로그인 회원 정보
@@ -21,23 +22,21 @@ export function useSongDetailController() {
 
     const memberId = user?.id ?? null;
 
-    // 곡 기본 정보
+    // 곡 및 수록 앨범 정보
     const [song, setSong] = useState(null);
-
-    // 수록 앨범 목록
     const [albums, setAlbums] = useState([]);
 
-    // 로딩 및 오류 상태
+    // 곡 조회 상태
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
+    // 감상 조회 상태
+    const [reviewResult, setReviewResult] = useState(null);
 
     // 재시도 상태
     const [retryCount, setRetryCount] = useState(0);
 
-    // 감상 API 연동 전까지 빈 배열 사용
-    const reviews = [];
-
-    // 감상 탭 상태 관리
+    // 감상 탭
     const [tab, setTab] = useState(
         isLoggedIn ? "mine" : "others"
     );
@@ -56,7 +55,15 @@ export function useSongDetailController() {
         setPrevAuth({ isLoggedIn, memberId });
         setTab(isLoggedIn ? "mine" : "others");
     }
+
+    // 비회원은 공개 감상만 조회
+    const scope = isLoggedIn ? tab : "others";
+
+
+    // ========================================
     // 곡 상세 정보 조회
+    // ========================================
+
     useEffect(() => {
 
         let active = true;
@@ -70,11 +77,9 @@ export function useSongDetailController() {
 
             try {
 
-                // 실제 백엔드 데이터 조회
                 const data = await getApiSongDetail(songId);
 
                 if (active) {
-
                     setSong(data.song);
                     setAlbums(data.albums);
                 }
@@ -105,20 +110,122 @@ export function useSongDetailController() {
 
     }, [songId, retryCount]);
 
+
+    // ========================================
+    // 곡 감상 통합 조회
+    // ========================================
+
+    useEffect(() => {
+
+        if (authLoading) return;
+
+        let active = true;
+
+        async function loadReviews() {
+
+            setReviewResult(null);
+
+            try {
+
+                const data = await getApiSongReviews(
+                    songId,
+                    scope
+                );
+
+                if (active) {
+                    setReviewResult({
+                        songId,
+                        memberId,
+                        isLoggedIn,
+                        scope,
+                        retryCount,
+                        items: data,
+                        error: ""
+                    });
+                }
+
+            } catch (err) {
+
+                if (active) {
+                    setReviewResult({
+                        songId,
+                        memberId,
+                        isLoggedIn,
+                        scope,
+                        retryCount,
+                        items: [],
+                        error:
+                            err.response?.data?.message ||
+                            err.message ||
+                            "곡 감상 조회에 실패했습니다."
+                    });
+                }
+            }
+        }
+
+        loadReviews();
+
+        return () => {
+            active = false;
+        };
+
+    }, [
+        songId,
+        scope,
+        memberId,
+        isLoggedIn,
+        authLoading,
+        retryCount
+    ]);
+
+
+    // 현재 조회 조건과 일치하는 감상만 표시
+    const validResult =
+        !authLoading &&
+        reviewResult !== null &&
+        reviewResult.songId === songId &&
+        reviewResult.memberId === memberId &&
+        reviewResult.isLoggedIn === isLoggedIn &&
+        reviewResult.scope === scope &&
+        reviewResult.retryCount === retryCount;
+
+    const reviews = validResult
+        ? reviewResult.items
+        : [];
+
+    const reviewLoading = !validResult;
+
+    const reviewError = validResult
+        ? reviewResult.error
+        : "";
+
+
+    // 감상 탭 변경
+    function changeTab(nextTab) {
+
+        if (!isLoggedIn && nextTab === "mine") return;
+
+        setTab(nextTab);
+    }
+
+
     // 조회 재시도
     function retry() {
         setRetryCount(count => count + 1);
     }
+
 
     // View에 데이터 전달
     return {
         song,
         albums,
         reviews,
-        tab,
-        setTab,
+        tab: scope,
+        setTab: changeTab,
         isLoggedIn,
         authLoading,
+        reviewLoading,
+        reviewError,
         loading,
         error,
         retry

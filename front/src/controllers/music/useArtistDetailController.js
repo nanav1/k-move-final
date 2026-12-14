@@ -5,6 +5,11 @@ import {
     getApiArtistDetail
 } from "../../models/music/musicDetailModel";
 
+import {
+    getApiArtistConcerts
+} from "../../models/concert/concertModel";
+
+
 // SCR-003 아티스트 상세 화면 Controller
 export function useArtistDetailController() {
 
@@ -17,18 +22,26 @@ export function useArtistDetailController() {
     // 최근 발매 앨범
     const [recentAlbums, setRecentAlbums] = useState([]);
 
-    // 로딩 및 오류 상태
+    // 예정 및 지난 공연
+    const [upcomingConcerts, setUpcomingConcerts] = useState([]);
+    const [pastConcerts, setPastConcerts] = useState([]);
+
+    // 아티스트 조회 상태
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
+    // 공연 조회 상태
+    const [concertLoading, setConcertLoading] = useState(true);
+    const [concertError, setConcertError] = useState("");
 
     // 재시도 상태
     const [retryCount, setRetryCount] = useState(0);
 
-    // 공연 API 연동 전까지 빈 배열 사용
-    const upcomingConcerts = [];
-    const pastConcerts = [];
 
+    // ========================================
     // 아티스트 상세 정보 조회
+    // ========================================
+
     useEffect(() => {
 
         let active = true;
@@ -42,7 +55,6 @@ export function useArtistDetailController() {
 
             try {
 
-                // Model에서 실제 백엔드 데이터 조회
                 const data = await getApiArtistDetail(artistId);
 
                 if (active) {
@@ -70,6 +82,7 @@ export function useArtistDetailController() {
                 }
             }
         }
+
         loadArtistDetail();
 
         return () => {
@@ -78,17 +91,82 @@ export function useArtistDetailController() {
 
     }, [artistId, retryCount]);
 
+
+    // ========================================
+    // 예정 및 지난 공연 조회
+    // ========================================
+
+    useEffect(() => {
+
+        let active = true;
+
+        async function loadConcerts() {
+
+            setConcertLoading(true);
+            setConcertError("");
+            setUpcomingConcerts([]);
+            setPastConcerts([]);
+
+            try {
+
+                const [upcoming, past] = await Promise.all([
+                    getApiArtistConcerts(artistId, "upcoming", 3),
+                    getApiArtistConcerts(artistId, "past", 3)
+                ]);
+
+                if (active) {
+
+                    setUpcomingConcerts(upcoming);
+                    setPastConcerts(past);
+                }
+
+            } catch (err) {
+
+                if (active) {
+                    setConcertError(
+                        err.response?.data?.message ||
+                        err.message ||
+                        "공연 정보 조회에 실패했습니다."
+                    );
+                }
+
+            } finally {
+
+                if (active) {
+                    setConcertLoading(false);
+                }
+            }
+        }
+
+        loadConcerts();
+
+        return () => {
+            active = false;
+        };
+
+    }, [artistId, retryCount]);
+
+
+    // ========================================
     // 조회 재시도
+    // ========================================
+
     function retry() {
         setRetryCount(count => count + 1);
     }
 
+
+    // ========================================
     // View에 데이터 전달
+    // ========================================
+
     return {
         artist,
         upcomingConcerts,
         pastConcerts,
         recentAlbums,
+        concertLoading,
+        concertError,
         loading,
         error,
         retry

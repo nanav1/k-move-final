@@ -1,3 +1,6 @@
+import {
+    getArtistConcerts as fetchArtistConcerts
+} from "../../api/concertApi";
 // ========================================
 // SCR-007 공연 상세 화면 테스트 데이터
 // ========================================
@@ -198,4 +201,39 @@ export function sortConcerts(concerts, type) {
     });
 
     return results;
+}
+
+
+// ========================================
+// SCR-003 아티스트별 예정 및 지난 공연 조회
+// ========================================
+
+export async function getApiArtistConcerts(
+    artistId,
+    period = "upcoming",
+    limit = 3
+) {
+
+    const response = await fetchArtistConcerts(
+        artistId,
+        period,
+        limit
+    );
+
+    // 응답 실패 처리
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "공연 목록 조회에 실패했습니다."
+        );
+    }
+
+    // 응답 데이터 구조 확인
+    if (!Array.isArray(response.data?.items)) {
+        throw new Error(
+            "공연 목록 형식이 올바르지 않습니다."
+        );
+    }
+
+    return response.data.items;
 }

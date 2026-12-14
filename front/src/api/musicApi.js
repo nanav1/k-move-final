@@ -56,13 +56,27 @@ export async function getArtist(artistId) {
 // 아티스트 앨범 목록 조회 (기존 함수)
 // ========================================
 
-export async function getArtistAlbums(artistId) {
+// SCR-025 아티스트별 앨범 목록 조회
+export async function getArtistAlbums(
+    artistId,
+    type = "all",
+    offset = 0,
+    limit = 20
+) {
 
-    const response = await api.get(`/artists/${artistId}/albums`);
+    const response = await api.get(
+        `/artists/${artistId}/albums`,
+        {
+            params: {
+                type,
+                offset,
+                limit
+            }
+        }
+    );
 
     return response.data;
 }
-
 
 // ========================================
 // 앨범 상세 조회 (SCR-004)

@@ -20,6 +20,8 @@ export default function AlbumDetailPage() {
         setTab,
         isLoggedIn,
         authLoading,
+        reviewLoading,
+        reviewError,
         loading,
         error,
         retry
@@ -33,7 +35,7 @@ export default function AlbumDetailPage() {
             <AlbumCard
                 album={album}
                 detail={true}
-                trackCount={album ? tracks.length : null}
+                trackCount={album?.trackCount ?? null}
             />
 
 
@@ -68,9 +70,12 @@ export default function AlbumDetailPage() {
 
 
                     {/* 수록곡 정보 없음 */}
-                    {!loading && !error && album && tracks.length === 0 && (
-                        <EmptyState message="수록곡 정보가 없습니다." />
-                    )}
+                    {!loading &&
+                        !error &&
+                        album &&
+                        tracks.length === 0 && (
+                            <EmptyState message="수록곡 정보가 없습니다." />
+                        )}
 
 
                     {/* 수록곡 목록 */}
@@ -78,7 +83,7 @@ export default function AlbumDetailPage() {
                         <SongCard
                             key={
                                 track.trackId ??
-                                `${track.discNumber}-${track.trackPosition}`
+                                `${track.discNo}-${track.trackPosition}`
                             }
                             song={track}
                             track={true}
@@ -97,10 +102,12 @@ export default function AlbumDetailPage() {
                 setTab={setTab}
                 isLoggedIn={isLoggedIn}
                 loading={authLoading}
+                reviewLoading={reviewLoading}
+                reviewError={reviewError}
+                onRetry={retry}
                 targetType="album"
                 targetId={album?.albumId ?? null}
                 disabled={!album?.albumId}
-                pending={true}
             />
 
         </div>

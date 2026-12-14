@@ -2,11 +2,11 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 
 import {
-    getApiArtistDetail
+    getApiArtistAlbums
 } from "../../models/music/musicDetailModel";
 
-// 한 번에 표시할 앨범 수
-const PAGE_SIZE = 12;
+// 한 번에 조회할 앨범 수
+const PAGE_SIZE = 20;
 
 // SCR-025 아티스트별 앨범 목록 Controller
 export function useArtistAlbumsController() {
@@ -17,14 +17,29 @@ export function useArtistAlbumsController() {
     const [artist, setArtist] = useState(null);
     const [albums, setAlbums] = useState([]);
 
-    // 앨범 유형 및 표시 개수
+    // 앨범 유형 및 페이지네이션
     const [type, setType] = useState("all");
-    const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+    const [offset, setOffset] = useState(0);
+    const [hasMore, setHasMore] = useState(false);
 
     // 로딩 및 오류 상태
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [retryCount, setRetryCount] = useState(0);
+
+    // 아티스트 변경 시 조회 조건 초기화
+    const [prevArtistId, setPrevArtistId] = useState(artistId);
+
+    if (prevArtistId !== artistId) {
+        setPrevArtistId(artistId);
+        setArtist(null);
+        setAlbums([]);
+        setType("all");
+        setOffset(0);
+        setHasMore(false);
+        setLoading(true);
+        setError("");
+    }
 
     // 아티스트별 앨범 목록 조회
     useEffect(() => {
@@ -35,41 +50,31 @@ export function useArtistAlbumsController() {
 
             setLoading(true);
             setError("");
-            setArtist(null);
-            setAlbums([]);
-            setType("all");
-            setVisibleCount(PAGE_SIZE);
 
             try {
 
-                const data = await getApiArtistDetail(artistId);
-
-                // 중복 앨범 제거
-                const uniqueAlbums = [];
-                const albumIds = new Set();
-
-                for (let i = 0; i < data.albums.length; i++) {
-
-                    const album = data.albums[i];
-
-                    if (!album.albumId ||
-                        albumIds.has(album.albumId)) {
-                        continue;
-                    }
-
-                    albumIds.add(album.albumId);
-                    uniqueAlbums.push(album);
-                }
-
-                // 최초 발매일 내림차순 정렬
-                uniqueAlbums.sort((a, b) =>
-                    (b.releaseDate ?? "")
-                        .localeCompare(a.releaseDate ?? "")
+                const data = await getApiArtistAlbums(
+                    artistId,
+                    type,
+                    offset,
+                    PAGE_SIZE
                 );
 
                 if (active) {
+
                     setArtist(data.artist);
-                    setAlbums(uniqueAlbums);
+
+                    // 최초 조회 또는 추가 조회
+                    setAlbums(previous =>
+                        offset === 0
+                            ? data.albums
+                            : [
+                                ...previous.slice(0, offset),
+                                ...data.albums
+                            ]
+                    );
+
+                    setHasMore(data.hasMore);
                 }
 
             } catch (err) {
@@ -79,7 +84,7 @@ export function useArtistAlbumsController() {
                         err.response?.data?.message ||
                         err.message ||
                         "앨범 목록 조회에 실패했습니다."
-                    );  
+                    );
                 }
 
             } finally {
@@ -96,38 +101,38 @@ export function useArtistAlbumsController() {
             active = false;
         };
 
-    }, [artistId, retryCount]);
+    }, [artistId, type, offset, retryCount]);
 
     // 앨범 유형 변경
     function changeType(nextType) {
+
+        if (type === nextType) return;
+
         setType(nextType);
-        setVisibleCount(PAGE_SIZE);
+        setOffset(0);
+        setAlbums([]);
+        setHasMore(false);
+        setError("");
+        setLoading(true);
     }
-
-    // 유형별 필터링
-    const filteredAlbums = type === "all"
-        ? albums
-        : albums.filter(album => album.type === type);
-
-    // 현재 표시할 앨범
-    const visibleAlbums = filteredAlbums.slice(0, visibleCount);
-
-    // 추가 앨범 존재 여부
-    const hasMore = visibleCount < filteredAlbums.length;
 
     // 더보기
     function loadMore() {
-        setVisibleCount(count => count + PAGE_SIZE);
+
+        if (loading || error || !hasMore) return;
+
+        setLoading(true);
+        setOffset(albums.length);
     }
 
-    // 재시도
+    // 조회 재시도
     function retry() {
         setRetryCount(count => count + 1);
     }
 
     return {
         artist,
-        albums: visibleAlbums,
+        albums,
         type,
         changeType,
         hasMore,
