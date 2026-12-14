@@ -1,4 +1,4 @@
-import { getArtist, getAlbum } from "../../api/musicApi";
+import { getArtist, getAlbum, getSong } from "../../api/musicApi";
 
 
 // ========================================
@@ -15,7 +15,6 @@ export async function getApiArtistDetail(artistId) {
 
     const data = response.data;
 
-    // 아티스트 기본 정보
     const artist = {
         artistId: data.id,
         name: data.name,
@@ -25,7 +24,6 @@ export async function getApiArtistDetail(artistId) {
         imageUrl: null
     };
 
-    // 아티스트별 앨범 목록
     const releaseGroups = data["release-groups"] ?? [];
 
     const albums = [];
@@ -45,7 +43,6 @@ export async function getApiArtistDetail(artistId) {
         });
     }
 
-    // 최초 발매일 내림차순 정렬
     albums.sort((a, b) =>
         (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "")
     );
@@ -72,10 +69,8 @@ export async function getApiAlbumDetail(albumId) {
     const data = response.data;
     const albumData = data.album;
 
-    // 아티스트 정보
     const artistCredit = albumData["artist-credit"]?.[0];
 
-    // 앨범 기본 정보
     const album = {
         albumId: albumData.id,
         title: albumData.title,
@@ -86,12 +81,10 @@ export async function getApiAlbumDetail(albumId) {
         imageUrl: null
     };
 
-    // 대표 발매판의 디스크 목록
     const media = data.media ?? [];
 
     const tracks = [];
 
-    // 디스크별 수록곡 조회
     for (let i = 0; i < media.length; i++) {
 
         const disc = media[i];
@@ -102,7 +95,6 @@ export async function getApiAlbumDetail(albumId) {
 
             const track = discTracks[j];
 
-            // 재생 시간 (밀리초)
             const durationMs =
                 track.length ?? track.recording?.length;
 
@@ -120,7 +112,6 @@ export async function getApiAlbumDetail(albumId) {
         }
     }
 
-    // 디스크 번호 및 수록 순서 정렬
     tracks.sort((a, b) =>
         a.discNumber - b.discNumber ||
         a.trackPosition - b.trackPosition
@@ -129,5 +120,81 @@ export async function getApiAlbumDetail(albumId) {
     return {
         album,
         tracks
+    };
+}
+
+
+// ========================================
+// SCR-005 곡 상세 조회
+// ========================================
+
+export async function getApiSongDetail(songId) {
+
+    // 백엔드 API 호출
+    const response = await getSong(songId);
+
+    // 응답 성공 여부 확인
+    if (!response.success || !response.data?.song) {
+        throw new Error("곡 조회에 실패했습니다.");
+    }
+
+    const data = response.data;
+    const songData = data.song;
+
+    // 아티스트 정보
+    const artistCredit = songData["artist-credit"]?.[0];
+
+    // 곡 기본 정보 변환
+    const song = {
+        songId: songData.id,
+        title: songData.title,
+        artistId: artistCredit?.artist?.id ?? null,
+        artistName: artistCredit?.name
+            ?? artistCredit?.artist?.name
+            ?? "-",
+        releaseDate: songData["first-release-date"] ?? null,
+        duration: songData.length == null
+            ? null
+            : Math.floor(songData.length / 1000),
+        imageUrl: null
+    };
+
+    // 수록 앨범 목록
+    const releaseGroups = data.albums ?? [];
+
+    const albums = [];
+
+    // 중복 앨범 확인
+    const albumIds = new Set();
+
+    for (let i = 0; i < releaseGroups.length; i++) {
+
+        const item = releaseGroups[i];
+
+        // ID가 없거나 중복된 앨범 제외
+        if (!item.id || albumIds.has(item.id)) {
+            continue;
+        }
+
+        albumIds.add(item.id);
+
+        albums.push({
+            albumId: item.id,
+            title: item.title,
+            releaseDate: item["first-release-date"],
+            type: item["primary-type"],
+            imageUrl: null
+        });
+    }
+
+    // 최초 발매일 내림차순 정렬
+    albums.sort((a, b) =>
+        (b.releaseDate ?? "").localeCompare(a.releaseDate ?? "")
+    );
+
+    // 곡 기본 정보 및 수록 앨범 반환
+    return {
+        song,
+        albums
     };
 }

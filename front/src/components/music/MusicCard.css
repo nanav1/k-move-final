@@ -476,3 +476,67 @@
         gap: 4px;
     }
 }
+
+
+/* =================================
+   곡 상세 카드 (SCR-005)
+   ================================= */
+
+.song-detail-card {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 24px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+/* 곡 대표 이미지 */
+.song-detail-card .music-search-image {
+    width: 160px;
+    height: 160px;
+}
+
+/* 곡명 */
+.song-detail-card h2 {
+    font-size: 28px;
+    margin: 0;
+    color: #1e293b;
+}
+
+/* 곡 기본 정보 */
+.song-detail-card .music-search-info {
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* 아티스트 이동 링크 */
+.song-detail-card a {
+    color: #3565a8;
+    text-decoration: none;
+}
+
+.song-detail-card a:hover {
+    text-decoration: underline;
+}
+
+/* 모바일 화면 대응 */
+@media (max-width: 768px) {
+
+    .song-detail-card {
+        gap: 16px;
+        padding: 16px;
+    }
+
+    .song-detail-card .music-search-image {
+        width: 100px;
+        height: 100px;
+    }
+
+    .song-detail-card h2 {
+        font-size: 22px;
+    }
+}

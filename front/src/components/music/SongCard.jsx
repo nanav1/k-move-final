@@ -3,7 +3,12 @@ import { Music, ChevronRight } from "lucide-react";
 import "./MusicCard.css";
 
 // 곡 공통 컴포넌트
-export default function SongCard({ song, track = false }) {
+export default function SongCard({
+    song,
+    track = false,
+    detail = false
+}) {
+
     // 곡 상세 화면 경로
     const path = `/songs/${song.songId}`;
 
@@ -13,23 +18,78 @@ export default function SongCard({ song, track = false }) {
         : `${Math.floor(song.duration / 60)}:${String(song.duration % 60).padStart(2, "0")}`;
 
 
+    // 곡 상세 모드 (SCR-005)
+    if (detail) {
+        return (
+            <div className="song-detail-card">
+
+                {/* 곡 대표 이미지 */}
+                <div className="music-search-image">
+
+                    {song.imageUrl && (
+                        <img
+                            src={song.imageUrl}
+                            alt={song.title}
+                        />
+                    )}
+
+                </div>
+
+                {/* 곡 기본 정보 */}
+                <div className="music-search-info">
+
+                    <h2>{song.title}</h2>
+
+                    {/* 아티스트 상세 화면 이동 */}
+                    {song.artistId ? (
+                        <Link to={`/artists/${song.artistId}`}>
+                            {song.artistName}
+                        </Link>
+                    ) : (
+                        <span>{song.artistName ?? "-"}</span>
+                    )}
+
+                    <span>
+                        최초 발매일: {song.releaseDate ?? "-"}
+                    </span>
+
+                    <span>
+                        재생 시간: {duration}
+                    </span>
+
+                </div>
+
+            </div>
+        );
+    }
+
 
     // 수록곡 모드 (SCR-004)
     if (track) {
-        return (
-            <Link to={path} className="album-track-row">
 
+        const content = (
+            <>
                 <span>{song.trackNumber}</span>
 
                 <strong>{song.title}</strong>
 
                 <span>{duration}</span>
+            </>
+        );
 
+        return song.songId ? (
+            <Link to={path} className="album-track-row">
+                {content}
             </Link>
+        ) : (
+            <div className="album-track-row">
+                {content}
+            </div>
         );
     }
 
 
+    // 검색 결과 모드 (SCR-002)
     return (
         <div className="music-search-row">
 

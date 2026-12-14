@@ -235,3 +235,55 @@
 .review-list {
     min-width: 0;
 }
+
+
+/* =================================
+   SCR-005 곡 상세 화면
+   ================================= */
+
+/* 전체 화면 */
+.song-detail-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 0;
+}
+
+/* 수록 앨범 영역 */
+.song-detail-section {
+    margin-top: 20px;
+}
+
+/* 영역 제목 */
+.song-detail-section h3 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    color: #1e293b;
+}
+
+/* 수록 앨범 3칸 배치 */
+.song-album-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+/* 수록 앨범 카드 */
+.song-album-grid .album-grid-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 12px;
+}
+
+/* 앨범 정보 */
+.song-album-grid .music-search-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* 모바일 화면 대응 */
+@media (max-width: 768px) {
+    .song-album-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
