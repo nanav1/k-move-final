@@ -6,10 +6,10 @@ import AlbumCard from "../../components/music/AlbumCard";
 import SongCard from "../../components/music/SongCard";
 import EmptyState from "../../components/EmptyState";
 
+
 // SCR-004 앨범 상세 화면
 export default function AlbumDetailPage() {
 
-    // Controller에서 데이터 받아오기
     const {
         album,
         tracks,
@@ -23,30 +23,6 @@ export default function AlbumDetailPage() {
         retry
     } = useAlbumDetailController();
 
-    // 로딩 상태
-    if (loading) {
-        return <EmptyState message="앨범 정보를 조회 중입니다." />;
-    }
-
-    // 조회 오류
-    if (error) {
-        return (
-            <div className="music-search-error">
-
-                <p>{error}</p>
-
-                <button type="button" onClick={retry}>
-                    다시 시도
-                </button>
-
-            </div>
-        );
-    }
-
-    // 앨범 정보가 없는 경우
-    if (!album) {
-        return <EmptyState message="앨범 정보가 없습니다." />;
-    }
 
     return (
         <div className="album-detail-page">
@@ -55,8 +31,29 @@ export default function AlbumDetailPage() {
             <AlbumCard
                 album={album}
                 detail={true}
-                trackCount={tracks.length}
+                trackCount={album ? tracks.length : null}
             />
+
+
+            {/* 로딩 상태 */}
+            {loading && (
+                <p>앨범 정보를 조회 중입니다.</p>
+            )}
+
+
+            {/* 조회 오류 */}
+            {!loading && error && (
+                <div className="music-search-error">
+
+                    <p>{error}</p>
+
+                    <button type="button" onClick={retry}>
+                        다시 시도
+                    </button>
+
+                </div>
+            )}
+
 
             {/* 수록곡 영역 */}
             <section className="album-detail-section">
@@ -72,16 +69,28 @@ export default function AlbumDetailPage() {
                         <span>재생 시간</span>
                     </div>
 
-                    {/* 수록곡이 없는 경우 */}
+
+                    {/* 수록곡 정보 없음 */}
                     {tracks.length === 0 && (
-                        <EmptyState message="수록곡 정보가 없습니다." />
+                        <EmptyState
+                            message={
+                                loading
+                                    ? "수록곡 정보를 조회 중입니다."
+                                    : error || !album
+                                        ? "수록곡 정보를 불러올 수 없습니다."
+                                        : "수록곡 정보가 없습니다."
+                            }
+                        />
                     )}
+
 
                     {/* 수록곡 목록 */}
                     {tracks.map(track => (
                         <SongCard
-                            key={track.trackId ??
-                                `${track.discNumber}-${track.trackPosition}`}
+                            key={
+                                track.trackId ??
+                                `${track.discNumber}-${track.trackPosition}`
+                            }
                             song={track}
                             track={true}
                         />
@@ -91,6 +100,7 @@ export default function AlbumDetailPage() {
 
             </section>
 
+
             {/* 감상 기록 영역 */}
             <ReviewSection
                 reviews={reviews}
@@ -99,7 +109,9 @@ export default function AlbumDetailPage() {
                 isLoggedIn={isLoggedIn}
                 loading={authLoading}
                 targetType="album"
-                targetId={album.albumId}
+                targetId={album?.albumId ?? null}
+                disabled={!album?.albumId}
+                pending={true}
             />
 
         </div>

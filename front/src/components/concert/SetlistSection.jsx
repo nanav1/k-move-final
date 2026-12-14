@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import EmptyState from "../EmptyState";
 
+
 // 세트리스트 컴포넌트 (SCR-007)
 export default function SetlistSection({
     dates,
@@ -24,56 +25,70 @@ export default function SetlistSection({
 
                 <h3>세트리스트</h3>
 
-                {dates.length > 0 && (
-                    <div className="setlist-filters">
+                <div className="setlist-filters">
 
-                        {/* 공연 날짜 */}
-                        <select
-                            aria-label="공연 날짜"
-                            value={selectedDate}
-                            onChange={e => changeDate(e.target.value)}
-                        >
-                            {dates.map(date => (
-                                <option key={date} value={date}>
-                                    {date}
-                                </option>
-                            ))}
-                        </select>
+                    {/* 공연 날짜 */}
+                    <select
+                        aria-label="공연 날짜"
+                        value={selectedDate ?? ""}
+                        onChange={e => changeDate(e.target.value)}
+                        disabled={dates.length === 0}
+                    >
 
-                        {/* 공연 회차 */}
-                        <select
-                            aria-label="공연 회차"
-                            value={selectedSessionId ?? ""}
-                            onChange={e => {
+                        {dates.length === 0 && (
+                            <option value="">공연 날짜</option>
+                        )}
 
-                                const session = sessions.find(item =>
-                                    String(item.sessionId) === e.target.value
-                                );
+                        {dates.map(date => (
+                            <option key={date} value={date}>
+                                {date}
+                            </option>
+                        ))}
 
-                                if (session) {
-                                    changeSession(session.sessionId);
-                                }
-                            }}
-                        >
-                            {sessions.map(session => (
-                                <option
-                                    key={session.sessionId}
-                                    value={session.sessionId}
-                                >
-                                    {session.sessionNumber}회차
-                                    {" · "}
-                                    {session.concertDate?.slice(11, 16)}
-                                </option>
-                            ))}
-                        </select>
+                    </select>
 
-                    </div>
-                )}
+
+                    {/* 공연 회차 */}
+                    <select
+                        aria-label="공연 회차"
+                        value={selectedSessionId ?? ""}
+                        disabled={sessions.length === 0}
+                        onChange={e => {
+
+                            const session = sessions.find(item =>
+                                String(item.sessionId) === e.target.value
+                            );
+
+                            if (session) {
+                                changeSession(session.sessionId);
+                            }
+                        }}
+                    >
+
+                        {sessions.length === 0 && (
+                            <option value="">공연 회차</option>
+                        )}
+
+                        {sessions.map(session => (
+                            <option
+                                key={session.sessionId}
+                                value={session.sessionId}
+                            >
+                                {session.sessionNumber}회차
+                                {" · "}
+                                {session.concertDate?.slice(11, 16)}
+                            </option>
+                        ))}
+
+                    </select>
+
+                </div>
 
             </div>
 
+
             {/* 세트리스트 목록 */}
-            {dates.length === 0 ? (
+            {dates.length === 0 || selectedSessionId == null ? (
 
                 <EmptyState message="공연 회차 정보가 확인되지 않았습니다." />
 
@@ -95,8 +110,10 @@ export default function SetlistSection({
                             {/* 연주 순서 */}
                             <span>{song.order}</span>
 
+
                             {/* 연결된 곡 상세 화면 이동 */}
                             {song.songId ? (
+
                                 <Link to={`/songs/${song.songId}`}>
 
                                     <span>{song.title}</span>
@@ -104,8 +121,11 @@ export default function SetlistSection({
                                     <ChevronRight size={16} />
 
                                 </Link>
+
                             ) : (
+
                                 <span>{song.title}</span>
+
                             )}
 
                         </div>
@@ -115,6 +135,7 @@ export default function SetlistSection({
                 </div>
 
             )}
+
 
             {/* 세트리스트 더보기 */}
             {hasMore && (

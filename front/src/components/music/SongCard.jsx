@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Music, ChevronRight } from "lucide-react";
 import "./MusicCard.css";
 
+
 // 곡 공통 컴포넌트
 export default function SongCard({
     song,
@@ -10,10 +11,10 @@ export default function SongCard({
 }) {
 
     // 곡 상세 화면 경로
-    const path = `/songs/${song.songId}`;
+    const path = `/songs/${song?.songId}`;
 
     // 재생 시간 변환 (초 → 분:초)
-    const duration = song.duration == null
+    const duration = song?.duration == null
         ? "-"
         : `${Math.floor(song.duration / 60)}:${String(song.duration % 60).padStart(2, "0")}`;
 
@@ -26,7 +27,7 @@ export default function SongCard({
                 {/* 곡 대표 이미지 */}
                 <div className="music-search-image">
 
-                    {song.imageUrl && (
+                    {song?.imageUrl && (
                         <img
                             src={song.imageUrl}
                             alt={song.title}
@@ -35,24 +36,35 @@ export default function SongCard({
 
                 </div>
 
+
                 {/* 곡 기본 정보 */}
                 <div className="music-search-info">
 
-                    <h2>{song.title}</h2>
+                    {/* 곡명 */}
+                    <h2>{song?.title ?? "-"}</h2>
 
-                    {/* 아티스트 상세 화면 이동 */}
-                    {song.artistId ? (
+
+                    {/* 아티스트명 */}
+                    {song?.artistId ? (
+
                         <Link to={`/artists/${song.artistId}`}>
-                            {song.artistName}
+                            {song.artistName ?? "-"}
                         </Link>
+
                     ) : (
-                        <span>{song.artistName ?? "-"}</span>
+
+                        <span>{song?.artistName ?? "-"}</span>
+
                     )}
 
+
+                    {/* 최초 발매일 */}
                     <span>
-                        최초 발매일: {song.releaseDate ?? "-"}
+                        최초 발매일: {song?.releaseDate ?? "-"}
                     </span>
 
+
+                    {/* 재생 시간 */}
                     <span>
                         재생 시간: {duration}
                     </span>
@@ -64,28 +76,44 @@ export default function SongCard({
     }
 
 
+    // 곡 정보가 없는 경우
+    if (!song) {
+        return null;
+    }
+
+
     // 수록곡 모드 (SCR-004)
     if (track) {
 
         const content = (
             <>
-                <span>{song.trackNumber}</span>
+                <span>{song.trackNumber ?? "-"}</span>
 
-                <strong>{song.title}</strong>
+                <strong>{song.title ?? "-"}</strong>
 
                 <span>{duration}</span>
             </>
         );
 
         return song.songId ? (
+
             <Link to={path} className="album-track-row">
                 {content}
             </Link>
+
         ) : (
+
             <div className="album-track-row">
                 {content}
             </div>
+
         );
+    }
+
+
+    // 유효한 곡 ID가 없는 검색 결과 제외
+    if (!song.songId) {
+        return null;
     }
 
 
@@ -100,10 +128,14 @@ export default function SongCard({
                     <Music />
                 </div>
 
+
                 {/* 곡 정보 */}
                 <div className="music-search-info">
+
                     <strong>{song.title}</strong>
-                    <span>{song.artistName}</span>
+
+                    <span>{song.artistName ?? "-"}</span>
+
                 </div>
 
                 <ChevronRight />

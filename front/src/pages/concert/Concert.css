@@ -552,3 +552,12 @@
         flex-wrap: wrap;
     }
 }
+
+
+
+/* 날짜 및 회차 선택창 비활성화 */
+.setlist-filters select:disabled {
+    background-color: #f8fafc;
+    color: #94a3b8;
+    cursor: not-allowed;
+}

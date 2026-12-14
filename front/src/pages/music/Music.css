@@ -407,3 +407,11 @@
         flex-wrap: wrap;
     }
 }
+
+
+/* 감상 작성 버튼 비활성화 */
+.music-review-section .review-write-button:disabled {
+    border: none;
+    background-color: #cbd5e1;
+    cursor: not-allowed;
+}

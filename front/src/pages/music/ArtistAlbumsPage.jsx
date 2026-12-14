@@ -5,6 +5,7 @@ import { useArtistAlbumsController } from "../../controllers/music/useArtistAlbu
 import AlbumCard from "../../components/music/AlbumCard";
 import EmptyState from "../../components/EmptyState";
 
+
 // 앨범 유형
 const albumTypes = [
     { value: "all", label: "전체" },
@@ -12,6 +13,7 @@ const albumTypes = [
     { value: "Single", label: "Single" },
     { value: "EP", label: "EP" }
 ];
+
 
 // SCR-025 아티스트별 앨범 목록 화면
 export default function ArtistAlbumsPage() {
@@ -28,48 +30,71 @@ export default function ArtistAlbumsPage() {
         retry
     } = useArtistAlbumsController();
 
-    if (loading) {
-        return <EmptyState message="앨범 목록을 조회 중입니다." />;
-    }
 
-    if (error) {
-        return (
-            <div className="music-search-error">
-                <p>{error}</p>
-                <button type="button" onClick={retry}>
-                    다시 시도
-                </button>
+    // 아티스트 기본 정보
+    const artistProfile = (
+        <>
+            <div className="music-search-image">
+
+                {artist?.imageUrl && (
+                    <img
+                        src={artist.imageUrl}
+                        alt={artist.name}
+                    />
+                )}
+
             </div>
-        );
-    }
 
-    if (!artist) {
-        return <EmptyState message="아티스트 정보가 없습니다." />;
-    }
+            <h2>{artist?.name ?? "-"}</h2>
+        </>
+    );
+
 
     return (
         <div className="artist-albums-page">
 
-            {/* 아티스트 정보 */}
-            <Link
-                to={`/artists/${artist.artistId}`}
-                className="artist-albums-profile"
-            >
-                <div className="music-search-image">
-                    {artist.imageUrl && (
-                        <img
-                            src={artist.imageUrl}
-                            alt={artist.name}
-                        />
-                    )}
+            {/* 아티스트 기본 정보 */}
+            {artist?.artistId ? (
+
+                <Link
+                    to={`/artists/${artist.artistId}`}
+                    className="artist-albums-profile"
+                >
+                    {artistProfile}
+                </Link>
+
+            ) : (
+
+                <div className="artist-albums-profile">
+                    {artistProfile}
                 </div>
 
-                <h2>{artist.name}</h2>
+            )}
 
-            </Link>
+
+            {/* 로딩 상태 */}
+            {loading && (
+                <p>아티스트 정보를 조회 중입니다.</p>
+            )}
+
+
+            {/* 조회 오류 */}
+            {!loading && error && (
+                <div className="music-search-error">
+
+                    <p>{error}</p>
+
+                    <button type="button" onClick={retry}>
+                        다시 시도
+                    </button>
+
+                </div>
+            )}
+
 
             {/* 앨범 목록 제목 */}
             <h3>앨범 목록</h3>
+
 
             {/* 앨범 유형 필터 */}
             <div className="album-type-tabs">
@@ -89,11 +114,22 @@ export default function ArtistAlbumsPage() {
 
             </div>
 
-            {/* 앨범 목록 */}
+
+            {/* 앨범 정보 없음 */}
             {albums.length === 0 && (
-                <EmptyState message="앨범 정보가 없습니다." />
+                <EmptyState
+                    message={
+                        loading
+                            ? "앨범 정보를 조회 중입니다."
+                            : error || !artist
+                                ? "앨범 정보를 불러올 수 없습니다."
+                                : "앨범 정보가 없습니다."
+                    }
+                />
             )}
 
+
+            {/* 앨범 목록 */}
             <div className="artist-albums-grid">
 
                 {albums.map(album => (
@@ -106,11 +142,15 @@ export default function ArtistAlbumsPage() {
 
             </div>
 
+
             {/* 더보기 */}
-            {hasMore && (
+            {hasMore && !loading && !error && (
                 <div className="album-load-more">
 
-                    <button type="button" onClick={loadMore}>
+                    <button
+                        type="button"
+                        onClick={loadMore}
+                    >
                         더보기
                     </button>
 

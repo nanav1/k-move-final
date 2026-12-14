@@ -35,70 +35,84 @@ export default function ArtistConcertsPage() {
     } = useArtistConcertsController();
 
 
-    // 아티스트 정보 조회 중
-    if (artistLoading) {
-        return (
-            <EmptyState message="아티스트 정보를 조회 중입니다." />
-        );
-    }
+    // 아티스트 기본 정보
+    const artistProfile = (
+        <>
+            <div className="music-search-image">
 
-
-    // 아티스트 조회 오류
-    if (artistError) {
-        return (
-            <div className="concert-load-error">
-
-                <p>{artistError}</p>
-
-                <button type="button" onClick={retry}>
-                    다시 시도
-                </button>
+                {artist?.imageUrl && (
+                    <img
+                        src={artist.imageUrl}
+                        alt={artist.name}
+                    />
+                )}
 
             </div>
-        );
-    }
 
-
-    // 아티스트 정보 없음
-    if (!artist) {
-        return (
-            <EmptyState message="아티스트 정보가 없습니다." />
-        );
-    }
+            <h2>{artist?.name ?? "-"}</h2>
+        </>
+    );
 
 
     return (
         <div className="artist-concerts-page">
 
             {/* 아티스트 상세 화면으로 돌아가기 */}
-            <Link
-                to={`/artists/${artist.artistId}`}
-                className="artist-concerts-back"
-            >
-                ← 아티스트 상세
-            </Link>
+            {artist?.artistId ? (
+
+                <Link
+                    to={`/artists/${artist.artistId}`}
+                    className="artist-concerts-back"
+                >
+                    ← 아티스트 상세
+                </Link>
+
+            ) : (
+
+                <span className="artist-concerts-back">
+                    ← 아티스트 상세
+                </span>
+
+            )}
 
 
             {/* 아티스트 기본 정보 */}
-            <Link
-                to={`/artists/${artist.artistId}`}
-                className="artist-concerts-profile"
-            >
+            {artist?.artistId ? (
 
-                <div className="music-search-image">
+                <Link
+                    to={`/artists/${artist.artistId}`}
+                    className="artist-concerts-profile"
+                >
+                    {artistProfile}
+                </Link>
 
-                    {artist.imageUrl && (
-                        <img
-                            src={artist.imageUrl}
-                            alt={artist.name}
-                        />
-                    )}
+            ) : (
 
+                <div className="artist-concerts-profile">
+                    {artistProfile}
                 </div>
 
-                <h2>{artist.name}</h2>
+            )}
 
-            </Link>
+
+            {/* 아티스트 조회 중 */}
+            {artistLoading && (
+                <p>아티스트 정보를 조회 중입니다.</p>
+            )}
+
+
+            {/* 아티스트 조회 오류 */}
+            {!artistLoading && artistError && (
+                <div className="concert-load-error">
+
+                    <p>{artistError}</p>
+
+                    <button type="button" onClick={retry}>
+                        다시 시도
+                    </button>
+
+                </div>
+            )}
 
 
             {/* 공연 목록 제목 */}
@@ -141,9 +155,9 @@ export default function ArtistConcertsPage() {
                 )}
 
 
-                {/* API 연동 대기 */}
-                {!loading && pending && (
-                    <EmptyState message="공연 API 연동 준비 중입니다." />
+                {/* 공연 정보 미확인 */}
+                {!loading && pending && !error && (
+                    <EmptyState message="공연 정보를 불러올 수 없습니다." />
                 )}
 
 
@@ -161,7 +175,7 @@ export default function ArtistConcertsPage() {
                 )}
 
 
-                {/* 공연 정보 없음 */}
+                {/* 조회 성공 후 공연 정보 없음 */}
                 {!loading &&
                     !pending &&
                     !error &&

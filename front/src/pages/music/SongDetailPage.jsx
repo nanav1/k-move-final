@@ -6,10 +6,10 @@ import AlbumCard from "../../components/music/AlbumCard";
 import ReviewSection from "../../components/music/ReviewSection";
 import EmptyState from "../../components/EmptyState";
 
+
 // SCR-005 곡 상세 화면
 export default function SongDetailPage() {
 
-    // Controller에서 데이터 받아오기
     const {
         song,
         albums,
@@ -23,30 +23,6 @@ export default function SongDetailPage() {
         retry
     } = useSongDetailController();
 
-    // 로딩 상태
-    if (loading) {
-        return <EmptyState message="곡 정보를 조회 중입니다." />;
-    }
-
-    // 조회 오류
-    if (error) {
-        return (
-            <div className="music-search-error">
-
-                <p>{error}</p>
-
-                <button type="button" onClick={retry}>
-                    다시 시도
-                </button>
-
-            </div>
-        );
-    }
-
-    // 곡 정보가 없는 경우
-    if (!song) {
-        return <EmptyState message="곡 정보가 없습니다." />;
-    }
 
     return (
         <div className="song-detail-page">
@@ -57,15 +33,46 @@ export default function SongDetailPage() {
                 detail={true}
             />
 
+
+            {/* 로딩 상태 */}
+            {loading && (
+                <p>곡 정보를 조회 중입니다.</p>
+            )}
+
+
+            {/* 조회 오류 */}
+            {!loading && error && (
+                <div className="music-search-error">
+
+                    <p>{error}</p>
+
+                    <button type="button" onClick={retry}>
+                        다시 시도
+                    </button>
+
+                </div>
+            )}
+
+
             {/* 수록 앨범 영역 */}
             <section className="song-detail-section">
 
                 <h3>수록 앨범</h3>
 
-                {/* 수록 앨범이 없는 경우 */}
+
+                {/* 수록 앨범 정보 없음 */}
                 {albums.length === 0 && (
-                    <EmptyState message="수록 앨범 정보가 없습니다." />
+                    <EmptyState
+                        message={
+                            loading
+                                ? "수록 앨범 정보를 조회 중입니다."
+                                : error || !song
+                                    ? "수록 앨범 정보를 불러올 수 없습니다."
+                                    : "수록 앨범 정보가 없습니다."
+                        }
+                    />
                 )}
+
 
                 {/* 수록 앨범 목록 */}
                 <div className="song-album-grid">
@@ -82,6 +89,7 @@ export default function SongDetailPage() {
 
             </section>
 
+
             {/* 감상 기록 영역 */}
             <ReviewSection
                 reviews={reviews}
@@ -90,7 +98,9 @@ export default function SongDetailPage() {
                 isLoggedIn={isLoggedIn}
                 loading={authLoading}
                 targetType="song"
-                targetId={song.songId}
+                targetId={song?.songId ?? null}
+                disabled={!song?.songId}
+                pending={true}
             />
 
         </div>
