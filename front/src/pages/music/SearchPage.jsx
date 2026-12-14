@@ -5,7 +5,7 @@ import ArtistCard from "../../components/music/ArtistCard";
 import AlbumCard from "../../components/music/AlbumCard";
 import SongCard from "../../components/music/SongCard";
 import Loading from "../../components/Loading";
-
+import ErrorMessage from "../../components/ErrorMessage";
 
 // SCR-002 음악 정보 검색 결과 화면
 export default function SearchPage() {
@@ -44,15 +44,10 @@ export default function SearchPage() {
 
                 {/* 조회 오류 및 재시도 */}
                 {!loading && error && (
-                    <div className="music-search-error">
-
-                        <p>{error}</p>
-
-                        <button type="button" onClick={retry}>
-                            다시 시도
-                        </button>
-
-                    </div>
+                    <ErrorMessage
+                        message={error}
+                        onRetry={retry}
+                    />
                 )}
 
                 {/* 검색 결과가 없는 경우 */}

@@ -7,6 +7,7 @@ import SetlistSection from "../../components/concert/SetlistSection";
 import ConcertReviewSection from "../../components/concert/ConcertReviewSection";
 import EmptyState from "../../components/EmptyState";
 import Loading from "../../components/Loading";
+import ErrorMessage from "../../components/ErrorMessage";
 
 // SCR-007 공연 상세 화면
 export default function ConcertDetailPage({ mode = "detail" }) {
@@ -83,17 +84,11 @@ function ConcertDetailView() {
 
             {/* 조회 오류 */}
             {!loading && error && (
-                <div className="concert-load-error">
-
-                    <p>{error}</p>
-
-                    <button type="button" onClick={retry}>
-                        다시 시도
-                    </button>
-
-                </div>
+                <ErrorMessage
+                    message={error}
+                    onRetry={retry}
+                />
             )}
-
 
             {/* 2. 예매 정보 */}
             <section className="concert-ticket-section">

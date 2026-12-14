@@ -5,6 +5,7 @@ import { useArtistAlbumsController } from "../../controllers/music/useArtistAlbu
 import AlbumCard from "../../components/music/AlbumCard";
 import EmptyState from "../../components/EmptyState";
 import Loading from "../../components/Loading";
+import ErrorMessage from "../../components/ErrorMessage";
 
 // 앨범 유형
 const albumTypes = [
@@ -79,15 +80,10 @@ export default function ArtistAlbumsPage() {
 
             {/* 조회 오류 */}
             {!loading && error && (
-                <div className="music-search-error">
-
-                    <p>{error}</p>
-
-                    <button type="button" onClick={retry}>
-                        다시 시도
-                    </button>
-
-                </div>
+                <ErrorMessage
+                    message={error}
+                    onRetry={retry}
+                />
             )}
 
 

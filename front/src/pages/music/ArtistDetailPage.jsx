@@ -7,6 +7,8 @@ import ConcertCard from "../../components/music/ConcertCard";
 import AlbumCard from "../../components/music/AlbumCard";
 import EmptyState from "../../components/EmptyState";
 import Loading from "../../components/Loading";
+import ErrorMessage from "../../components/ErrorMessage";
+
 
 // SCR-003 아티스트 상세 화면
 export default function ArtistDetailPage() {
@@ -40,17 +42,11 @@ export default function ArtistDetailPage() {
 
             {/* 조회 오류 */}
             {!loading && error && (
-                <div className="music-search-error">
-
-                    <p>{error}</p>
-
-                    <button type="button" onClick={retry}>
-                        다시 시도
-                    </button>
-
-                </div>
+                <ErrorMessage
+                    message={error}
+                    onRetry={retry}
+                />
             )}
-
 
             {/* 공연 영역 */}
             <section className="artist-detail-section">

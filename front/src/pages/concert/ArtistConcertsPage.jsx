@@ -6,6 +6,8 @@ import { useArtistConcertsController } from "../../controllers/concert/useArtist
 import ConcertCard from "../../components/music/ConcertCard";
 import EmptyState from "../../components/EmptyState";
 import Loading from "../../components/Loading";
+import ErrorMessage from "../../components/ErrorMessage";
+
 
 // 공연 유형
 const concertTypes = [
@@ -98,20 +100,10 @@ export default function ArtistConcertsPage() {
 
             {/* 아티스트 조회 오류 */}
             {!artistLoading && artistError && (
-
-                <div className="concert-load-error">
-
-                    <p>{artistError}</p>
-
-                    <button
-                        type="button"
-                        onClick={retry}
-                    >
-                        다시 시도
-                    </button>
-
-                </div>
-
+                <ErrorMessage
+                    message={artistError}
+                    onRetry={retry}
+                />
             )}
 
 
@@ -168,20 +160,10 @@ export default function ArtistConcertsPage() {
 
                 {/* 공연 조회 오류 */}
                 {!loading && error && (
-
-                    <div className="concert-load-error">
-
-                        <p>{error}</p>
-
-                        <button
-                            type="button"
-                            onClick={retry}
-                        >
-                            다시 시도
-                        </button>
-
-                    </div>
-
+                    <ErrorMessage
+                        message={error}
+                        onRetry={retry}
+                    />
                 )}
 
 
