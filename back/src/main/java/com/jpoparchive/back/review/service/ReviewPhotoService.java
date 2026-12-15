@@ -107,20 +107,20 @@ public class ReviewPhotoService {
         }
 
         // 본문에서 제거된 이미지 처리
-                Set<String> removedKeys = new LinkedHashSet<>();
+        Set<String> removedKeys = new LinkedHashSet<>();
 
-                for (ReviewPhoto photo : existingPhotos) {
+        for (ReviewPhoto photo : existingPhotos) {
 
-                    if (!objectKeys.contains(photo.getObjectKey())) {
+            if (!objectKeys.contains(photo.getObjectKey())) {
 
-                        removedKeys.add(photo.getObjectKey());
+                removedKeys.add(photo.getObjectKey());
 
-                        photoRepository.delete(photo);
-                    }
-                }
+                photoRepository.delete(photo);
+            }
+        }
 
         // DB 커밋 성공 후 실제 파일 삭제
-                deleteAfterCommit(memberId, removedKeys);
+        deleteAfterCommit(memberId, removedKeys);
     }
 
     // 후기에 첨부된 전체 이미지 삭제 예약

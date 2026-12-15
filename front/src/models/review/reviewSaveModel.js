@@ -101,14 +101,16 @@ export function createReviewSaveData({
 export async function saveReview(
     reviewId,
     data,
-    imageFiles = new Map()
+    imageFiles = new Map(),
+    uploadedUrls = new Map()
 ) {
 
     // 신규 이미지 업로드 및 본문 주소 변환
     const content = await prepareReviewContent(
         data.content,
         imageFiles,
-        uploadReviewImage
+        uploadReviewImage,
+        uploadedUrls
     );
 
     // 저장용 데이터 생성

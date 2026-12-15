@@ -74,6 +74,9 @@ export function useMusicReviewController() {
 
     // 첨부 이미지 파일 관리
     const imageFilesRef = useRef(new Map());
+
+    // 업로드 완료 이미지 주소 관리
+    const uploadedUrlsRef = useRef(new Map());
     
     // 감상 대상 음악 정보 조회
     
@@ -118,7 +121,7 @@ export function useMusicReviewController() {
             content,
             isPublic,
             trackGroups,
-        }, imageFilesRef.current),
+        }, imageFilesRef.current, uploadedUrlsRef.current),
 
         onSuccess: (review) => {
             navigate(`/reviews/${review.reviewId}`);

@@ -14,6 +14,7 @@ import software.amazon.awssdk.services.s3.model.S3Object;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import jakarta.annotation.PostConstruct;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -35,6 +36,12 @@ public class R2CleanupService {
 
     @Value("${app.r2.cleanup.grace-hours:24}")
     private long graceHours;
+
+    @Value("${app.r2.bucket}")
+    private String bucket;
+
+    @Value("${app.r2.cleanup.bucket:}")
+    private String cleanupBucket;
 
     // 후기 이미지 객체 키 형식
     private static final Pattern IMAGE_KEY_PATTERN =
@@ -104,5 +111,19 @@ public class R2CleanupService {
         }
 
         log.info("미사용 후기 이미지 정리 종료");
+    }
+
+    // 자동 정리 대상 버킷 검증
+    @PostConstruct
+    public void validateCleanupConfig() {
+
+        if (cleanupBucket.isBlank()
+                || !bucket.equals(cleanupBucket)
+                || "jpop-archive-dev".equals(bucket)) {
+
+            throw new IllegalStateException(
+                    "R2 자동 정리 대상 버킷 설정을 확인해주세요."
+            );
+        }
     }
 }

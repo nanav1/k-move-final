@@ -437,7 +437,7 @@ public class ReviewService {
     }
 
 
-    // 본문 내부의 실제 텍스트 확인
+    // 본문 내부의 텍스트 또는 이미지 확인
     private boolean validateNode(
             Object value,
             int depth
@@ -459,10 +459,11 @@ public class ReviewService {
                     ErrorCode.BAD_REQUEST);
         }
 
-        boolean hasText =
-                "text".equals(type)
+        boolean hasContent =
+                ("text".equals(type)
                         && node.get("text") instanceof String text
-                        && !text.isBlank();
+                        && !text.isBlank())
+                        || "image".equals(type);
 
         Object content = node.get("content");
 
@@ -474,14 +475,15 @@ public class ReviewService {
             }
 
             for (Object child : children) {
-                boolean childHasText =
+
+                boolean childHasContent =
                         validateNode(child, depth + 1);
 
-                hasText = hasText || childHasText;
+                hasContent = hasContent || childHasContent;
             }
         }
 
-        return hasText;
+        return hasContent;
     }
 
 
