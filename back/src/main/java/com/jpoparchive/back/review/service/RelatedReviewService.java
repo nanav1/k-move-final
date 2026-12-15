@@ -61,19 +61,14 @@ public class RelatedReviewService {
 
     // 2. 앨범별 감상 조회
     public RelatedReviewResponse.ListResponse getAlbumReviews(
-
             MemberPrincipal principal,
-
             String albumId,
-
             String scope
     ) {
 
         requireTable("albums");
 
-        // 실제 앨범 존재 여부 확인
-        targetRepository.getAlbum(albumId);
-
+        // DB 미등록 앨범도 빈 후기 목록 조회 허용
         return getRelated(
                 principal,
                 ReviewType.ALBUM,
@@ -82,22 +77,16 @@ public class RelatedReviewService {
         );
     }
 
-
     // 3. 곡별 관련 감상 통합 조회
     public RelatedReviewResponse.ListResponse getSongReviews(
-
             MemberPrincipal principal,
-
             String songId,
-
             String scope
     ) {
 
         requireTable("songs");
 
-        // 실제 곡 존재 여부 확인
-        targetRepository.getSong(songId);
-
+        // DB 미등록 곡도 빈 후기 목록 조회 허용
         return getRelated(
                 principal,
                 ReviewType.SONG,

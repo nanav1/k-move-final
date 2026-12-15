@@ -29,4 +29,14 @@ public interface FavoriteRepository
     int deleteAllByMemberId(
             @Param("memberId") Long memberId
     );
+
+    // 회원이 등록한 아티스트 MBID 목록 조회
+    @Query("""
+    SELECT f.id.artistId
+    FROM Favorite f
+    WHERE f.id.memberId = :memberId
+    """)
+    List<String> findArtistIdsByMemberId(
+            @Param("memberId") Long memberId
+    );
 }

@@ -5,6 +5,10 @@ import {
     getArtistAlbums
 } from "../../api/musicApi";
 
+import {
+    getArtistInfo,
+    getArtistRecentAlbums
+} from "../../api/musicApi";
 
 import {
     getAlbumReviews,
@@ -205,4 +209,34 @@ export async function getApiSongReviews(songId, scope) {
     }
 
     return response.data.items;
+}
+
+// 아티스트 기본 정보 조회
+export async function getApiArtistInfo(artistId) {
+
+    const response = await getArtistInfo(artistId);
+
+    if (!response.success || !response.data?.artistId) {
+        throw new Error(
+            response.message ||
+            "아티스트 정보 조회에 실패했습니다."
+        );
+    }
+
+    return response.data;
+}
+
+// 아티스트 최근 발매 앨범 조회
+export async function getApiArtistRecentAlbums(artistId) {
+
+    const response = await getArtistRecentAlbums(artistId);
+
+    if (!response.success || !Array.isArray(response.data)) {
+        throw new Error(
+            response.message ||
+            "최근 앨범 조회에 실패했습니다."
+        );
+    }
+
+    return response.data;
 }

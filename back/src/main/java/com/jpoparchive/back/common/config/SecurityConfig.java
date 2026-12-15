@@ -113,7 +113,12 @@ public class SecurityConfig {
             auth.requestMatchers(
                     HttpMethod.GET,
                     "/api/auth/csrf",
-                    "/api/auth/verification-status"
+                    "/api/auth/verification-status",
+                    "/api/search",
+                    "/api/detail",
+                    "/api/artists/*",
+                    "/api/artists/*/albums",
+                    "/api/artists/*/albums/recent"
             ).permitAll();
 
             auth.requestMatchers(

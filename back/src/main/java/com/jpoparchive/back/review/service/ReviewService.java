@@ -22,6 +22,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.jpoparchive.back.music.service.AlbumService;
+import com.jpoparchive.back.music.service.SongService;
+import org.springframework.transaction.support.TransactionTemplate;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,49 +45,61 @@ public class ReviewService {
 
     private final ReviewPhotoService reviewPhotoService;
 
+    private final AlbumService albumService;
+    private final SongService songService;
+    private final TransactionTemplate transactionTemplate;
+
 
     // 1. 후기 등록
-    @Transactional
     public ReviewResponse create(
             MemberPrincipal principal,
             ReviewRequest request
     ) {
 
         // 로그인 회원 확인
-        Member member = requireMember(principal);
-
-        reviewPhotoService.lockOwner(member.getId());
+        requireMember(principal, false);
 
         // 본문 검증
         validateBody(request.bodyJson());
 
-        // 기록 대상 및 공연 회차 검증
-        Set<Integer> sessions = validateTarget(
-                request,
-                request.releaseId()
-        );
+        // 트랜잭션 외부에서 음악 데이터 확보
+        ensureMusicTarget(request);
 
-        // 새로운 후기 생성
-        Review review = new Review(
-                member,
-                request.reviewType(),
-                request.albumId(),
-                request.releaseId(),
-                request.songId(),
-                request.title().trim(),
-                request.bodyJson(),
-                Boolean.TRUE.equals(request.isPublic()),
-                sessions
-        );
+        return transactionTemplate.execute(status -> {
 
-        // DB 저장
-        reviewRepository.save(review);
+            // 회원 잠금 및 상태 재검증
+            Member member = requireMember(principal);
 
-        // 이미지 정보 동기화
-        reviewPhotoService.sync(review);
+            reviewPhotoService.lockOwner(member.getId());
 
-        // 저장된 후기 반환
-        return toResponse(review, principal);
+            // 기록 대상 및 공연 회차 검증
+            Set<Integer> sessions = validateTarget(
+                    request,
+                    request.releaseId()
+            );
+
+            // 새로운 후기 생성
+            Review review = new Review(
+                    member,
+                    request.reviewType(),
+                    request.albumId(),
+                    request.releaseId(),
+                    request.songId(),
+                    request.title().trim(),
+                    request.bodyJson(),
+                    Boolean.TRUE.equals(request.isPublic()),
+                    sessions
+            );
+
+            // DB 저장
+            reviewRepository.save(review);
+
+            // 이미지 정보 동기화
+            reviewPhotoService.sync(review);
+
+            // 저장된 후기 반환
+            return toResponse(review, principal);
+        });
     }
 
 
@@ -228,6 +244,55 @@ public class ReviewService {
         reviewRepository.delete(review);
     }
 
+    // 후기 작성 대상 음악 데이터 확보
+    private void ensureMusicTarget(ReviewRequest request) {
+
+        if (request.reviewType() == null) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST);
+        }
+
+        boolean hasSessions = request.sessionIds() != null
+                && !request.sessionIds().isEmpty();
+
+        switch (request.reviewType()) {
+
+            case CONCERT -> {
+                // 공연 정보는 기존 DB 조회 방식 유지
+            }
+
+            case ALBUM -> {
+
+                if (request.albumId() == null
+                        || request.albumId().isBlank()
+                        || request.songId() != null
+                        || request.concertId() != null
+                        || hasSessions) {
+
+                    throw new BusinessException(ErrorCode.BAD_REQUEST);
+                }
+
+                albumService.ensureAlbum(
+                        request.albumId(),
+                        request.releaseId()
+                );
+            }
+
+            case SONG -> {
+
+                if (request.songId() == null
+                        || request.songId().isBlank()
+                        || request.albumId() != null
+                        || request.concertId() != null
+                        || request.releaseId() != null
+                        || hasSessions) {
+
+                    throw new BusinessException(ErrorCode.BAD_REQUEST);
+                }
+
+                songService.ensureSong(request.songId());
+            }
+        }
+    }
 
     // 기록 유형별 대상 검증
     private Set<Integer> validateTarget(
@@ -559,8 +624,14 @@ public class ReviewService {
 
 
     // 로그인 및 회원 상태 확인
+    private Member requireMember(MemberPrincipal principal) {
+        return requireMember(principal, true);
+    }
+
+    // 회원 잠금 여부에 따른 로그인 및 회원 상태 확인
     private Member requireMember(
-            MemberPrincipal principal
+            MemberPrincipal principal,
+            boolean lock
     ) {
 
         if (principal == null) {
@@ -568,8 +639,9 @@ public class ReviewService {
                     ErrorCode.UNAUTHORIZED);
         }
 
-        Member member = memberRepository
-                .findOneById(principal.id())
+        Member member = (lock
+                ? memberRepository.findOneById(principal.id())
+                : memberRepository.findById(principal.id()))
                 .orElseThrow(() ->
                         new BusinessException(
                                 ErrorCode.UNAUTHORIZED));

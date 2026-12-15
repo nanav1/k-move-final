@@ -987,7 +987,7 @@
    본문 플레이스홀더
 ======================================== */
 
-.review-editor .tiptap p.is-editor-empty:first-child::before {
+.review-editor .tiptap p.is-editor-empty:only-child::before {
     content: attr(data-placeholder);
 
     float: left;
