@@ -11,7 +11,7 @@ public final class MbDetailResponses {
     private MbDetailResponses() {
     }
 
-    // 아티스트 상세 정보
+    // 아티스트 기본 정보
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Artist(
             String id,
@@ -19,8 +19,7 @@ public final class MbDetailResponses {
             String country,
             @JsonProperty("life-span") LifeSpan lifeSpan,
             List<Alias> aliases,
-            List<Relation> relations,
-            @JsonProperty("release-groups") List<ReleaseGroup> releaseGroups
+            List<Relation> relations
     ) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -42,7 +41,8 @@ public final class MbDetailResponses {
             String title,
             @JsonProperty("first-release-date") String firstReleaseDate,
             @JsonProperty("primary-type") String primaryType,
-            @JsonProperty("artist-credit") List<MbSearchResponses.ArtistCredit> artistCredits,
+            @JsonProperty("artist-credit")
+            List<MbSearchResponses.ArtistCredit> artistCredits,
             List<Release> releases
     ) {}
 
@@ -51,19 +51,26 @@ public final class MbDetailResponses {
     public record ReleaseGroupList(
             @JsonProperty("release-group-count") int count,
             @JsonProperty("release-group-offset") int offset,
-            @JsonProperty("release-groups") List<ReleaseGroup> releaseGroups
+            @JsonProperty("release-groups")
+            List<ReleaseGroup> releaseGroups
     ) {}
 
     // 발매판 정보
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Release(
             String id,
+            String status,
+            String country,
+            String date,
             @JsonProperty("release-group") ReleaseGroup releaseGroup,
             List<Medium> media
     ) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Medium(Integer position, List<Track> tracks) {}
+    public record Medium(
+            Integer position,
+            List<Track> tracks
+    ) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Track(
@@ -82,7 +89,8 @@ public final class MbDetailResponses {
             String title,
             Long length,
             @JsonProperty("first-release-date") String firstReleaseDate,
-            @JsonProperty("artist-credit") List<MbSearchResponses.ArtistCredit> artistCredits,
+            @JsonProperty("artist-credit")
+            List<MbSearchResponses.ArtistCredit> artistCredits,
             List<Relation> relations,
             List<Release> releases
     ) {}

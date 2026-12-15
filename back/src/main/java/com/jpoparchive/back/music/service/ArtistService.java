@@ -9,7 +9,6 @@ import com.jpoparchive.back.music.util.MusicBrainzUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -17,20 +16,26 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ArtistService {
 
+    private static final int RECENT_ALBUM_COUNT = 3;
+    private static final int ALBUM_PAGE_SIZE = 100;
+
+    private static final Comparator<MbDetailResponses.ReleaseGroup>
+            ALBUM_ORDER = Comparator
+            .comparing(
+                    MbDetailResponses.ReleaseGroup::firstReleaseDate,
+                    Comparator.nullsLast(Comparator.reverseOrder())
+            )
+            .thenComparing(MbDetailResponses.ReleaseGroup::id);
+
     private final MusicBrainzClient musicBrainzClient;
     private final MusicImageService musicImageService;
 
     // 아티스트 상세 조회
     public ArtistDetailResponse getDetail(String mbid) {
-        ArtistResponse artist = getArtistInfo(mbid);
-
-        List<AlbumSummary> recentAlbums =
-                getAlbums(mbid, 100, 0)
-                        .stream()
-                        .limit(3)
-                        .toList();
-
-        return new ArtistDetailResponse(artist, recentAlbums);
+        return new ArtistDetailResponse(
+                getArtistInfo(mbid),
+                getRecentAlbums(mbid)
+        );
     }
 
     // 아티스트 기본 정보 조회
@@ -38,9 +43,8 @@ public class ArtistService {
         MbDetailResponses.Artist result =
                 musicBrainzClient.getArtist(mbid);
 
-        String spotifyUrl =
-                MusicBrainzUtils.findSpotifyUrl(
-                        result.relations(), "artist");
+        String spotifyUrl = MusicBrainzUtils.findSpotifyUrl(
+                result.relations(), "artist");
 
         String imageUrl =
                 musicImageService.getSpotifyImage(spotifyUrl);
@@ -60,15 +64,51 @@ public class ArtistService {
         );
     }
 
+    // 최근 음반 조회
+    public List<AlbumSummary> getRecentAlbums(String mbid) {
+        return getReleaseGroups(mbid, ALBUM_PAGE_SIZE, 0)
+                .stream()
+                .sorted(ALBUM_ORDER)
+                .limit(RECENT_ALBUM_COUNT)
+                .map(this::toAlbumSummary)
+                .toList();
+    }
+
     // 아티스트 음반 목록 조회
     public List<AlbumSummary> getAlbums(
+            String mbid, int limit, int offset) {
+
+        return getReleaseGroups(mbid, limit, offset)
+                .stream()
+                .sorted(ALBUM_ORDER)
+                .map(this::toAlbumSummary)
+                .toList();
+    }
+
+    // 외부 음반 목록 조회
+    private List<MbDetailResponses.ReleaseGroup> getReleaseGroups(
             String mbid, int limit, int offset) {
 
         MbDetailResponses.ReleaseGroupList result =
                 musicBrainzClient.getArtistReleaseGroups(
                         mbid, limit, offset);
 
-        return toAlbumSummaries(result.releaseGroups());
+        return result.releaseGroups() == null
+                ? List.of()
+                : result.releaseGroups();
+    }
+
+    // 음반 응답 변환
+    private AlbumSummary toAlbumSummary(
+            MbDetailResponses.ReleaseGroup album) {
+
+        return new AlbumSummary(
+                album.id(),
+                album.title(),
+                album.firstReleaseDate(),
+                album.primaryType(),
+                musicImageService.getAlbumCover(album.id())
+        );
     }
 
     // 별칭 추출
@@ -84,34 +124,7 @@ public class ArtistService {
                 .toList();
     }
 
-    // 음반 목록 변환 및 정렬
-    private List<AlbumSummary> toAlbumSummaries(
-            List<MbDetailResponses.ReleaseGroup> releaseGroups) {
-
-        if (releaseGroups == null) {
-            return List.of();
-        }
-
-        List<MbDetailResponses.ReleaseGroup> sortedAlbums =
-                new ArrayList<>(releaseGroups);
-
-        sortedAlbums.sort(Comparator.comparing(
-                MbDetailResponses.ReleaseGroup::firstReleaseDate,
-                Comparator.nullsLast(Comparator.reverseOrder())
-        ));
-
-        return sortedAlbums.stream()
-                .map(album -> new AlbumSummary(
-                        album.id(),
-                        album.title(),
-                        album.firstReleaseDate(),
-                        album.primaryType(),
-                        musicImageService.getAlbumCover(album.id())
-                ))
-                .toList();
-    }
-
-    // 활동 시작 연도 추출
+    // 데뷔 연도 추출
     private Integer parseYear(String begin) {
         if (begin == null || begin.length() < 4) {
             return null;

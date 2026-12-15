@@ -5,7 +5,7 @@ import com.jpoparchive.back.common.exception.ErrorCode;
 import org.springframework.stereotype.Component;
 
 import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.TreeSet;
 
 @Component
 public class LuceneQueryBuilder {
@@ -18,7 +18,7 @@ public class LuceneQueryBuilder {
         return build(type, Set.of(new SearchCandidate(query, null)));
     }
 
-    // 복수 검색어 OR 쿼리 생성
+    // 검색 쿼리 생성
     public String build(String type, Set<SearchCandidate> keywords) {
         String field = switch (type) {
             case "artist" -> "artist";
@@ -31,35 +31,34 @@ public class LuceneQueryBuilder {
             throw new BusinessException(ErrorCode.BAD_REQUEST);
         }
 
-        String query = keywords.stream()
-                .map(candidate -> buildCondition(field, candidate))
-                .distinct()
-                .sorted()
-                .collect(Collectors.joining(" OR "));
+        Set<String> conditions = new TreeSet<>();
+        Set<String> boostConditions = new TreeSet<>();
 
-        return applyCountryBoost(type, "(" + query + ")");
-    }
+        for (SearchCandidate candidate : keywords) {
+            String condition = field + ":\""
+                    + escape(candidate.keyword()) + "\"";
 
-    // 개별 검색 조건 생성
-    private String buildCondition(
-            String field,
-            SearchCandidate candidate
-    ) {
-        String condition = field + ":\""
-                + escape(candidate.keyword()) + "\"";
+            conditions.add(condition);
 
-        if (!"recording".equals(field)
-                || candidate.artistName() == null) {
-            return condition;
+            if ("recording".equals(type)
+                    && candidate.artistName() != null) {
+
+                boostConditions.add(
+                        "(" + condition + " AND artist:\""
+                                + escape(candidate.artistName())
+                                + "\")^" + ARTIST_BOOST
+                );
+            }
         }
 
-        return "(" + condition + " OR ("
-                + condition + " AND artist:\""
-                + escape(candidate.artistName()) + "\")^"
-                + ARTIST_BOOST + ")";
+        conditions.addAll(boostConditions);
+
+        String query = "(" + String.join(" OR ", conditions) + ")";
+
+        return applyCountryBoost(type, query);
     }
 
-    // 일본 관련 검색 결과 가중치 적용
+    // JP 가중치 적용
     private String applyCountryBoost(String type, String query) {
         if ("artist".equals(type) || "recording".equals(type)) {
             return query + " AND (country:JP^"
