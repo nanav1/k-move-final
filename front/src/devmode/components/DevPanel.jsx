@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Collapsible, Switch } from "radix-ui";
 import { useDevAuthController } from "../controller/useDevAuthController";
 import "./DevPanel.css";
+import DevScreenList from "./DevScreenList";
 
 // 개발자 전용 패널
 export default function DevPanel() {
@@ -19,10 +20,14 @@ export default function DevPanel() {
 
     const [expanded, setExpanded] = useState(true);
 
+    // 화면 목록 열림 상태
+    const [screenListOpen, setScreenListOpen] = useState(false);
+
     // 개발자 기능 사용 불가
     if (!available) return null;
 
     return (
+    <>
         <Collapsible.Root
             asChild
             open={expanded}
@@ -132,11 +137,27 @@ export default function DevPanel() {
                             </p>
                         )}
 
+                        {/* 개발용 화면 목록 버튼 */}
+                        <button
+                            type="button"
+                            className="dev-screen-toggle"
+                            onClick={() => setScreenListOpen(prev => !prev)}
+                        >
+                            {screenListOpen ? "화면 목록 닫기" : "화면 목록"}
+                        </button>
+
                     </div>
 
                 </Collapsible.Content>
 
             </aside>
         </Collapsible.Root>
+                {/* 개발용 화면 목록 */}
+        {expanded && screenListOpen && (
+            <DevScreenList
+                onClose={() => setScreenListOpen(false)}
+            />
+        )}
+    </>
     );
 }

@@ -1,0 +1,257 @@
+/* ========================================
+   1. 후기 작성 화면
+======================================== */
+
+.concert-review-editor-page {
+    width: 100%;
+    max-width: 1200px;
+
+    margin: 0 auto;
+    padding: 24px;
+
+    box-sizing: border-box;
+}
+
+.review-page-title {
+    margin: 0 0 24px;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+
+/* ========================================
+   2. 관람 회차 선택
+======================================== */
+
+.review-session-section {
+    margin: 24px 0;
+}
+
+.review-session-section h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.review-session-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.review-session-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    padding: 12px 16px;
+
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: white;
+
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.review-session-option:hover {
+    background: #f5f5f5;
+}
+
+.review-session-option.selected {
+    border-color: #8da9cb;
+    background: #f1f5fa;
+}
+
+.review-session-option input {
+    margin: 0;
+    accent-color: #527baa;
+    cursor: pointer;
+}
+
+.review-session-number {
+    color: #888;
+    font-size: 12px;
+}
+
+.review-session-guide {
+    margin: 10px 0 0;
+    color: #888;
+    font-size: 12px;
+}
+
+
+/* ========================================
+   3. 후기 제목
+======================================== */
+
+.review-title-section {
+    margin: 24px 0 12px;
+}
+
+.review-title-input {
+    display: block;
+
+    width: 100%;
+    padding: 15px 16px;
+
+    border: 1px solid #dcdcdc;
+    border-radius: 6px;
+
+    background: white;
+    color: #333;
+
+    font-size: 18px;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.review-title-input::placeholder {
+    color: #aaa;
+}
+
+.review-title-input:focus {
+    border-color: #8da9cb;
+}
+
+
+/* ========================================
+   4. 공개 설정
+======================================== */
+
+.review-visibility-section {
+    margin-top: 24px;
+    padding: 20px 0;
+
+    border-top: 1px solid #e5e5e5;
+    border-bottom: 1px solid #e5e5e5;
+}
+
+.review-visibility-section h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.review-visibility-options {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+
+.review-visibility-options label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.review-visibility-options input {
+    margin: 0;
+    accent-color: #527baa;
+    cursor: pointer;
+}
+
+.review-visibility-guide {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: #888;
+}
+
+
+/* ========================================
+   5. 하단 버튼
+======================================== */
+
+.review-page-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+
+    margin-top: 20px;
+}
+
+.review-cancel-button,
+.review-submit-button {
+    min-width: 90px;
+    padding: 11px 20px;
+
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.review-cancel-button {
+    border: 1px solid #ccc;
+    background: white;
+    color: #555;
+}
+
+.review-cancel-button:hover {
+    background: #f5f5f5;
+}
+
+.review-submit-button {
+    border: 1px solid #333;
+    background: #333;
+    color: white;
+}
+
+.review-submit-button:hover:not(:disabled) {
+    background: #555;
+}
+
+.review-submit-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* ========================================
+   입력값 검증 오류
+======================================== */
+
+.review-submit-error {
+    margin: 16px 0 8px;
+    padding: 12px 16px;
+
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    background: #fef2f2;
+
+    color: #c62828;
+    font-size: 13px;
+}
+
+/* ========================================
+   6. 반응형 레이아웃
+======================================== */
+
+@media (max-width: 768px) {
+
+    .concert-review-editor-page {
+        padding: 16px;
+    }
+
+    .review-page-title {
+        font-size: 20px;
+    }
+
+    .review-session-options {
+        flex-direction: column;
+    }
+
+    .review-title-input {
+        font-size: 16px;
+    }
+}
+
+.review-session-error {
+    margin: 8px 0 0;
+    color: #c62828;
+    font-size: 12px;
+    line-height: 1.5;
+}
