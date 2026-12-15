@@ -20,8 +20,7 @@ import Header from "../components/Header";
 import Loading from "../components/Loading";
 import ErrorMessage from "../components/ErrorMessage";
 
-import "./AdminLayout.css";
-
+import "./Layout.css";
 
 // 관리자 메뉴 목록
 const adminMenus = [

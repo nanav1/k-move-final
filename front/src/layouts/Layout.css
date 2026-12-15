@@ -16,6 +16,11 @@
     padding: 24px;
 }
 
+.admin-content {
+    min-width: 0;
+    width: 100%;
+}
+
 
 /* ========================================
    2. 관리자 사이드바
@@ -25,10 +30,10 @@
     position: sticky;
     top: calc(var(--header-height) + 24px);
 
+    padding: 16px;
+
     background-color: var(--color-surface);
     border-radius: var(--border-radius);
-
-    padding: 16px;
 }
 
 .admin-sidebar-title {
@@ -77,7 +82,6 @@
     background-color: var(--color-background);
 }
 
-
 /* 선택된 관리자 메뉴 */
 
 .admin-nav-item.active {
@@ -117,17 +121,7 @@
 
 
 /* ========================================
-   5. 관리자 본문
-======================================== */
-
-.admin-content {
-    min-width: 0;
-    width: 100%;
-}
-
-
-/* ========================================
-   6. 모바일 화면
+   5. 모바일 반응형 레이아웃
 ======================================== */
 
 @media (max-width: 768px) {

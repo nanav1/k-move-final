@@ -7,8 +7,7 @@ import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
 import EmptyState from "../../components/EmptyState";
 
-import "./AdminDashboard.css";
-
+import "./AdminPage.css";
 
 // SCR-017 관리자 대시보드
 export default function AdminDashboard() {

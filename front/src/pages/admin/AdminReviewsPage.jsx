@@ -1,5 +1,5 @@
 // SCR-019 관리자 게시글 관리 화면
-
+import "./AdminPage.css";
 export default function AdminReviewsPage() {
     return (
         <div>
