@@ -198,18 +198,10 @@ public class MusicService {
             List<Map<String, Object>> recentAlbums =
                     albumList.subList(0, Math.min(3, albumList.size()));
 
-            // 최근 앨범 이미지 조회
+            // 최근 앨범 이미지 URL 생성
             for (Map<String, Object> album : recentAlbums) {
                 String albumId = (String) album.get("albumId");
-
-                Map<?,?> coverArt = coverArtClient.getCoverArt(albumId);
-                List<?> images = (List<?>) coverArt.get("images");
-                Map<?,?> imageMap = (Map<?,?>) images.get(0);
-
-                String albumImageUrl = (String)
-                        ((Map<?,?>) imageMap.get("thumbnails")).get("500");
-
-                album.put("imageUrl", albumImageUrl);
+                album.put("imageUrl", coverArtClient.getCoverUrl(albumId));
             }
 
             Map<String, Object> response = new LinkedHashMap<>();
@@ -227,11 +219,8 @@ public class MusicService {
         if ("release-group".equals(type)){
             Map<?,?> result = musicBrainzClient.detail(type, mbid, "artist-credits+releases+media");
 
-            // 앨범 이미지
-            Map<?,?> coverArt = coverArtClient.getCoverArt(mbid);
-            List<?> images = (List<?>) coverArt.get("images");
-            Map<?,?> imageMap = (Map<?,?>) images.get(0);
-            String imageUrl = (String) ((Map<?,?>) imageMap.get("thumbnails")).get("500");
+            // 앨범 이미지 URL 생성
+            String imageUrl = coverArtClient.getCoverUrl(mbid);
             Map<String, Object> album = new LinkedHashMap<>();
 
             // 아티스트 정보 추출
@@ -358,18 +347,10 @@ public class MusicService {
                 albums.putIfAbsent(albumId, album);
             }
 
-            // 수록 앨범 이미지 조회
+            // 수록 앨범 이미지 URL 생성
             for (Map<String, Object> album : albums.values()) {
                 String albumId = (String) album.get("albumId");
-
-                Map<?,?> coverArt = coverArtClient.getCoverArt(albumId);
-                List<?> images = (List<?>) coverArt.get("images");
-                Map<?,?> imageMap = (Map<?,?>) images.get(0);
-
-                String albumImageUrl = (String)
-                        ((Map<?,?>) imageMap.get("thumbnails")).get("500");
-
-                album.put("imageUrl", albumImageUrl);
+                album.put("imageUrl", coverArtClient.getCoverUrl(albumId));
             }
 
             Map<String, Object> response = new LinkedHashMap<>();
