@@ -45,7 +45,7 @@ public class ProfileImageStorage {
         // 개발 환경에서는 메모리 저장 허용
         if ("memory".equals(mode)
                 && environment.acceptsProfiles(
-                Profiles.of("dev & !prod"))) {
+                Profiles.of("(dev | test) & !prod"))) {
             this.s3 = null;
             return;
         }
