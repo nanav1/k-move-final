@@ -145,7 +145,7 @@ export default function DevPanel() {
                         >
                             {screenListOpen ? "화면 목록 닫기" : "화면 목록"}
                         </button>
-                        
+
                     </div>
 
                 </Collapsible.Content>

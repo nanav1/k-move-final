@@ -1,0 +1,376 @@
+/* ========================================
+   1. 기록 상세 화면
+======================================== */
+
+.review-detail-page {
+    width: 100%;
+    max-width: 1200px;
+
+    margin: 0 auto;
+    padding: 24px;
+
+    box-sizing: border-box;
+}
+
+
+/* ========================================
+   2. 기록 대상 기본 정보
+======================================== */
+
+/* 기록 대상 기본 정보 */
+.review-detail-target {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+
+    margin-bottom: 16px;
+    padding: 16px;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #fff;
+}
+
+/* 공통 카드의 중복 테두리 제거 */
+.review-detail-target > .concert-detail-card,
+.review-detail-target > .album-detail-card,
+.review-detail-target > .song-detail-card {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+}
+
+/* 상세 화면 이동 버튼 */
+.review-detail-target-link {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+
+    padding: 6px;
+
+    border: none;
+    background: transparent;
+    color: #3565a8;
+
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.review-detail-target-link:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 768px) {
+    .review-detail-target {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .review-detail-target-link {
+        align-self: flex-end;
+    }
+}
+
+.review-detail-type {
+    font-size: 14px;
+    font-weight: 600;
+    color: #777;
+}
+
+.review-detail-target-header button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    padding: 4px;
+
+    border: none;
+    background: transparent;
+
+    color: #777;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.review-detail-target-header button:hover {
+    color: #333;
+}
+
+
+/* ========================================
+   3. 공연 관람 회차
+======================================== */
+
+.review-detail-sessions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+
+    margin: 16px 0 24px;
+}
+
+.review-detail-session {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    font-size: 14px;
+    color: #999;
+}
+
+.review-detail-session.attended {
+    color: #333;
+}
+
+.review-detail-session input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+
+    accent-color: #555;
+}
+
+
+/* ========================================
+   4. 기록 제목
+======================================== */
+
+.review-detail-article {
+    border-top: 2px solid #444;
+}
+
+.review-detail-header {
+    padding: 24px 0 18px;
+
+    border-bottom: 1px solid #ddd;
+}
+
+.review-detail-header h1 {
+    margin: 0 0 20px;
+
+    font-size: 26px;
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+}
+
+.review-detail-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+
+/* ========================================
+   5. 작성자 정보
+======================================== */
+
+.review-detail-author {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    min-width: 0;
+}
+
+.review-detail-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    flex-shrink: 0;
+
+    width: 42px;
+    height: 42px;
+
+    border-radius: 50%;
+    overflow: hidden;
+
+    background: #eee;
+    color: #999;
+}
+
+.review-detail-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.review-detail-author-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.review-detail-author-info strong {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.review-detail-author-info span {
+    font-size: 12px;
+    color: #888;
+}
+
+
+/* ========================================
+   6. 작성자 전용 기능
+======================================== */
+
+.review-detail-owner-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.review-detail-visibility {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+
+    color: #888;
+    font-size: 12px;
+}
+
+.review-detail-owner-actions button {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+
+    padding: 5px;
+
+    border: none;
+    background: transparent;
+
+    color: #666;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.review-detail-owner-actions button:hover:not(:disabled) {
+    color: #333;
+}
+
+.review-detail-owner-actions .review-detail-delete:hover:not(:disabled) {
+    color: #c62828;
+}
+
+.review-detail-owner-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   7. 기록 본문
+======================================== */
+
+.review-detail-body {
+    min-height: 240px;
+
+    padding: 28px 0;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   8. 좋아요 및 댓글 수
+======================================== */
+
+.review-detail-reactions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+
+    padding: 20px 0;
+
+    border-bottom: 1px solid #ddd;
+}
+
+.review-detail-like {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    min-width: 80px;
+    padding: 10px 16px;
+
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    background: white;
+
+    color: #666;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.review-detail-like:hover:not(:disabled) {
+    background: #fff5f5;
+    color: #d94b64;
+}
+
+.review-detail-like.liked {
+    border-color: #e9a1ad;
+    background: #fff5f7;
+    color: #d94b64;
+}
+
+.review-detail-like:disabled {
+    cursor: not-allowed;
+}
+
+.review-detail-comment-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    color: #777;
+    font-size: 14px;
+}
+
+
+.review-detail-error {
+    color: #dc2626;
+    font-size: 14px;
+    margin: 12px 0;
+}
+
+/* ========================================
+   10. 반응형 레이아웃
+======================================== */
+
+@media (max-width: 768px) {
+
+    .review-detail-page {
+        padding: 16px;
+    }
+
+    .review-detail-header h1 {
+        font-size: 22px;
+    }
+
+    .review-detail-meta {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .review-detail-body {
+        padding: 20px 0;
+    }
+
+    .review-detail-owner-actions {
+        align-self: flex-end;
+    }
+}

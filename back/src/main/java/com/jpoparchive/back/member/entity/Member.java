@@ -77,4 +77,17 @@ public class Member {
     public void verifyEmail() {
         this.emailVerified = true;
     }
+
+    // 닉네임 변경
+    public void changeNickname(String nickname) {
+        this.nickname = nickname;
+    }
+    // 비밀번호 변경
+    public void changePassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+    }
+    // 프로필 사진 변경
+    public void changeProfileImage(String imageUrl) {
+        this.profileImageUrl = imageUrl;
+    }
 }
