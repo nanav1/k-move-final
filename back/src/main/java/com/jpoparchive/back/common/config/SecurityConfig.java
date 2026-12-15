@@ -74,6 +74,12 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> {
 
             // 비회원 접근 허용
+
+            auth.requestMatchers(
+                    HttpMethod.GET,
+                    "/api/users/profile-images/*"
+            ).permitAll();
+
             auth.requestMatchers("/api/health").permitAll();
 
             auth.requestMatchers(
