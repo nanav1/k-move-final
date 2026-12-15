@@ -15,10 +15,6 @@ import ErrorMessage from "../../components/ErrorMessage";
 // SCR-003 아티스트 상세 화면
 export default function ArtistDetailPage() {
 
-    // ========================================
-    // Controller에서 데이터 가져오기
-    // ========================================
-
     const {
         artist,
 
@@ -52,29 +48,26 @@ export default function ArtistDetailPage() {
             />
 
 
-            {/* 아티스트 로딩 상태 */}
-            {loading && (
+            {/* 아티스트 조회 상태 */}
+            {loading ? (
 
                 <Loading
                     message="아티스트 정보를 조회 중입니다."
                 />
 
-            )}
-
-
-            {/* 아티스트 조회 오류 */}
-            {!loading && error && (
+            ) : error ? (
 
                 <ErrorMessage
                     message={error}
                     onRetry={retry}
                 />
 
-            )}
+            ) : null}
 
 
             {/* ========================================
                 2. 공연 영역
+                항상 표시
                 ======================================== */}
 
             <section className="artist-detail-section">
@@ -82,7 +75,6 @@ export default function ArtistDetailPage() {
                 <div className="artist-section-header">
 
                     <h3>공연</h3>
-
 
                     {/* 아티스트별 전체 공연 목록 이동 */}
                     {artist?.artistId ? (
@@ -106,53 +98,40 @@ export default function ArtistDetailPage() {
                 </div>
 
 
-                {/* 공연 로딩 상태 */}
-                {concertLoading && (
+                {/* 공연 영역은 조회 여부와 관계없이 표시 */}
+                <div className="artist-concert-grid">
 
-                    <Loading
-                        message="공연 정보를 조회 중입니다."
-                    />
+                    {/* ========================================
+                        다가오는 공연
+                        ======================================== */}
 
-                )}
+                    <div className="artist-concert-section">
 
-
-                {/* 공연 조회 오류 */}
-                {!concertLoading && concertError && (
-
-                    <ErrorMessage
-                        message={concertError}
-                        onRetry={retry}
-                    />
-
-                )}
+                        <h4>다가오는 공연</h4>
 
 
-                {/* 공연 조회 성공 */}
-                {!concertLoading && !concertError && (
+                        {concertLoading || loading ? (
 
-                    <div className="artist-concert-grid">
+                            <Loading
+                                message="공연 정보를 조회 중입니다."
+                            />
 
-                        {/* ========================================
-                            다가오는 공연
-                            ======================================== */}
+                        ) : concertError || error ? (
 
-                        <div className="artist-concert-section">
+                            <ErrorMessage
+                                message="다가오는 공연 정보를 불러올 수 없습니다."
+                                onRetry={retry}
+                            />
 
-                            <h4>다가오는 공연</h4>
+                        ) : upcomingConcerts.length === 0 ? (
 
+                            <EmptyState
+                                message="다가오는 공연이 없습니다."
+                            />
 
-                            {/* 예정 공연 없음 */}
-                            {upcomingConcerts.length === 0 && (
+                        ) : (
 
-                                <EmptyState
-                                    message="다가오는 공연이 없습니다."
-                                />
-
-                            )}
-
-
-                            {/* 예정 공연 목록 */}
-                            {upcomingConcerts.map(concert => (
+                            upcomingConcerts.map(concert => (
 
                                 <ConcertCard
 
@@ -165,32 +144,44 @@ export default function ArtistDetailPage() {
 
                                 />
 
-                            ))}
+                            ))
 
-                        </div>
+                        )}
 
-
-                        {/* ========================================
-                            지난 공연
-                            ======================================== */}
-
-                        <div className="artist-concert-section">
-
-                            <h4>지난 공연</h4>
+                    </div>
 
 
-                            {/* 지난 공연 없음 */}
-                            {pastConcerts.length === 0 && (
+                    {/* ========================================
+                        지난 공연
+                        ======================================== */}
 
-                                <EmptyState
-                                    message="지난 공연이 없습니다."
-                                />
+                    <div className="artist-concert-section">
 
-                            )}
+                        <h4>지난 공연</h4>
 
 
-                            {/* 국내 및 외부 공연 목록 */}
-                            {pastConcerts.map(concert => (
+                        {concertLoading || loading ? (
+
+                            <Loading
+                                message="공연 정보를 조회 중입니다."
+                            />
+
+                        ) : concertError || error ? (
+
+                            <ErrorMessage
+                                message="지난 공연 정보를 불러올 수 없습니다."
+                                onRetry={retry}
+                            />
+
+                        ) : pastConcerts.length === 0 ? (
+
+                            <EmptyState
+                                message="지난 공연이 없습니다."
+                            />
+
+                        ) : (
+
+                            pastConcerts.map(concert => (
 
                                 <ConcertCard
 
@@ -204,19 +195,20 @@ export default function ArtistDetailPage() {
 
                                 />
 
-                            ))}
+                            ))
 
-                        </div>
+                        )}
 
                     </div>
 
-                )}
+                </div>
 
             </section>
 
 
             {/* ========================================
                 3. 최근 발매 앨범
+                항상 표시
                 ======================================== */}
 
             <section className="artist-detail-section">
@@ -248,21 +240,27 @@ export default function ArtistDetailPage() {
                 </div>
 
 
-                {/* 앨범 정보 없음 */}
-                {!loading &&
-                    !error &&
-                    artist &&
-                    recentAlbums.length === 0 && (
+                {/* 앨범 조회 상태 및 목록 */}
+                {loading ? (
+
+                    <Loading
+                        message="앨범 정보를 조회 중입니다."
+                    />
+
+                ) : error || !artist ? (
+
+                    <ErrorMessage
+                        message="앨범 정보를 불러올 수 없습니다."
+                        onRetry={retry}
+                    />
+
+                ) : recentAlbums.length === 0 ? (
 
                     <EmptyState
                         message="발매 앨범이 없습니다."
                     />
 
-                )}
-
-
-                {/* 최근 발매 앨범 목록 */}
-                {!loading && !error && (
+                ) : (
 
                     <div className="artist-album-grid">
 

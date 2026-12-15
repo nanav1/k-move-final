@@ -93,15 +93,27 @@ function ConcertDetailView() {
     } = useConcertDetailController();
 
 
+    // ========================================
+    // 공연 상세 조회 상태
+    // ========================================
+
+    const detailLoading =
+        authLoading || loading;
+
+    const detailUnavailable =
+        !detailLoading &&
+        (!!error || pending || !concert);
+
+    const detailReady =
+        !detailLoading &&
+        !detailUnavailable;
+
+
     return (
 
         <div className="concert-detail-page">
 
-
-            {/* ========================================
-                개발 환경 테스트 안내
-                ======================================== */}
-
+            {/* 개발 환경 테스트 안내 */}
             {preview && (
 
                 <p className="concert-preview-notice">
@@ -113,16 +125,17 @@ function ConcertDetailView() {
 
             {/* ========================================
                 1. 공연 기본 정보
+                API 조회 여부와 관계없이 표시
                 ======================================== */}
 
             <ConcertCard
-                concert={concert}
+                concert={detailReady ? concert : null}
                 detail={true}
             />
 
 
             {/* 공연 정보 조회 중 */}
-            {loading && (
+            {detailLoading && (
 
                 <Loading
                     message="공연 정보를 조회 중입니다."
@@ -131,22 +144,12 @@ function ConcertDetailView() {
             )}
 
 
-            {/* 공연 정보 조회 오류 */}
-            {!loading && error && (
+            {/* 공연 정보 조회 실패 */}
+            {detailUnavailable && (
 
                 <ErrorMessage
-                    message={error}
-                    onRetry={retry}
-                />
-
-            )}
-
-
-            {/* API 연동 대기 상태 */}
-            {!loading && !error && pending && (
-
-                <EmptyState
                     message="공연 정보를 불러올 수 없습니다."
+                    onRetry={retry}
                 />
 
             )}
@@ -154,6 +157,7 @@ function ConcertDetailView() {
 
             {/* ========================================
                 2. 예매 정보
+                API 조회 여부와 관계없이 표시
                 ======================================== */}
 
             <section className="concert-ticket-section">
@@ -164,7 +168,6 @@ function ConcertDetailView() {
 
                     <table className="ticket-table">
 
-                        {/* 예매 정보 표 헤더 */}
                         <thead>
 
                             <tr>
@@ -179,37 +182,54 @@ function ConcertDetailView() {
 
                         <tbody>
 
-                            {/* 예매 정보 없음 */}
-                            {!loading &&
-                                !error &&
-                                !pending &&
-                                concert &&
-                                tickets.length === 0 && (
+                            {detailLoading ? (
 
                                 <tr>
-
                                     <td colSpan={4}>
 
-                                        <EmptyState
-                                            message="예매 정보가 없습니다."
+                                        <Loading
+                                            message="예매 정보를 조회 중입니다."
                                         />
 
                                     </td>
-
                                 </tr>
 
+                            ) : detailUnavailable ? (
+
+                                <tr>
+                                    <td colSpan={4}>
+
+                                        <EmptyState
+                                            message="예매 정보를 불러올 수 없습니다."
+                                        />
+
+                                    </td>
+                                </tr>
+
+                            ) : tickets.length === 0 ? (
+
+                                <tr>
+                                    <td colSpan={4}>
+
+                                        <EmptyState
+                                            message="등록된 예매 정보가 없습니다."
+                                        />
+
+                                    </td>
+                                </tr>
+
+                            ) : (
+
+                                tickets.map(ticket => (
+
+                                    <TicketCard
+                                        key={ticket.ticketId}
+                                        ticket={ticket}
+                                    />
+
+                                ))
+
                             )}
-
-
-                            {/* 예매 일정 목록 */}
-                            {tickets.map(ticket => (
-
-                                <TicketCard
-                                    key={ticket.ticketId}
-                                    ticket={ticket}
-                                />
-
-                            ))}
 
                         </tbody>
 
@@ -222,92 +242,101 @@ function ConcertDetailView() {
 
             {/* ========================================
                 3. 세트리스트
+                API 조회 여부와 관계없이 표시
                 ======================================== */}
 
-            {!loading &&
-                !error &&
-                !pending &&
-                concert && (
+            <SetlistSection
 
-                <SetlistSection
+                // 공연 날짜
+                dates={detailReady ? dates : []}
+                selectedDate={
+                    detailReady ? selectedDate : ""
+                }
+                changeDate={changeDate}
 
-                    // 공연 날짜
-                    dates={dates}
-                    selectedDate={selectedDate}
-                    changeDate={changeDate}
+                // 공연 회차
+                sessions={detailReady ? sessions : []}
+                selectedSessionId={
+                    detailReady ? selectedSessionId : null
+                }
+                changeSession={changeSession}
 
-                    // 공연 회차
-                    sessions={sessions}
-                    selectedSessionId={selectedSessionId}
-                    changeSession={changeSession}
+                // 세트리스트 데이터
+                setlist={detailReady ? setlist : []}
 
-                    // 세트리스트 데이터
-                    setlist={setlist}
+                // 세트리스트 조회 상태
+                loading={detailLoading || setlistLoading}
+                error={
+                    detailUnavailable
+                        ? "세트리스트 정보를 불러올 수 없습니다."
+                        : setlistError
+                }
+                retry={retry}
 
-                    // 세트리스트 조회 상태
-                    loading={setlistLoading}
-                    error={setlistError}
-                    retry={retry}
+                // 더보기
+                showAll={detailReady && showAll}
+                hasMore={detailReady && hasMore}
+                toggleSetlist={toggleSetlist}
 
-                    // 더보기
-                    showAll={showAll}
-                    hasMore={hasMore}
-                    toggleSetlist={toggleSetlist}
-
-                />
-
-            )}
+            />
 
 
             {/* ========================================
                 4. 공연 후기
+                API 조회 여부와 관계없이 표시
                 ======================================== */}
 
-            {!loading &&
-                !error &&
-                !pending &&
-                concert && (
+            <ConcertReviewSection
 
-                <ConcertReviewSection
+                // 실제 DB 식별자
+                concertId={
+                    detailReady ? dbConcertId : null
+                }
+                selectedSessionId={
+                    detailReady ? dbSessionId : null
+                }
 
-                    // 실제 DB 식별자
-                    concertId={dbConcertId}
-                    selectedSessionId={dbSessionId}
+                // 외부 공연 식별자
+                external={external}
+                setlistId={setlistId}
+                sessionKey={sessionKey}
 
-                    // 외부 공연 식별자
-                    external={external}
-                    setlistId={setlistId}
-                    sessionKey={sessionKey}
+                // 공연 후기 목록
+                reviews={detailReady ? reviews : []}
 
-                    // 공연 후기 목록
-                    reviews={reviews}
+                // 후기 탭
+                tab={tab}
+                setTab={setTab}
 
-                    // 후기 탭
-                    tab={tab}
-                    setTab={setTab}
+                // 후기 조회 상태
+                loading={detailLoading || reviewLoading}
+                error={
+                    detailUnavailable
+                        ? "후기 정보를 불러올 수 없습니다."
+                        : reviewError
+                }
+                retry={retry}
+                pending={pending}
 
-                    // 후기 조회 상태
-                    loading={reviewLoading}
-                    error={reviewError}
-                    retry={retry}
-                    pending={pending}
+                // 공연 상세 조회 상태
+                detailUnavailable={detailUnavailable}
 
-                    // 회원 인증 상태
-                    isLoggedIn={isLoggedIn}
-                    authLoading={authLoading}
+                // 회원 인증 상태
+                isLoggedIn={isLoggedIn}
+                authLoading={authLoading}
 
-                    // 종료 공연 확인
-                    endedConcert={endedConcert}
+                // 종료 공연 확인
+                endedConcert={detailReady && endedConcert}
 
-                    // 후기 작성 가능 여부
-                    reviewAvailable={reviewAvailable}
+                // 후기 작성 가능 여부
+                reviewAvailable={
+                    detailReady && reviewAvailable
+                }
 
-                    // 개발 환경 테스트 여부
-                    preview={preview}
+                // 개발 환경 테스트 여부
+                preview={preview}
 
-                />
-
-            )}
+            />
 
         </div>
 

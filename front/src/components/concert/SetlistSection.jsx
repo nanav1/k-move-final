@@ -11,17 +11,17 @@ import ErrorMessage from "../ErrorMessage";
 export default function SetlistSection({
 
     // 공연 날짜
-    dates,
+    dates = [],
     selectedDate,
     changeDate,
 
     // 공연 회차
-    sessions,
+    sessions = [],
     selectedSessionId,
     changeSession,
 
     // 세트리스트 데이터
-    setlist,
+    setlist = [],
 
     // 조회 상태
     loading = false,
@@ -47,7 +47,8 @@ export default function SetlistSection({
         <section className="setlist-section">
 
             {/* ========================================
-                제목 및 날짜·회차 선택
+                1. 제목 및 날짜·회차 선택
+                항상 표시
                 ======================================== */}
 
             <div className="setlist-section-header">
@@ -58,12 +59,17 @@ export default function SetlistSection({
 
                     {/* 공연 날짜 선택 */}
                     <select
+
                         aria-label="공연 날짜"
+
                         value={selectedDate ?? ""}
+
                         onChange={e =>
                             changeDate(e.target.value)
                         }
+
                         disabled={dates.length === 0}
+
                     >
 
                         {dates.length === 0 && (
@@ -74,13 +80,16 @@ export default function SetlistSection({
 
                         )}
 
+
                         {dates.map(date => (
 
                             <option
                                 key={date}
                                 value={date}
                             >
+
                                 {date}
+
                             </option>
 
                         ))}
@@ -90,18 +99,25 @@ export default function SetlistSection({
 
                     {/* 공연 회차 선택 */}
                     <select
+
                         aria-label="공연 회차"
+
                         value={selectedSessionId ?? ""}
-                        disabled={availableSessions.length === 0}
+
+                        disabled={
+                            availableSessions.length === 0
+                        }
+
                         onChange={e => {
 
-                            const session = availableSessions.find(
-                                item =>
-                                    String(
-                                        item.sessionId ??
-                                        item.sessionKey
-                                    ) === e.target.value
-                            );
+                            const session =
+                                availableSessions.find(
+                                    item =>
+                                        String(
+                                            item.sessionId ??
+                                            item.sessionKey
+                                        ) === e.target.value
+                                );
 
                             if (session) {
 
@@ -113,6 +129,7 @@ export default function SetlistSection({
                             }
 
                         }}
+
                     >
 
                         {availableSessions.length === 0 && (
@@ -126,7 +143,7 @@ export default function SetlistSection({
 
                         {availableSessions.map(session => {
 
-                            // 국내 및 외부 공연 회차 식별자
+                            // 공연 회차 식별자
                             const sessionId =
                                 session.sessionId ??
                                 session.sessionKey;
@@ -168,54 +185,65 @@ export default function SetlistSection({
 
 
             {/* ========================================
-                세트리스트 조회 상태 및 목록
+                2. 세트리스트 목록
+                조회 상태에 따라 내부 내용만 변경
                 ======================================== */}
 
-            {dates.length === 0 ||
-                selectedSessionId == null ? (
+            <div className="setlist-list">
 
-                <EmptyState
-                    message="공연 회차 정보가 확인되지 않았습니다."
-                />
+                {/* 조회 중 */}
+                {loading ? (
 
-            ) : loading ? (
+                    <Loading
+                        message="세트리스트를 조회 중입니다."
+                    />
 
-                <Loading
-                    message="세트리스트를 조회 중입니다."
-                />
+                ) : error ? (
 
-            ) : error ? (
+                    // API 조회 실패
+                    <ErrorMessage
+                        message={error}
+                        onRetry={retry}
+                    />
 
-                <ErrorMessage
-                    message={error}
-                    onRetry={retry}
-                />
+                ) : dates.length === 0 ||
+                    selectedSessionId == null ? (
 
-            ) : setlist.length === 0 ? (
+                    // 공연 회차 정보 없음
+                    <EmptyState
+                        message="공연 회차 정보가 확인되지 않았습니다."
+                    />
 
-                <EmptyState
-                    message="등록된 세트리스트가 없습니다."
-                />
+                ) : setlist.length === 0 ? (
 
-            ) : (
+                    // 세트리스트 미등록
+                    <EmptyState
+                        message="등록된 세트리스트가 없습니다."
+                    />
 
-                <div className="setlist-list">
+                ) : (
 
-                    {setlist.map(song => (
+                    // 정상 조회된 세트리스트
+                    setlist.map(song => (
 
                         <div
+
                             key={
                                 song.itemId ??
                                 song.setlistTrackId ??
                                 `${song.sessionKey ??
                                     song.sessionId}-${song.order}`
                             }
+
                             className="setlist-row"
+
                         >
 
                             {/* 실제 연주 순서 */}
                             <span>
+
                                 {song.order}
+
                             </span>
 
 
@@ -236,47 +264,53 @@ export default function SetlistSection({
 
                             ) : (
 
-                                // MusicBrainz 미연결 곡
+                                // 곡 정보 미연결
                                 <span>
+
                                     {song.title ?? "-"}
+
                                 </span>
 
                             )}
 
                         </div>
 
-                    ))}
+                    ))
 
-                </div>
+                )}
 
-            )}
+            </div>
 
 
             {/* ========================================
-                세트리스트 더보기
+                3. 세트리스트 더보기
+                버튼은 항상 표시
                 ======================================== */}
 
-            {!loading &&
-                !error &&
-                selectedSessionId != null &&
-                hasMore && (
+            <div className="setlist-more">
 
-                <div className="setlist-more">
+                <button
 
-                    <button
-                        type="button"
-                        onClick={toggleSetlist}
-                    >
+                    type="button"
 
-                        {showAll
-                            ? "세트리스트 접기"
-                            : "세트리스트 더보기"}
+                    onClick={toggleSetlist}
 
-                    </button>
+                    disabled={
+                        loading ||
+                        !!error ||
+                        selectedSessionId == null ||
+                        !hasMore
+                    }
 
-                </div>
+                >
 
-            )}
+                    {showAll
+                        ? "세트리스트 접기"
+                        : "세트리스트 더보기"}
+
+                </button>
+
+            </div>
 
         </section>
 

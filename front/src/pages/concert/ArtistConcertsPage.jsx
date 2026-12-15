@@ -33,10 +33,6 @@ export default function ArtistConcertsPage() {
     const { artistId } = useParams();
 
 
-    // ========================================
-    // Controller에서 데이터 가져오기
-    // ========================================
-
     const {
 
         // 아티스트 정보
@@ -101,12 +97,15 @@ export default function ArtistConcertsPage() {
         <div className="artist-concerts-page">
 
             {/* ========================================
-                아티스트 상세 화면으로 돌아가기
+                1. 아티스트 상세 화면으로 돌아가기
                 ======================================== */}
 
             <Link
+
                 to={`/artists/${artistId}`}
+
                 className="artist-concerts-back"
+
             >
 
                 ← 아티스트 상세
@@ -115,14 +114,18 @@ export default function ArtistConcertsPage() {
 
 
             {/* ========================================
-                아티스트 기본 정보
+                2. 아티스트 기본 정보
+                항상 표시
                 ======================================== */}
 
             {artist?.artistId ? (
 
                 <Link
+
                     to={`/artists/${artist.artistId}`}
+
                     className="artist-concerts-profile"
+
                 >
 
                     {artistProfile}
@@ -140,36 +143,37 @@ export default function ArtistConcertsPage() {
             )}
 
 
-            {/* 아티스트 조회 중 */}
-            {artistLoading && (
+            {/* 아티스트 조회 상태 */}
+            {artistLoading ? (
 
                 <Loading
                     message="아티스트 정보를 조회 중입니다."
                 />
 
-            )}
-
-
-            {/* 아티스트 조회 오류 */}
-            {!artistLoading && artistError && (
+            ) : artistError ? (
 
                 <ErrorMessage
+
                     message={artistError}
+
                     onRetry={retry}
+
                 />
 
-            )}
+            ) : null}
 
 
             {/* ========================================
-                공연 목록 제목
+                3. 공연 목록 제목
+                항상 표시
                 ======================================== */}
 
             <h3>공연 목록</h3>
 
 
             {/* ========================================
-                공연 유형 선택
+                4. 공연 유형 선택
+                항상 표시
                 ======================================== */}
 
             <div className="concert-type-tabs">
@@ -208,7 +212,8 @@ export default function ArtistConcertsPage() {
 
 
             {/* ========================================
-                아티스트별 공연 목록
+                5. 아티스트별 공연 목록
+                항상 표시
                 ======================================== */}
 
             <section className="artist-concerts-list">
@@ -227,30 +232,14 @@ export default function ArtistConcertsPage() {
                 ))}
 
 
-                {/* 공연 조회 중 */}
-                {loading && (
+                {/* 공연 조회 상태 */}
+                {loading ? (
 
                     <Loading
                         message="공연 정보를 조회 중입니다."
                     />
 
-                )}
-
-
-                {/* API 연동 대기 상태 */}
-                {!loading &&
-                    pending &&
-                    !error && (
-
-                    <EmptyState
-                        message="공연 정보를 불러올 수 없습니다."
-                    />
-
-                )}
-
-
-                {/* 공연 조회 오류 */}
-                {!loading && error && (
+                ) : error ? (
 
                     <ErrorMessage
 
@@ -260,14 +249,13 @@ export default function ArtistConcertsPage() {
 
                     />
 
-                )}
+                ) : pending ? (
 
+                    <EmptyState
+                        message="공연 정보를 불러올 수 없습니다."
+                    />
 
-                {/* 정상 조회 후 공연 정보 없음 */}
-                {!loading &&
-                    !pending &&
-                    !error &&
-                    concerts.length === 0 && (
+                ) : concerts.length === 0 ? (
 
                     <EmptyState
 
@@ -279,40 +267,40 @@ export default function ArtistConcertsPage() {
 
                     />
 
-                )}
+                ) : null}
 
             </section>
 
 
             {/* ========================================
-                공연 목록 더보기
+                6. 공연 목록 더보기
+                항상 표시
                 ======================================== */}
 
-            {hasMore &&
-                !pending &&
-                !error && (
+            <div className="concert-load-more">
 
-                <div className="concert-load-more">
+                <button
 
-                    <button
+                    type="button"
 
-                        type="button"
+                    onClick={loadMore}
 
-                        onClick={loadMore}
+                    disabled={
+                        loading ||
+                        pending ||
+                        !!error ||
+                        !hasMore
+                    }
 
-                        disabled={loading}
+                >
 
-                    >
+                    {loading
+                        ? "조회 중..."
+                        : "더보기"}
 
-                        {loading
-                            ? "조회 중..."
-                            : "더보기"}
+                </button>
 
-                    </button>
-
-                </div>
-
-            )}
+            </div>
 
         </div>
 
