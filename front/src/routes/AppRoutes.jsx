@@ -65,6 +65,10 @@ export default function AppRoutes() {
                 {/* SCR-007 공연 상세 화면 */}
                 <Route path="/concerts/:concertId" element={<ConcertDetailPage />} />
 
+                {/* 새로추가함 */}
+                {/* SCR-007 외부 공연 상세 화면 */}
+                <Route path="/concerts/external/:setlistId" element={<ConcertDetailPage />} />
+
                 {/* SCR-010 기록 상세 화면 */}
                 <Route path="/reviews/:reviewId" element={<ReviewDetailPage />} />
 

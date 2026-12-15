@@ -1,3 +1,4 @@
+
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 
@@ -107,10 +108,10 @@ export function useHomeController() {
 
             try {
 
+                // 회원 식별은 서버 세션에서 처리
                 const data = await getCalendarEvents(
                     dateRange.startDate,
-                    dateRange.endDate,
-                    memberId
+                    dateRange.endDate
                 );
 
                 if (active) {
@@ -123,11 +124,13 @@ export function useHomeController() {
             } catch (err) {
 
                 if (active) {
+
                     setCalendarError(
                         err.response?.data?.message ||
                         err.message ||
                         "일정 정보를 불러올 수 없습니다."
                     );
+
                 }
 
             } finally {
@@ -135,6 +138,7 @@ export function useHomeController() {
                 if (active) {
                     setCalendarLoading(false);
                 }
+
             }
         }
 
@@ -144,7 +148,13 @@ export function useHomeController() {
             active = false;
         };
 
-    }, [dateRange, memberId, authLoading, retryCount]);
+    }, [
+        dateRange,
+        memberId,
+        isLoggedIn,
+        authLoading,
+        retryCount
+    ]);
 
 
     // ========================================
@@ -169,27 +179,33 @@ export function useHomeController() {
 
             try {
 
-                const data = await getHomeSummary(memberId);
+                // 회원 식별은 서버 세션에서 처리
+                const data = await getHomeSummary();
 
                 if (active) {
 
                     setTickets(data.tickets);
                     setConcerts(data.concerts);
+
+                    // 회원 자신의 최근 후기
                     setReviews(
                         isLoggedIn ? data.reviews : []
                     );
 
                     setSummaryPending(data.pending);
+
                 }
 
             } catch (err) {
 
                 if (active) {
+
                     setSummaryError(
                         err.response?.data?.message ||
                         err.message ||
                         "일정 및 후기 정보를 불러올 수 없습니다."
                     );
+
                 }
 
             } finally {
@@ -197,6 +213,7 @@ export function useHomeController() {
                 if (active) {
                     setSummaryLoading(false);
                 }
+
             }
         }
 
@@ -206,13 +223,27 @@ export function useHomeController() {
             active = false;
         };
 
-    }, [memberId, isLoggedIn, authLoading, retryCount]);
+    }, [
+        memberId,
+        isLoggedIn,
+        authLoading,
+        retryCount
+    ]);
 
 
+    // ========================================
     // 로그아웃 시 즐겨찾기 필터 초기화
-    if (!isLoggedIn && favoriteOnly) {
-        setFavoriteOnly(false);
-    }
+    // ========================================
+
+    useEffect(() => {
+
+        if (!isLoggedIn) {
+            setFavoriteOnly(false);
+        }
+
+    }, [isLoggedIn]);
+
+
     // ========================================
     // 캘린더 검색 및 필터링
     // ========================================
@@ -246,12 +277,15 @@ export function useHomeController() {
     // 다가오는 예매 및 공연
     // ========================================
 
+    // 다가오는 예매 최대 5건
     const upcomingTickets = sortUpcomingSchedules(
         tickets,
         "startDate",
         isLoggedIn
     );
 
+
+    // 다가오는 공연 최대 5건
     const upcomingConcerts = sortUpcomingSchedules(
         concerts,
         "concertDate",
@@ -259,14 +293,21 @@ export function useHomeController() {
     );
 
 
+    // ========================================
     // 나의 최근 공연 후기
+    // ========================================
+
+    // 최근 공연 후기 최대 3건
     const recentReviews = getRecentReviews(
         reviews,
         isLoggedIn
     );
 
 
+    // ========================================
     // 조회 재시도
+    // ========================================
+
     function retry() {
 
         setRetryCount(previous => previous + 1);
@@ -312,6 +353,8 @@ export function useHomeController() {
         summaryPending,
         summaryError,
 
+        // 조회 재시도
         retry
+
     };
 }
