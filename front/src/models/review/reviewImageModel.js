@@ -323,7 +323,8 @@ export function replaceReviewImageUrls(content, uploadedUrls) {
 export async function prepareReviewContent(
     content,
     imageFiles,
-    uploadImage
+    uploadImage,
+    uploadedUrls = new Map()
 ) {
 
     const pendingImages = getPendingReviewImages(
@@ -331,10 +332,13 @@ export async function prepareReviewContent(
         imageFiles
     );
 
-    const uploadedUrls = new Map();
-
     // 신규 이미지 순차 업로드
     for (const { previewUrl, file } of pendingImages) {
+
+        // 이미 업로드한 이미지는 재사용
+        if (uploadedUrls.has(previewUrl)) {
+            continue;
+        }
 
         const uploadedUrl = await uploadImage(file);
 

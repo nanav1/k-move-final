@@ -39,6 +39,8 @@ public class ReviewService {
     private final ReviewTargetRepository targetRepository;
     private final CommunityService communityService;
 
+    private final ReviewPhotoService reviewPhotoService;
+
 
     // 1. 후기 등록
     @Transactional
@@ -49,6 +51,8 @@ public class ReviewService {
 
         // 로그인 회원 확인
         Member member = requireMember(principal);
+
+        reviewPhotoService.lockOwner(member.getId());
 
         // 본문 검증
         validateBody(request.bodyJson());
@@ -74,6 +78,9 @@ public class ReviewService {
 
         // DB 저장
         reviewRepository.save(review);
+
+        // 이미지 정보 동기화
+        reviewPhotoService.sync(review);
 
         // 저장된 후기 반환
         return toResponse(review, principal);
@@ -115,6 +122,8 @@ public class ReviewService {
 
         requireMember(principal);
 
+        reviewPhotoService.lockOwner(principal.id());
+
         Review review = findForUpdate(reviewId);
 
         // 작성자 본인 확인
@@ -150,7 +159,7 @@ public class ReviewService {
 
         // 이미지·곡별 감상 연동 전에는
         // 해당 데이터가 있는 기존 기록 수정 제한
-        if (hasDeferredNode(review.getBodyJson())) {
+        if (hasDeferredNode(review.getBodyJson(), false)) {
             throw new BusinessException(
                     ErrorCode.BAD_REQUEST);
         }
@@ -182,6 +191,9 @@ public class ReviewService {
         // DB 저장
         reviewRepository.save(review);
 
+        // 이미지정보 동기화
+        reviewPhotoService.sync(review);
+
         return toResponse(review, principal);
     }
 
@@ -195,17 +207,24 @@ public class ReviewService {
 
         requireMember(principal);
 
+        reviewPhotoService.lockOwner(principal.id());
+
         Review review = findForUpdate(reviewId);
 
         // 작성자 본인 확인
         requireOwner(review, principal);
 
-        // 첨부 파일 정리 기능 연동 전 삭제 제한
-        if (hasDeferredNode(review.getBodyJson())) {
+        // 아직 연동되지 않은 곡별 감상 삭제 제한
+        if (hasDeferredNode(review.getBodyJson(), false)) {
+
             throw new BusinessException(
                     ErrorCode.BAD_REQUEST);
         }
 
+        // 첨부 이미지 삭제 예약
+        reviewPhotoService.deleteAll(review);
+
+        // 후기 삭제
         reviewRepository.delete(review);
     }
 
@@ -418,7 +437,7 @@ public class ReviewService {
     }
 
 
-    // 본문 내부의 실제 텍스트 확인
+    // 본문 내부의 텍스트 또는 이미지 확인
     private boolean validateNode(
             Object value,
             int depth
@@ -434,17 +453,17 @@ public class ReviewService {
         }
 
         // 팀원 기능 연동 이후 허용할 노드
-        if ("image".equals(type)
-                || "trackReview".equals(type)) {
+        if ("trackReview".equals(type)) {
 
             throw new BusinessException(
                     ErrorCode.BAD_REQUEST);
         }
 
-        boolean hasText =
-                "text".equals(type)
+        boolean hasContent =
+                ("text".equals(type)
                         && node.get("text") instanceof String text
-                        && !text.isBlank();
+                        && !text.isBlank())
+                        || "image".equals(type);
 
         Object content = node.get("content");
 
@@ -456,33 +475,41 @@ public class ReviewService {
             }
 
             for (Object child : children) {
-                boolean childHasText =
+
+                boolean childHasContent =
                         validateNode(child, depth + 1);
 
-                hasText = hasText || childHasText;
+                hasContent = hasContent || childHasContent;
             }
         }
 
-        return hasText;
+        return hasContent;
     }
 
 
     // 아직 연동되지 않은 첨부·곡별 감상 존재 여부
-    private boolean hasDeferredNode(Object value) {
+    private boolean hasDeferredNode(
+            Object value,
+            boolean includeImages
+    ) {
 
         if (!(value instanceof Map<?, ?> node)) {
             return false;
         }
 
-        if ("image".equals(node.get("type"))
-                || "trackReview".equals(node.get("type"))) {
+        if ("trackReview".equals(node.get("type"))
+                || (includeImages
+                && "image".equals(node.get("type")))) {
+
             return true;
         }
 
-        if (node.get("content") instanceof List<?> children) {
+        if (node.get("content")
+                instanceof List<?> children) {
 
             for (Object child : children) {
-                if (hasDeferredNode(child)) {
+
+                if (hasDeferredNode(child, includeImages)) {
                     return true;
                 }
             }

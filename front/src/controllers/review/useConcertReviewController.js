@@ -62,6 +62,10 @@ export function useConcertReviewController() {
     // 첨부 이미지 파일 관리
     const imageFilesRef = useRef(new Map());
 
+
+    // 업로드 완료 이미지 주소 관리
+    const uploadedUrlsRef = useRef(new Map());
+
     // 조회 상태
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -104,7 +108,7 @@ export function useConcertReviewController() {
             isPublic,
             selectedSessionIds,
             trackGroups,
-        }),
+        }, imageFilesRef.current, uploadedUrlsRef.current),
 
         onSuccess: (review) => {
             navigate(`/reviews/${review.reviewId}`);
