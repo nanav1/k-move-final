@@ -5,6 +5,7 @@ import com.jpoparchive.back.common.exception.ErrorCode;
 import com.jpoparchive.back.external.musicbrainz.dto.MbSearchResponses;
 import com.jpoparchive.back.external.musicbrainz.dto.MbDetailResponses;
 import com.jpoparchive.back.external.common.http.ExternalRequestExecutor;
+import com.jpoparchive.back.external.common.http.RateLimiter;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -22,7 +23,7 @@ public class MusicBrainzClient {
 
 
     private static final long REQUEST_INTERVAL_MS = 1100L;
-    private long lastRequestTime = 0L;
+    private final RateLimiter rateLimiter = new RateLimiter(REQUEST_INTERVAL_MS);
 
     private final RestClient client = RestClient.builder()
             .baseUrl("https://musicbrainz.org/ws/2")
@@ -84,23 +85,19 @@ public class MusicBrainzClient {
     }
 
     // 공통 api 요청
-    private synchronized <T> T request(Class<T> responseType, String uri, Object... variables) {
+    private <T> T request(Class<T> responseType, String uri, Object... variables) {
 
         for (int i = 1; i<=3; i++) {
 
-            long waitTime = REQUEST_INTERVAL_MS - (System.currentTimeMillis() - lastRequestTime);
-            if(waitTime >0){
-                try {
-                    Thread.sleep(waitTime);
-                } catch (InterruptedException e){
-                    Thread.currentThread().interrupt();
-                    break;
-                }
+            try {
+                rateLimiter.acquire();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
             }
-            lastRequestTime = System.currentTimeMillis();
 
             try {
-                System.out.println(i+"번째 요청" + lastRequestTime);
+                System.out.println(i+"번째 요청 " + System.currentTimeMillis());
 
                 T result = requestExecutor.get(client, responseType, uri, variables);
                 System.out.println(i+"번째 요청 성공");
