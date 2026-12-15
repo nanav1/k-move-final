@@ -198,30 +198,3 @@
         overflow-y: auto;
     }
 }
-
-
-/* 화면 목록 열기·닫기 버튼 */
-.dev-screen-toggle {
-    width: 100%;
-    padding: 9px 6px;
-
-    background-color: #262626;
-    color: #ffffff;
-
-    border: 1px solid #525252;
-    border-radius: 5px;
-
-    font-size: 12px;
-    cursor: pointer;
-
-    transition: background-color 0.15s;
-}
-
-.dev-screen-toggle:hover {
-    background-color: #404040;
-}
-
-.dev-screen-toggle:focus-visible {
-    outline: 1px solid #fbbf24;
-    outline-offset: 2px;
-}
