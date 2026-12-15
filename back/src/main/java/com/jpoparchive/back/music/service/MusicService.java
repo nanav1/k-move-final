@@ -7,10 +7,9 @@ import com.jpoparchive.back.music.dto.SearchRequest;
 import com.jpoparchive.back.music.search.LuceneQueryBuilder;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.security.Key;
+import java.text.Normalizer;
+import java.util.*;
 
 @Service
 public class MusicService {
@@ -29,8 +28,17 @@ public class MusicService {
     }
     // 검색
     public Map<?,?> search(SearchRequest request){
+
+        String keyword = request.query();
+
+        // 검색어 정규화
+        keyword = Normalizer.normalize(keyword, Normalizer.Form.NFKC);
+        keyword = keyword.trim();
+        keyword = keyword.toLowerCase(Locale.ROOT);
+        keyword = keyword.replaceAll("\\s+"," ");
+
         String query = luceneQueryBuilder.build(
-                request.type(), request.query());
+                request.type(), keyword);
 
         System.out.println("최종 검색 조건: " + query);
         Map<?,?> result = musicBrainzClient.search(request.type(), query);
