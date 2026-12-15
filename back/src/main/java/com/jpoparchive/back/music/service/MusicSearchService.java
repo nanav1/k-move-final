@@ -10,10 +10,14 @@ import com.jpoparchive.back.music.dto.search.ArtistSearchItem;
 import com.jpoparchive.back.music.dto.search.SearchResponse;
 import com.jpoparchive.back.music.dto.search.SongSearchItem;
 import com.jpoparchive.back.music.search.LuceneQueryBuilder;
-import com.jpoparchive.back.music.search.SearchQueryNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+
+import com.jpoparchive.back.music.search.SearchCandidate;
+
+import com.jpoparchive.back.music.search.SearchKeywordExpander;
+import java.util.Set;
 
 import com.jpoparchive.back.music.util.MusicBrainzUtils;
 
@@ -27,8 +31,9 @@ public class MusicSearchService {
 
     private final MusicBrainzClient musicBrainzClient;
     private final LuceneQueryBuilder luceneQueryBuilder;
-    private final SearchQueryNormalizer searchQueryNormalizer;
+    private final SearchKeywordExpander searchKeywordExpander;
 
+    // 검색 요청 처리
     public SearchResponse<?> search(SearchRequest request) {
 
         String type = request.type();
@@ -41,8 +46,8 @@ public class MusicSearchService {
             throw new BusinessException(ErrorCode.BAD_REQUEST);
         }
 
-        String keyword = searchQueryNormalizer.normalize(request.query());
-        String query = luceneQueryBuilder.build(type, keyword);
+        Set<SearchCandidate> keywords = searchKeywordExpander.expand(type, request.query());
+        String query = luceneQueryBuilder.build(type, keywords);
 
         log.info("최종 검색 조건: {}", query);
 

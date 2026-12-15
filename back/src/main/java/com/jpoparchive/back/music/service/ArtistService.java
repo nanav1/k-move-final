@@ -20,20 +20,36 @@ public class ArtistService {
     private final MusicBrainzClient musicBrainzClient;
     private final MusicImageService musicImageService;
 
+    // 아티스트 상세 조회
     public ArtistDetailResponse getDetail(String mbid) {
+        ArtistResponse artist = getArtistInfo(mbid);
 
-        MbDetailResponses.Artist result = musicBrainzClient.getArtist(mbid);
+        List<AlbumSummary> recentAlbums =
+                getAlbums(mbid, 100, 0)
+                        .stream()
+                        .limit(3)
+                        .toList();
+
+        return new ArtistDetailResponse(artist, recentAlbums);
+    }
+
+    // 아티스트 기본 정보 조회
+    public ArtistResponse getArtistInfo(String mbid) {
+        MbDetailResponses.Artist result =
+                musicBrainzClient.getArtist(mbid);
 
         String spotifyUrl =
-                MusicBrainzUtils.findSpotifyUrl(result.relations(), "artist");
+                MusicBrainzUtils.findSpotifyUrl(
+                        result.relations(), "artist");
 
-        String imageUrl = musicImageService.getSpotifyImage(spotifyUrl);
+        String imageUrl =
+                musicImageService.getSpotifyImage(spotifyUrl);
 
         String begin = result.lifeSpan() == null
                 ? null
                 : result.lifeSpan().begin();
 
-        ArtistResponse artist = new ArtistResponse(
+        return new ArtistResponse(
                 result.id(),
                 result.name(),
                 result.country(),
@@ -42,31 +58,34 @@ public class ArtistService {
                 false,
                 getAliases(result.aliases())
         );
+    }
 
-        List<AlbumSummary> recentAlbums =
-                getRecentAlbums(result.releaseGroups());
+    // 아티스트 음반 목록 조회
+    public List<AlbumSummary> getAlbums(
+            String mbid, int limit, int offset) {
 
-        return new ArtistDetailResponse(artist, recentAlbums);
+        MbDetailResponses.ReleaseGroupList result =
+                musicBrainzClient.getArtistReleaseGroups(
+                        mbid, limit, offset);
+
+        return toAlbumSummaries(result.releaseGroups());
     }
 
     // 별칭 추출
-    private List<String> getAliases(List<MbDetailResponses.Alias> aliases) {
-
-        List<String> aliasList = new ArrayList<>();
+    private List<String> getAliases(
+            List<MbDetailResponses.Alias> aliases) {
 
         if (aliases == null) {
-            return aliasList;
+            return List.of();
         }
 
-        for (MbDetailResponses.Alias alias : aliases) {
-            aliasList.add(alias.name());
-        }
-
-        return aliasList;
+        return aliases.stream()
+                .map(MbDetailResponses.Alias::name)
+                .toList();
     }
 
-    // 최근 앨범 목록
-    private List<AlbumSummary> getRecentAlbums(
+    // 음반 목록 변환 및 정렬
+    private List<AlbumSummary> toAlbumSummaries(
             List<MbDetailResponses.ReleaseGroup> releaseGroups) {
 
         if (releaseGroups == null) {
@@ -81,26 +100,19 @@ public class ArtistService {
                 Comparator.nullsLast(Comparator.reverseOrder())
         ));
 
-        List<AlbumSummary> recentAlbums = new ArrayList<>();
-
-        for (int i = 0; i < Math.min(3, sortedAlbums.size()); i++) {
-
-            MbDetailResponses.ReleaseGroup album = sortedAlbums.get(i);
-
-            recentAlbums.add(new AlbumSummary(
-                    album.id(),
-                    album.title(),
-                    album.firstReleaseDate(),
-                    album.primaryType(),
-                    musicImageService.getAlbumCover(album.id())
-            ));
-        }
-
-        return recentAlbums;
+        return sortedAlbums.stream()
+                .map(album -> new AlbumSummary(
+                        album.id(),
+                        album.title(),
+                        album.firstReleaseDate(),
+                        album.primaryType(),
+                        musicImageService.getAlbumCover(album.id())
+                ))
+                .toList();
     }
 
+    // 활동 시작 연도 추출
     private Integer parseYear(String begin) {
-
         if (begin == null || begin.length() < 4) {
             return null;
         }

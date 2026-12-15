@@ -46,6 +46,14 @@ public final class MbDetailResponses {
             List<Release> releases
     ) {}
 
+    // 아티스트 음반 목록
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record ReleaseGroupList(
+            @JsonProperty("release-group-count") int count,
+            @JsonProperty("release-group-offset") int offset,
+            @JsonProperty("release-groups") List<ReleaseGroup> releaseGroups
+    ) {}
+
     // 발매판 정보
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Release(

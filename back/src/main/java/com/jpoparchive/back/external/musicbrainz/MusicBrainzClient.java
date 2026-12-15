@@ -63,15 +63,32 @@ public class MusicBrainzClient {
         );
     }
 
-    // 아티스트 상세 조회
+    // 아티스트 기본 정보 조회
     public MbDetailResponses.Artist getArtist(String mbid) {
         return cacheManager.get(
-                CacheType.SHORT,
-                cacheKey("artist-detail", mbid),
+                CacheType.LONG,
+                cacheKey("artist-info", mbid),
                 MbDetailResponses.Artist.class,
                 () -> request(MbDetailResponses.Artist.class,
                         "/artist/{mbid}?inc={inc}&fmt=json",
-                        mbid, "release-groups+aliases+url-rels")
+                        mbid, "aliases+url-rels")
+        );
+    }
+
+    // 아티스트 음반 목록 조회
+    public MbDetailResponses.ReleaseGroupList getArtistReleaseGroups(
+            String mbid, int limit, int offset) {
+
+        return cacheManager.get(
+                CacheType.SHORT,
+                cacheKey("artist-release-groups",
+                        mbid + ":" + limit + ":" + offset),
+                MbDetailResponses.ReleaseGroupList.class,
+                () -> request(MbDetailResponses.ReleaseGroupList.class,
+                        "/release-group?artist={mbid}&limit={limit}&offset={offset}&fmt=json",
+                        mbid, limit, offset),
+                result -> result.releaseGroups() != null
+                        && !result.releaseGroups().isEmpty()
         );
     }
 
