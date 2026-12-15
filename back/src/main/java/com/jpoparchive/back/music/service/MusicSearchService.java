@@ -32,6 +32,7 @@ public class MusicSearchService {
     private final MusicBrainzClient musicBrainzClient;
     private final LuceneQueryBuilder luceneQueryBuilder;
     private final SearchKeywordExpander searchKeywordExpander;
+    private final FavoriteLookupService favoriteLookupService;
 
     // 검색 요청 처리
     public SearchResponse<?> search(SearchRequest request) {
@@ -62,15 +63,21 @@ public class MusicSearchService {
     // 아티스트 검색
     private SearchResponse<ArtistSearchItem> searchArtists(String query) {
 
-        MbSearchResponses.ArtistSearch result = musicBrainzClient.searchArtists(query);
+        MbSearchResponses.ArtistSearch result =
+                musicBrainzClient.searchArtists(query);
+
+        Set<String> favoriteArtistIds =
+                favoriteLookupService.getFavoriteArtistIds();
+
         List<ArtistSearchItem> items = new ArrayList<>();
 
         for (MbSearchResponses.Artist data : result.artists()) {
+
             items.add(new ArtistSearchItem(
                     data.id(),
                     data.name(),
                     null,
-                    false
+                    favoriteArtistIds.contains(data.id())
             ));
         }
 

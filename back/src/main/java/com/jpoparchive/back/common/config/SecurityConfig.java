@@ -115,7 +115,10 @@ public class SecurityConfig {
                     "/api/auth/csrf",
                     "/api/auth/verification-status",
                     "/api/search",
-                    "/api/detail"
+                    "/api/detail",
+                    "/api/artists/*",
+                    "/api/artists/*/albums",
+                    "/api/artists/*/albums/recent"
             ).permitAll();
 
             auth.requestMatchers(

@@ -11,7 +11,6 @@ import java.util.TreeSet;
 public class LuceneQueryBuilder {
 
     private static final int ARTIST_BOOST = 3;
-    private static final int COUNTRY_BOOST = 3;
 
     // 단일 검색어 쿼리 생성
     public String build(String type, String query) {
@@ -40,6 +39,12 @@ public class LuceneQueryBuilder {
 
             conditions.add(condition);
 
+            if ("artist".equals(type)) {
+                conditions.add(
+                        "alias:\"" + escape(candidate.keyword()) + "\""
+                );
+            }
+
             if ("recording".equals(type)
                     && candidate.artistName() != null) {
 
@@ -55,18 +60,9 @@ public class LuceneQueryBuilder {
 
         String query = "(" + String.join(" OR ", conditions) + ")";
 
-        return applyCountryBoost(type, query);
-    }
-
-    // JP 가중치 적용
-    private String applyCountryBoost(String type, String query) {
-        if ("artist".equals(type) || "recording".equals(type)) {
-            return query + " AND (country:JP^"
-                    + COUNTRY_BOOST + " OR *:*)";
-        }
-
         return query;
     }
+
 
     // Lucene 특수문자 이스케이프
     private String escape(String keyword) {

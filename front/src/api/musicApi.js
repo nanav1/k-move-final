@@ -108,3 +108,21 @@ export async function getSong(songId) {
 
     return getMusicDetail("song", songId);
 }
+
+// 아티스트 기본 정보 독립 조회
+export async function getArtistInfo(artistId) {
+    const response = await api.get(
+        `/artists/${artistId}`
+    );
+
+    return response.data;
+}
+
+// 아티스트 최근 발매 앨범 독립 조회
+export async function getArtistRecentAlbums(artistId) {
+    const response = await api.get(
+        `/artists/${artistId}/albums/recent`
+    );
+
+    return response.data;
+}

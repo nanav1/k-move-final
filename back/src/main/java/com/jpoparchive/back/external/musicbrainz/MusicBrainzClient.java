@@ -112,7 +112,7 @@ public class MusicBrainzClient {
                 MbDetailResponses.Release.class,
                 () -> request(MbDetailResponses.Release.class,
                         "/release/{mbid}?inc={inc}&fmt=json",
-                        mbid, "recordings")
+                        mbid, "recordings+release-groups")
         );
     }
 
@@ -125,6 +125,32 @@ public class MusicBrainzClient {
                 () -> request(MbDetailResponses.Recording.class,
                         "/recording/{mbid}?inc={inc}&fmt=json",
                         mbid, "artist-credits+releases+release-groups+url-rels")
+        );
+    }
+
+    // 아티스트 음반 유형별 목록 조회
+    public MbDetailResponses.ReleaseGroupList getArtistReleaseGroups(
+            String mbid, String type, int limit, int offset) {
+
+        // 전체 조회는 기존 캐시 재사용
+        if ("all".equalsIgnoreCase(type)) {
+            return getArtistReleaseGroups(mbid, limit, offset);
+        }
+
+        return cacheManager.get(
+                CacheType.SHORT,
+                cacheKey(
+                        "artist-release-groups",
+                        mbid + ":" + type + ":" + limit + ":" + offset
+                ),
+                MbDetailResponses.ReleaseGroupList.class,
+                () -> request(
+                        MbDetailResponses.ReleaseGroupList.class,
+                        "/release-group?artist={mbid}&type={type}&limit={limit}&offset={offset}&fmt=json",
+                        mbid, type, limit, offset
+                ),
+                result -> result.releaseGroups() != null
+                        && !result.releaseGroups().isEmpty()
         );
     }
 

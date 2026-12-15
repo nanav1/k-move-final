@@ -1,255 +1,264 @@
-
 import "./Music.css";
 import { Link } from "react-router-dom";
-import { useArtistAlbumsController } from "../../controllers/music/useArtistAlbumsController";
+import { useArtistDetailController } from "../../controllers/music/useArtistDetailController";
 
+import ArtistCard from "../../components/music/ArtistCard";
+import ConcertCard from "../../components/music/ConcertCard";
 import AlbumCard from "../../components/music/AlbumCard";
+
 import EmptyState from "../../components/EmptyState";
 import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
 
-
-// ========================================
-// 앨범 유형
-// ========================================
-
-const albumTypes = [
-    { value: "all", label: "전체" },
-    { value: "Album", label: "Album" },
-    { value: "Single", label: "Single" },
-    { value: "EP", label: "EP" }
-];
-
-
-// SCR-025 아티스트별 앨범 목록 화면
-export default function ArtistAlbumsPage() {
+// SCR-003 아티스트 상세 화면
+export default function ArtistDetailPage() {
 
     const {
-
-        // 아티스트 정보
         artist,
+        artistLoading,
+        artistError,
+        retryArtist,
 
-        // 앨범 목록
-        albums,
+        upcomingConcerts,
+        upcomingLoading,
+        upcomingError,
+        retryUpcoming,
 
-        // 앨범 유형
-        type,
-        changeType,
+        pastConcerts,
+        pastLoading,
+        pastError,
+        retryPast,
 
-        // 더보기
-        hasMore,
-        loadMore,
+        recentAlbums,
+        albumLoading,
+        albumError,
+        retryAlbums
 
-        // 조회 상태
-        loading,
-        error,
-
-        // 재시도
-        retry
-
-    } = useArtistAlbumsController();
-
-
-    // ========================================
-    // 아티스트 기본 정보
-    // ========================================
-
-    const artistProfile = (
-
-        <>
-
-            <div className="music-search-image">
-
-                {artist?.imageUrl && (
-
-                    <img
-
-                        src={artist.imageUrl}
-
-                        alt={artist.name}
-
-                    />
-
-                )}
-
-            </div>
-
-            <h2>
-                {artist?.name ?? "-"}
-            </h2>
-
-        </>
-
-    );
-
+    } = useArtistDetailController();
 
     return (
 
-        <div className="artist-albums-page">
+        <div className="artist-detail-page">
 
             {/* ========================================
                 1. 아티스트 기본 정보
-                항상 표시
                 ======================================== */}
 
-            {artist?.artistId ? (
+            <ArtistCard
+                artist={artist}
+                detail={true}
+            />
 
-                <Link
-
-                    to={`/artists/${artist.artistId}`}
-
-                    className="artist-albums-profile"
-
-                >
-
-                    {artistProfile}
-
-                </Link>
-
-            ) : (
-
-                <div className="artist-albums-profile">
-
-                    {artistProfile}
-
-                </div>
-
-            )}
-
-
-            {/* ========================================
-                2. 앨범 목록 제목
-                항상 표시
-                ======================================== */}
-
-            <h3>앨범 목록</h3>
-
-
-            {/* ========================================
-                3. 앨범 유형 필터
-                항상 표시
-                ======================================== */}
-
-            <div className="album-type-tabs">
-
-                {albumTypes.map(item => (
-
-                    <button
-
-                        key={item.value}
-
-                        type="button"
-
-                        className={
-                            type === item.value
-                                ? "active"
-                                : ""
-                        }
-
-                        aria-pressed={
-                            type === item.value
-                        }
-
-                        onClick={() =>
-                            changeType(item.value)
-                        }
-
-                    >
-
-                        {item.label}
-
-                    </button>
-
-                ))}
-
-            </div>
-
-
-            {/* ========================================
-                4. 앨범 목록
-                조회 상태에 따라 내부 내용 변경
-                ======================================== */}
-
-            <div className="artist-albums-grid">
-
-                {/* 정상 조회된 앨범 목록 */}
-                {albums.map(album => (
-
-                    <AlbumCard
-
-                        key={album.albumId}
-
-                        album={album}
-
-                        grid={true}
-
-                    />
-
-                ))}
-
-            </div>
-
-
-            {/* 앨범 조회 상태 */}
-            {loading ? (
+            {/* 아티스트 조회 상태 */}
+            {artistLoading ? (
 
                 <Loading
-                    message="앨범 정보를 조회 중입니다."
+                    message="아티스트 정보를 조회 중입니다."
                 />
 
-            ) : error ? (
+            ) : artistError ? (
 
                 <ErrorMessage
-
-                    message={error}
-
-                    onRetry={retry}
-
-                />
-
-            ) : !artist ? (
-
-                <EmptyState
-                    message="아티스트 정보를 불러올 수 없습니다."
-                />
-
-            ) : albums.length === 0 ? (
-
-                <EmptyState
-                    message="앨범 정보가 없습니다."
+                    message={artistError}
+                    onRetry={retryArtist}
                 />
 
             ) : null}
 
 
             {/* ========================================
-                5. 앨범 목록 더보기
-                항상 표시
+                2. 공연 영역
                 ======================================== */}
 
-            <div className="album-load-more">
+            <section className="artist-detail-section">
 
-                <button
+                <div className="artist-section-header">
 
-                    type="button"
+                    <h3>공연</h3>
 
-                    onClick={loadMore}
+                    {/* 아티스트별 전체 공연 목록 이동 */}
+                    {artist?.artistId ? (
 
-                    disabled={
-                        loading ||
-                        !!error ||
-                        !hasMore
-                    }
+                        <Link
+                            to={`/artists/${artist.artistId}/concerts`}
+                        >
+                            전체 공연 보기
+                        </Link>
 
-                >
+                    ) : (
 
-                    {loading
-                        ? "조회 중..."
-                        : "더보기"}
+                        <span>전체 공연 보기</span>
 
-                </button>
+                    )}
 
-            </div>
+                </div>
+
+                <div className="artist-concert-grid">
+
+                    {/* ========================================
+                        다가오는 공연
+                        ======================================== */}
+
+                    <div className="artist-concert-section">
+
+                        <h4>다가오는 공연</h4>
+
+                        {upcomingLoading ? (
+
+                            <Loading
+                                message="공연 정보를 조회 중입니다."
+                            />
+
+                        ) : upcomingError ? (
+
+                            <ErrorMessage
+                                message="다가오는 공연 정보를 불러올 수 없습니다."
+                                onRetry={retryUpcoming}
+                            />
+
+                        ) : upcomingConcerts.length === 0 ? (
+
+                            <EmptyState
+                                message="다가오는 공연이 없습니다."
+                            />
+
+                        ) : (
+
+                            upcomingConcerts.map(concert => (
+
+                                <ConcertCard
+                                    key={
+                                        concert.concertKey ??
+                                        concert.concertId
+                                    }
+                                    concert={concert}
+                                />
+
+                            ))
+
+                        )}
+
+                    </div>
+
+
+                    {/* ========================================
+                        지난 공연
+                        ======================================== */}
+
+                    <div className="artist-concert-section">
+
+                        <h4>지난 공연</h4>
+
+                        {pastLoading ? (
+
+                            <Loading
+                                message="공연 정보를 조회 중입니다."
+                            />
+
+                        ) : pastError ? (
+
+                            <ErrorMessage
+                                message="지난 공연 정보를 불러올 수 없습니다."
+                                onRetry={retryPast}
+                            />
+
+                        ) : pastConcerts.length === 0 ? (
+
+                            <EmptyState
+                                message="지난 공연이 없습니다."
+                            />
+
+                        ) : (
+
+                            pastConcerts.map(concert => (
+
+                                <ConcertCard
+                                    key={
+                                        concert.concertKey ??
+                                        concert.setlistId ??
+                                        concert.concertId
+                                    }
+                                    concert={concert}
+                                />
+
+                            ))
+
+                        )}
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            {/* ========================================
+                3. 최근 발매 앨범
+                ======================================== */}
+
+            <section className="artist-detail-section">
+
+                <div className="artist-section-header">
+
+                    <h3>최근 발매 앨범</h3>
+
+                    {/* 아티스트별 전체 앨범 목록 이동 */}
+                    {artist?.artistId ? (
+
+                        <Link
+                            to={`/artists/${artist.artistId}/albums`}
+                        >
+                            전체 앨범 보기
+                        </Link>
+
+                    ) : (
+
+                        <span>전체 앨범 보기</span>
+
+                    )}
+
+                </div>
+
+
+                {/* 앨범 조회 상태 및 목록 */}
+                {albumLoading ? (
+
+                    <Loading
+                        message="앨범 정보를 조회 중입니다."
+                    />
+
+                ) : albumError ? (
+
+                    <ErrorMessage
+                        message="앨범 정보를 불러올 수 없습니다."
+                        onRetry={retryAlbums}
+                    />
+
+                ) : recentAlbums.length === 0 ? (
+
+                    <EmptyState
+                        message="발매 앨범이 없습니다."
+                    />
+
+                ) : (
+
+                    <div className="artist-album-grid">
+
+                        {recentAlbums.map(album => (
+
+                            <AlbumCard
+                                key={album.albumId}
+                                album={album}
+                                grid={true}
+                            />
+
+                        ))}
+
+                    </div>
+
+                )}
+
+            </section>
 
         </div>
 

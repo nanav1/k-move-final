@@ -17,6 +17,8 @@ public final class MbDetailResponses {
             String id,
             String name,
             String country,
+            String type,
+            String disambiguation,
             @JsonProperty("life-span") LifeSpan lifeSpan,
             List<Alias> aliases,
             List<Relation> relations
@@ -66,9 +68,12 @@ public final class MbDetailResponses {
             List<Medium> media
     ) {}
 
+    // 디스크 정보
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Medium(
             Integer position,
+            String format,
+            @JsonProperty("track-count") Integer trackCount,
             List<Track> tracks
     ) {}
 
