@@ -1,3 +1,4 @@
+
 /* SCR-002 음악 검색 결과 화면 */
 
 /* 전체 화면 영역 */
@@ -413,5 +414,31 @@
 .music-review-section .review-write-button:disabled {
     border: none;
     background-color: #cbd5e1;
+    cursor: not-allowed;
+}
+
+
+
+
+/* =================================
+   API 미연동 및 데이터 조회 상태 UI
+   SCR-003, SCR-005, SCR-025
+   ================================= */
+
+/* 앨범 목록 조회 상태 박스
+   로딩, 조회 실패, 데이터 없음 상태에 적용 */
+.artist-detail-section > .status-message,
+.song-detail-section > .status-message,
+.artist-albums-page > .status-message {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    min-height: 160px;
+    box-sizing: border-box;
+}
+
+/* 앨범 더보기 버튼 비활성화 */
+.album-load-more button:disabled {
+    opacity: 0.6;
     cursor: not-allowed;
 }
