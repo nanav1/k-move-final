@@ -23,6 +23,9 @@ import { saveReview } from
 // SCR-009 음악 감상 작성 Controller
 export function useMusicReviewController() {
 
+    const navigate = useNavigate();
+
+
     // URL 파라미터
     const [searchParams] = useSearchParams();
     const { reviewId } = useParams();
