@@ -118,7 +118,7 @@ export function useMusicReviewController() {
             content,
             isPublic,
             trackGroups,
-        }),
+        }, imageFilesRef.current),
 
         onSuccess: (review) => {
             navigate(`/reviews/${review.reviewId}`);

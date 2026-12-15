@@ -14,6 +14,12 @@ import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
+
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.S3Object;
+
 import java.io.IOException;
 
 @Service
@@ -29,18 +35,37 @@ public class R2StorageService {
     @Value("${app.r2.bucket}")
     private String bucket;
 
-    public String upload(String objectKey, MultipartFile file)
-            throws IOException {
+    // MultipartFile 업로드
+    public String upload(
+            String objectKey,
+            MultipartFile file
+    ) throws IOException {
 
-        PutObjectRequest request = PutObjectRequest.builder()
-                .bucket(bucket)
-                .key(objectKey)
-                .contentType(file.getContentType())
-                .build();
+        return upload(
+                objectKey,
+                file.getBytes(),
+                file.getContentType()
+        );
+    }
+
+
+    // 이미지 바이너리 데이터 업로드
+    public String upload(
+            String objectKey,
+            byte[] bytes,
+            String contentType
+    ) {
+
+        PutObjectRequest request =
+                PutObjectRequest.builder()
+                        .bucket(bucket)
+                        .key(objectKey)
+                        .contentType(contentType)
+                        .build();
 
         s3Client.putObject(
                 request,
-                RequestBody.fromBytes(file.getBytes())
+                RequestBody.fromBytes(bytes)
         );
 
         return objectKey;
@@ -57,6 +82,7 @@ public class R2StorageService {
         return s3Client.getObject(request);
     }
 
+    // 삭제
     public void delete(String objectKey) {
 
         DeleteObjectRequest request = DeleteObjectRequest.builder()
@@ -65,5 +91,42 @@ public class R2StorageService {
                 .build();
 
         s3Client.deleteObject(request);
+    }
+
+    // 실제 파일 존재 여부 확인
+    public boolean exists(String objectKey) {
+
+        try {
+            s3Client.headObject(
+                    HeadObjectRequest.builder()
+                            .bucket(bucket)
+                            .key(objectKey)
+                            .build()
+            );
+
+            return true;
+
+        } catch (S3Exception e) {
+
+            if (e.statusCode() == 404) {
+                return false;
+            }
+
+            throw e;
+        }
+    }
+
+    // 후기 이미지 목록 조회
+    public Iterable<S3Object> listReviewImages() {
+
+        ListObjectsV2Request request =
+                ListObjectsV2Request.builder()
+                        .bucket(bucket)
+                        .prefix("reviews/")
+                        .build();
+
+        return s3Client
+                .listObjectsV2Paginator(request)
+                .contents();
     }
 }

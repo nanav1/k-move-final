@@ -104,7 +104,7 @@ export function useConcertReviewController() {
             isPublic,
             selectedSessionIds,
             trackGroups,
-        }),
+        }, imageFilesRef.current),
 
         onSuccess: (review) => {
             navigate(`/reviews/${review.reviewId}`);
