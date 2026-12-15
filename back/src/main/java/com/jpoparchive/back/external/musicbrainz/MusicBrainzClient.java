@@ -2,6 +2,7 @@ package com.jpoparchive.back.external.musicbrainz;
 
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
+import com.jpoparchive.back.external.musicbrainz.dto.MbSearchResponses;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -24,21 +25,36 @@ public class MusicBrainzClient {
 
     // 검색
     public Map<?,?> search(String type, String query){
-        return request("/{type}?query={query}&fmt=json", type, query);
+        return request(Map.class, "/{type}?query={query}&fmt=json", type, query);
     }
+    public MbSearchResponses.ArtistSearch searchArtists(String query) {
+        return request(MbSearchResponses.ArtistSearch.class,
+                "/artist?query={query}&fmt=json", query);
+    }
+
+    public MbSearchResponses.ReleaseGroupSearch searchReleaseGroups(String query) {
+        return request(MbSearchResponses.ReleaseGroupSearch.class,
+                "/release-group?query={query}&fmt=json", query);
+    }
+
+    public MbSearchResponses.RecordingSearch searchRecordings(String query) {
+        return request(MbSearchResponses.RecordingSearch.class,
+                "/recording?query={query}&fmt=json", query);
+    }
+
     // 기본 정보만 조회
     public Map<?,?> detail(String type, String mbid){
-        return request("/{type}/{mbid}?fmt=json",type, mbid);
+        return request(Map.class, "/{type}/{mbid}?fmt=json",type, mbid);
     }
     // 추가 정보 포함 상세 조회
     public Map<?,?> detail(String type, String mbid, String inc) {
-        return request(
+        return request(Map.class,
                 "/{type}/{mbid}?inc={inc}&fmt=json",
                 type, mbid, inc);
     }
 
     // 공통 api 요청
-    private synchronized Map<?,?> request(String uri, Object... variables) {
+    private synchronized <T> T request(Class<T> responseType, String uri, Object... variables) {
 
         for (int i = 1; i<=3; i++) {
 
@@ -56,10 +72,10 @@ public class MusicBrainzClient {
             try {
                 System.out.println(i+"번째 요청" + lastRequestTime);
 
-                Map<?,?> result = client.get()
+                T result = client.get()
                         .uri(uri, variables)
                         .retrieve()
-                        .body(Map.class);
+                        .body(responseType);
                 System.out.println(i+"번째 요청 성공");
 
                 return result;

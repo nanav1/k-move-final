@@ -2,7 +2,9 @@ package com.jpoparchive.back.music.service;
 
 import com.jpoparchive.back.external.coverart.CoverArtClient;
 import com.jpoparchive.back.external.musicbrainz.MusicBrainzClient;
+import com.jpoparchive.back.external.musicbrainz.dto.MbSearchResponses;
 import com.jpoparchive.back.external.spotify.SpotifyClient;
+import com.jpoparchive.back.external.spotify.dto.SpotifyOEmbedResponse;
 import com.jpoparchive.back.music.dto.SearchRequest;
 import com.jpoparchive.back.music.search.LuceneQueryBuilder;
 import org.springframework.stereotype.Service;
@@ -41,18 +43,15 @@ public class MusicService {
                 request.type(), keyword);
 
         System.out.println("최종 검색 조건: " + query);
-        Map<?,?> result = musicBrainzClient.search(request.type(), query);
         if ("artist".equals(request.type())) {
-            List<?> artists = (List<?>) result.get("artists");
-
+            MbSearchResponses.ArtistSearch result = musicBrainzClient.searchArtists(query);
             List<Map<String, Object>> items = new ArrayList<>();
 
-            for (Object item : artists) {
-                Map<?,?> data = (Map<?,?>) item;
+            for (MbSearchResponses.Artist data : result.artists()) {
                 Map<String, Object> artist = new LinkedHashMap<>();
 
-                artist.put("artistId", data.get("id"));
-                artist.put("name", data.get("name"));
+                artist.put("artistId", data.id());
+                artist.put("name", data.name());
                 artist.put("imageUrl", null);
                 artist.put("isFavorite", false);
 
@@ -64,23 +63,18 @@ public class MusicService {
 
         // 앨범 검색
         if ("release-group".equals(request.type())) {
-            List<?> releaseGroups = (List<?>) result.get("release-groups");
+            MbSearchResponses.ReleaseGroupSearch result = musicBrainzClient.searchReleaseGroups(query);
             List<Map<String, Object>> items = new ArrayList<>();
 
-            for (Object item : releaseGroups) {
-                Map<?,?> data = (Map<?,?>) item;
-
-                List<?> artistCredits = (List<?>) data.get("artist-credit");
-                Map<?,?> artistCredit = (Map<?,?>) artistCredits.get(0);
-                Map<?,?> artist = (Map<?,?>) artistCredit.get("artist");
-
+            for (MbSearchResponses.ReleaseGroup data : result.releaseGroups()) {
+                MbSearchResponses.Artist artist = data.artistCredits().get(0).artist();
                 Map<String, Object> album = new LinkedHashMap<>();
 
-                album.put("albumId", data.get("id"));
-                album.put("title", data.get("title"));
-                album.put("releaseDate", data.get("first-release-date"));
-                album.put("artistId", artist.get("id"));
-                album.put("artistName", artist.get("name"));
+                album.put("albumId", data.id());
+                album.put("title", data.title());
+                album.put("releaseDate", data.firstReleaseDate());
+                album.put("artistId", artist.id());
+                album.put("artistName", artist.name());
                 album.put("imageUrl", null);
 
                 items.add(album);
@@ -91,29 +85,24 @@ public class MusicService {
 
         // 곡 검색
         if ("recording".equals(request.type())) {
-            List<?> recordings = (List<?>) result.get("recordings");
+            MbSearchResponses.RecordingSearch result = musicBrainzClient.searchRecordings(query);
             List<Map<String, Object>> items = new ArrayList<>();
 
-            for (Object item : recordings) {
-                Map<?,?> data = (Map<?,?>) item;
-
-                List<?> artistCredits = (List<?>) data.get("artist-credit");
-                Map<?,?> artistCredit = (Map<?,?>) artistCredits.get(0);
-                Map<?,?> artist = (Map<?,?>) artistCredit.get("artist");
-
+            for (MbSearchResponses.Recording data : result.recordings()) {
+                MbSearchResponses.Artist artist = data.artistCredits().get(0).artist();
                 Map<String, Object> song = new LinkedHashMap<>();
 
-                song.put("songId", data.get("id"));
-                song.put("title", data.get("title"));
-                song.put("artistId", artist.get("id"));
-                song.put("artistName", artist.get("name"));
+                song.put("songId", data.id());
+                song.put("title", data.title());
+                song.put("artistId", artist.id());
+                song.put("artistName", artist.name());
 
                 items.add(song);
             }
 
             return Map.of("items", items);
         }
-        return result;
+        return musicBrainzClient.search(request.type(), query);
     }
     // 상세 검색
     public Map<?,?> detail(String type, String mbid){
@@ -141,8 +130,8 @@ public class MusicService {
             String imageUrl = null;
 
             if (spotifyUrl != null) {
-                Map<?,?> spotify = spotifyClient.getImage(spotifyUrl);
-                imageUrl = (String) spotify.get("thumbnail_url");
+                SpotifyOEmbedResponse spotify = spotifyClient.getImage(spotifyUrl);
+                imageUrl = spotify.thumbnailUrl();
             }
 
             System.out.println(imageUrl);
@@ -307,8 +296,8 @@ public class MusicService {
             String imageUrl = null;
 
             if (spotifyUrl != null) {
-                Map<?,?> spotify = spotifyClient.getImage(spotifyUrl);
-                imageUrl = (String) spotify.get("thumbnail_url");
+                SpotifyOEmbedResponse spotify = spotifyClient.getImage(spotifyUrl);
+                imageUrl = spotify.thumbnailUrl();
             }
 
             List<?> artistCredits = (List<?>) result.get("artist-credit");
