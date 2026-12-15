@@ -4,6 +4,7 @@ import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
 import com.jpoparchive.back.external.musicbrainz.dto.MbSearchResponses;
 import com.jpoparchive.back.external.musicbrainz.dto.MbDetailResponses;
+import com.jpoparchive.back.external.common.http.ExternalRequestExecutor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -12,6 +13,13 @@ import java.util.Map;
 
 @Component
 public class MusicBrainzClient {
+
+    private final ExternalRequestExecutor requestExecutor;
+
+    public MusicBrainzClient(ExternalRequestExecutor requestExecutor) {
+        this.requestExecutor = requestExecutor;
+    }
+
 
     private static final long REQUEST_INTERVAL_MS = 1100L;
     private long lastRequestTime = 0L;
@@ -94,10 +102,7 @@ public class MusicBrainzClient {
             try {
                 System.out.println(i+"번째 요청" + lastRequestTime);
 
-                T result = client.get()
-                        .uri(uri, variables)
-                        .retrieve()
-                        .body(responseType);
+                T result = requestExecutor.get(client, responseType, uri, variables);
                 System.out.println(i+"번째 요청 성공");
 
                 return result;
