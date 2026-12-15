@@ -2,43 +2,80 @@ package com.jpoparchive.back.external.musicbrainz.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.util.List;
 
-/** External MusicBrainz lookup responses. */
+// MusicBrainz 상세 조회 응답 DTO
 public final class MbDetailResponses {
-    private MbDetailResponses() {}
+
+    private MbDetailResponses() {
+    }
+
+    // 아티스트 상세 정보
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Artist(
+            String id,
+            String name,
+            String country,
+            @JsonProperty("life-span") LifeSpan lifeSpan,
+            List<Alias> aliases,
+            List<Relation> relations,
+            @JsonProperty("release-groups") List<ReleaseGroup> releaseGroups
+    ) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Artist(String id, String name, String country,
-            @JsonProperty("life-span") LifeSpan lifeSpan,
-            List<Alias> aliases, List<Relation> relations,
-            @JsonProperty("release-groups") List<ReleaseGroup> releaseGroups) {}
-    @JsonIgnoreProperties(ignoreUnknown = true)
     public record LifeSpan(String begin) {}
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Alias(String name) {}
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Relation(Url url) {}
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Url(String resource) {}
+
+    // 앨범 상세 정보
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ReleaseGroup(String id, String title,
+    public record ReleaseGroup(
+            String id,
+            String title,
             @JsonProperty("first-release-date") String firstReleaseDate,
             @JsonProperty("primary-type") String primaryType,
             @JsonProperty("artist-credit") List<MbSearchResponses.ArtistCredit> artistCredits,
-            List<Release> releases) {}
+            List<Release> releases
+    ) {}
+
+    // 발매판 정보
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Release(String id,
+    public record Release(
+            String id,
             @JsonProperty("release-group") ReleaseGroup releaseGroup,
-            List<Medium> media) {}
+            List<Medium> media
+    ) {}
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Medium(Integer position, List<Track> tracks) {}
+
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Track(String id, String number, Integer position, String title,
-            Long length, Recording recording) {}
+    public record Track(
+            String id,
+            String number,
+            Integer position,
+            String title,
+            Long length,
+            Recording recording
+    ) {}
+
+    // 곡 상세 정보
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Recording(String id, String title, Long length,
+    public record Recording(
+            String id,
+            String title,
+            Long length,
             @JsonProperty("first-release-date") String firstReleaseDate,
             @JsonProperty("artist-credit") List<MbSearchResponses.ArtistCredit> artistCredits,
-            List<Relation> relations, List<Release> releases) {}
+            List<Relation> relations,
+            List<Release> releases
+    ) {}
 }

@@ -5,4 +5,5 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record SpotifyOEmbedResponse(
-        @JsonProperty("thumbnail_url") String thumbnailUrl) {}
+        @JsonProperty("thumbnail_url") String thumbnailUrl
+) {}
