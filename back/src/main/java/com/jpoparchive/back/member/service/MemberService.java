@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import com.jpoparchive.back.member.dto.DeleteMemberRequest;
 import com.jpoparchive.back.member.repository.EmailVerificationTokenRepository;
 import com.jpoparchive.back.member.repository.FavoriteRepository;
+import com.jpoparchive.back.review.repository.ReviewRepository;
 
 // 회원 정보 관리
 @Service
@@ -29,6 +30,7 @@ public class MemberService {
     private final EmailVerificationTokenRepository tokenRepository;
     private final ProfileImageService profileImageService;
     private final FavoriteRepository favoriteRepository;
+    private final ReviewRepository reviewRepository;
 
 
     // 현재 로그인 회원 정보 조회
@@ -271,6 +273,14 @@ public class MemberService {
 
         // 회원의 즐겨찾기 전체 삭제
         favoriteRepository.deleteAllByMemberId(member.getId());
+
+        // 회원이 작성한 후기 전체 삭제
+        reviewRepository.deleteAll(
+                reviewRepository.findAllByMember_Id(
+                        member.getId())
+        );
+
+        reviewRepository.flush();
 
         // 8. 회원 정보 삭제
         memberRepository.delete(member);
