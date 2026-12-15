@@ -3,6 +3,7 @@ package com.jpoparchive.back.external.musicbrainz;
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
 import com.jpoparchive.back.external.musicbrainz.dto.MbSearchResponses;
+import com.jpoparchive.back.external.musicbrainz.dto.MbDetailResponses;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -40,6 +41,27 @@ public class MusicBrainzClient {
     public MbSearchResponses.RecordingSearch searchRecordings(String query) {
         return request(MbSearchResponses.RecordingSearch.class,
                 "/recording?query={query}&fmt=json", query);
+    }
+
+    public MbDetailResponses.Artist getArtist(String mbid) {
+        return request(MbDetailResponses.Artist.class,
+                "/artist/{mbid}?inc={inc}&fmt=json", mbid, "release-groups+aliases+url-rels");
+    }
+
+    public MbDetailResponses.ReleaseGroup getReleaseGroup(String mbid) {
+        return request(MbDetailResponses.ReleaseGroup.class,
+                "/release-group/{mbid}?inc={inc}&fmt=json", mbid, "artist-credits+releases+media");
+    }
+
+    public MbDetailResponses.Release getRelease(String mbid) {
+        return request(MbDetailResponses.Release.class,
+                "/release/{mbid}?inc={inc}&fmt=json", mbid, "recordings");
+    }
+
+    public MbDetailResponses.Recording getRecording(String mbid) {
+        return request(MbDetailResponses.Recording.class,
+                "/recording/{mbid}?inc={inc}&fmt=json", mbid,
+                "artist-credits+releases+release-groups+url-rels");
     }
 
     // 기본 정보만 조회
