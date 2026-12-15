@@ -1,0 +1,542 @@
+/* =================================
+   1. 음악 카드 공통 디자인
+   ================================= */
+
+/* 개별 카드 영역 */
+.music-search-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.music-search-row:last-child {
+    border-bottom: none;
+}
+
+/* 개별 검색 결과 */
+.music-search-item {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 16px;
+    padding: 12px;
+    text-decoration: none;
+    color: inherit;
+}
+
+/* 마우스를 올렸을 때 */
+.music-search-item:hover {
+    background-color: #f1f5f9;
+}
+
+/* 이미지 및 아이콘 영역 */
+.music-search-image {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    background-color: #eff6ff;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #6095dc;
+    overflow: hidden;
+}
+
+/* 실제 이미지 */
+.music-search-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 음악 정보 영역 */
+.music-search-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 4px;
+}
+
+/* 음악 이름 */
+.music-search-info strong {
+    font-size: 15px;
+    color: #1e293b;
+}
+
+/* 부가 정보 */
+.music-search-info span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+/* 오른쪽 이동 화살표 */
+.music-search-item > svg {
+    width: 18px;
+    height: 18px;
+    color: #94a3b8;
+}
+
+
+/* =================================
+   2. 아티스트 상세 카드
+   ================================= */
+
+.artist-detail-card {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 24px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+/* 상세 프로필 이미지 */
+.artist-detail-card .music-search-image {
+    width: 120px;
+    height: 120px;
+}
+
+.artist-detail-card .music-search-image svg {
+    width: 56px;
+    height: 56px;
+}
+
+/* 아티스트 이름 */
+.artist-detail-card h2 {
+    font-size: 28px;
+    margin: 0;
+    color: #1e293b;
+}
+
+/* 상세 정보 영역 */
+.artist-detail-card .music-search-info {
+    align-items: flex-start;
+    gap: 8px;
+}
+
+
+/* =================================
+   3. 앨범 카드
+   ================================= */
+
+.album-grid-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.album-grid-card .music-search-image {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+}
+
+.album-grid-card:hover strong {
+    color: #2563eb;
+}
+
+
+/* =================================
+   4. 즐겨찾기 버튼
+   ================================= */
+
+.music-favorite-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin-right: 12px;
+    background-color: transparent;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    color: #64748b;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.music-favorite-button:hover {
+    color: #ef4444;
+}
+
+.music-favorite-button:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+
+
+
+
+/* =================================
+   5. 공연 공통 카드
+   ================================= */
+
+.concert-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.concert-card:last-child {
+    border-bottom: none;
+}
+
+.concert-card:hover {
+    background-color: #f1f5f9;
+}
+
+/* 공연 대표 이미지 */
+.concert-card-image {
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+    background-color: #f1f5f9;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.concert-card-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* 공연 정보 */
+.concert-card-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 4px;
+}
+
+/* 공연명 */
+.concert-card-info strong {
+    font-size: 14px;
+    color: #1e293b;
+}
+
+/* 공연 일시 및 장소 */
+.concert-card-info span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+
+
+
+/* =================================
+   6. 앨범 상세 카드 (SCR-004)
+   ================================= */
+
+.album-detail-card {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 24px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+/* 앨범 커버 이미지 */
+.album-detail-card .music-search-image {
+    width: 160px;
+    height: 160px;
+}
+
+.album-detail-card .music-search-image svg {
+    width: 64px;
+    height: 64px;
+}
+
+/* 앨범명 */
+.album-detail-card h2 {
+    font-size: 28px;
+    margin: 0;
+    color: #1e293b;
+}
+
+/* 앨범 정보 영역 */
+.album-detail-card .music-search-info {
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* 아티스트 이동 링크 */
+.album-detail-card a {
+    color: #3565a8;
+    text-decoration: none;
+}
+
+.album-detail-card a:hover {
+    text-decoration: underline;
+}
+
+/* 모바일 */
+@media (max-width: 768px) {
+    .album-detail-card {
+        gap: 16px;
+        padding: 16px;
+    }
+
+    .album-detail-card .music-search-image {
+        width: 100px;
+        height: 100px;
+    }
+
+    .album-detail-card h2 {
+        font-size: 22px;
+    }
+}
+
+
+
+
+
+/* =================================
+   7. 앨범 수록곡 (SCR-004)
+   ================================= */
+
+.album-track-row {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 60px;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.album-track-row:last-child {
+    border-bottom: none;
+}
+
+.album-track-row:hover {
+    background-color: #f1f5f9;
+}
+
+/* 트랙 번호 및 재생 시간 */
+.album-track-row span {
+    font-size: 13px;
+    color: #64748b;
+    text-align: center;
+}
+
+/* 곡명 */
+.album-track-row strong {
+    font-size: 14px;
+    color: #1e293b;
+    overflow-wrap: anywhere;
+}
+
+
+/* 수록곡 목록 헤더 */
+.album-track-header {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 60px;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.album-track-header span:first-child,
+.album-track-header span:last-child {
+    text-align: center;
+}
+
+
+
+
+/* =================================
+   8. 감상 공통 카드 (SCR-004, 005)
+   ================================= */
+
+.music-review-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border-bottom: 1px solid #e2e8f0;
+    text-decoration: none;
+    color: inherit;
+}
+
+.music-review-card:last-child {
+    border-bottom: none;
+}
+
+.music-review-card:hover {
+    background-color: #f1f5f9;
+}
+
+/* 감상 제목 및 작성일 배치 */
+.review-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+/* 감상 제목 */
+.review-card-header strong {
+    font-size: 14px;
+    color: #1e293b;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* 작성일 및 공개 여부 */
+.review-meta {
+    display: flex;
+    gap: 4px;
+    font-size: 12px;
+    color: #64748b;
+    flex-shrink: 0;
+}
+
+/* 감상 본문 일부 표시 */
+.review-content {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 다른 사용자의 작성자 정보 */
+.review-author {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+/* 프로필 이미지 */
+.review-profile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: #eff6ff;
+    color: #64748b;
+    overflow: hidden;
+}
+
+.review-profile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.review-profile svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* 좋아요 및 댓글 수 */
+.review-stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.review-stats span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* 모바일 화면 대응 */
+@media (max-width: 768px) {
+    .review-card-header {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+}
+
+
+/* =================================
+   곡 상세 카드 (SCR-005)
+   ================================= */
+
+.song-detail-card {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 24px;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+/* 곡 대표 이미지 */
+.song-detail-card .music-search-image {
+    width: 160px;
+    height: 160px;
+}
+
+/* 곡명 */
+.song-detail-card h2 {
+    font-size: 28px;
+    margin: 0;
+    color: #1e293b;
+}
+
+/* 곡 기본 정보 */
+.song-detail-card .music-search-info {
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* 아티스트 이동 링크 */
+.song-detail-card a {
+    color: #3565a8;
+    text-decoration: none;
+}
+
+.song-detail-card a:hover {
+    text-decoration: underline;
+}
+
+/* 모바일 화면 대응 */
+@media (max-width: 768px) {
+
+    .song-detail-card {
+        gap: 16px;
+        padding: 16px;
+    }
+
+    .song-detail-card .music-search-image {
+        width: 100px;
+        height: 100px;
+    }
+
+    .song-detail-card h2 {
+        font-size: 22px;
+    }
+}
