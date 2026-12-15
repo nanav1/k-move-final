@@ -2,8 +2,6 @@ package com.jpoparchive.back.member.service;
 
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
-import com.jpoparchive.back.external.mail.EmailService;
-import com.jpoparchive.back.external.mail.EmailTemplateService;
 import com.jpoparchive.back.member.dto.EmailVerificationResponse;
 import com.jpoparchive.back.member.dto.EmailVerificationStatusResponse;
 import com.jpoparchive.back.member.entity.EmailVerificationToken;
@@ -11,6 +9,9 @@ import com.jpoparchive.back.member.entity.Member;
 import com.jpoparchive.back.member.entity.MemberStatus;
 import com.jpoparchive.back.member.repository.EmailVerificationTokenRepository;
 import com.jpoparchive.back.member.repository.MemberRepository;
+
+import com.jpoparchive.back.external.mail.AsyncEmailService;
+import org.springframework.core.task.TaskRejectedException;
 
 import lombok.RequiredArgsConstructor;
 
@@ -33,8 +34,7 @@ public class EmailVerificationService {
     private final EmailVerificationTokenRepository tokenRepository;
 
     private final EmailVerificationTokenService tokenService;
-    private final EmailTemplateService emailTemplateService;
-    private final EmailService emailService;
+    private final AsyncEmailService asyncEmailService;
     private final TransactionTemplate transactionTemplate;
 
     // 인증번호 유효기간
@@ -101,9 +101,11 @@ public class EmailVerificationService {
                             expiresAt
                     );
 
-            tokenRepository.save(verificationToken);
+            EmailVerificationToken savedToken =
+                    tokenRepository.save(verificationToken);
 
             return new VerificationMail(
+                    savedToken.getId(),
                     member.getEmail(),
                     code,
                     expiresAt
@@ -111,7 +113,24 @@ public class EmailVerificationService {
         });
 
         // DB 저장 완료 후 인증 메일 발송
-        sendEmail(mail.email(), mail.code());
+        // DB 저장 완료 후 비동기 이메일 발송 요청
+        try {
+
+            asyncEmailService.sendVerificationEmail(
+                    mail.tokenId(),
+                    mail.email(),
+                    mail.code(),
+                    expirationMinutes
+            );
+
+        } catch (TaskRejectedException e) {
+
+            tokenRepository.invalidateFailedToken(mail.tokenId());
+
+            throw new BusinessException(
+                    ErrorCode.EMAIL_SEND_FAILED
+            );
+        }
 
         // 인증번호 만료 시각 반환
         return new EmailVerificationResponse(
@@ -214,24 +233,6 @@ public class EmailVerificationService {
         tokens.forEach(EmailVerificationToken::invalidate);
     }
 
-
-    // 인증 이메일 발송
-    private void sendEmail(String email, String code) {
-
-        String content =
-                emailTemplateService.createVerificationContent(
-                        code,
-                        expirationMinutes
-                );
-
-        emailService.send(
-                email,
-                "J-POP ARCHIVE 이메일 인증",
-                content
-        );
-    }
-
-
     // 이메일 인증
     @Transactional(
             isolation = Isolation.READ_COMMITTED,
@@ -307,6 +308,7 @@ public class EmailVerificationService {
 
     // 이메일 발송용 내부 데이터
     private record VerificationMail(
+            Long tokenId,
             String email,
             String code,
             LocalDateTime expiresAt

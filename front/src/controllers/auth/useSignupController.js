@@ -60,6 +60,80 @@ export function useSignupController() {
     const expired = remainingSeconds === 0;
 
 
+    // 인증번호 발송 실패 여부 확인
+    useEffect(() => {
+
+        if (
+            step !== "pending" ||
+            verificationBlocked ||
+            sessionExpired ||
+            expired ||
+            loading
+        ) return;
+
+        let active = true;
+        let checking = false;
+
+        const timer = setInterval(async () => {
+
+            if (checking) return;
+
+            checking = true;
+
+            try {
+
+                const response = await getVerificationStatus();
+
+                if (!active || !response.success) return;
+
+                if (response.data?.verificationBlocked) {
+
+                    setVerificationBlocked(true);
+
+                    if (response.data.expiresAt == null) {
+                        setExpiresAt(null);
+
+                        setMessage(
+                            "사용 가능한 인증번호가 없습니다. 잠시 후 다시 요청해 주세요."
+                        );
+                    }
+                }
+
+            } catch (err) {
+
+                if (!active) return;
+
+                if (err.response?.status === 401) {
+
+                    setSessionExpired(true);
+
+                    setMessage(
+                        "인증 대기 시간이 만료되었습니다. 다시 로그인해 주세요."
+                    );
+                }
+
+            } finally {
+
+                checking = false;
+            }
+
+        }, 3000);
+
+        return () => {
+
+            active = false;
+            clearInterval(timer);
+        };
+
+    }, [
+        step,
+        verificationBlocked,
+        sessionExpired,
+        expired,
+        loading,
+        expiresAt
+    ]);
+
     // 기존 이메일 인증 상태 복원
     useEffect(() => {
 
@@ -452,7 +526,7 @@ export function useSignupController() {
 
                 startVerification(response.data);
 
-                setMessage("인증번호를 다시 발송했습니다.");
+                setMessage("인증번호 발송을 요청했습니다.");
 
             } else {
 
