@@ -86,4 +86,8 @@ public class Member {
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
     }
+    // 프로필 사진 변경
+    public void changeProfileImage(String imageUrl) {
+        this.profileImageUrl = imageUrl;
+    }
 }

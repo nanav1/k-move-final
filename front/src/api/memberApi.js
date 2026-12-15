@@ -6,7 +6,7 @@ import api from "./client";
 export async function signup(data) {
 
     const response = await api.post("/auth/signup", data, {
-        timeout: 10000
+        timeout: 30000
     });
 
     return response.data;
@@ -38,7 +38,7 @@ export async function resendVerification() {
     const response = await api.post(
         "/auth/resend-verification",
         null,
-        { timeout: 10000 }
+        { timeout: 30000 }
     );
 
     return response.data;

@@ -15,7 +15,10 @@ import org.springframework.dao.DataIntegrityViolationException;
 import com.jpoparchive.back.member.dto.ChangePasswordRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import java.nio.charset.StandardCharsets;
-
+import com.jpoparchive.back.member.dto.DeleteMemberRequest;
+import com.jpoparchive.back.member.repository.EmailVerificationTokenRepository;
+import com.jpoparchive.back.member.repository.FavoriteRepository;
+import com.jpoparchive.back.review.repository.ReviewRepository;
 
 // 회원 정보 관리
 @Service
@@ -24,6 +27,10 @@ public class MemberService {
 
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
+    private final EmailVerificationTokenRepository tokenRepository;
+    private final ProfileImageService profileImageService;
+    private final FavoriteRepository favoriteRepository;
+    private final ReviewRepository reviewRepository;
 
 
     // 현재 로그인 회원 정보 조회
@@ -198,5 +205,84 @@ public class MemberService {
 
         // 10. 데이터베이스 저장
         memberRepository.save(member);
+    }
+    // 회원 탈퇴
+    @Transactional
+    public void deleteMe(
+            MemberPrincipal principal,
+            DeleteMemberRequest request
+    ) {
+
+        // 1. 로그인 여부 확인
+        if (principal == null) {
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED
+            );
+        }
+
+        // 2. 현재 로그인한 회원 조회
+        Member member = memberRepository
+                .findOneById(principal.id())
+                .orElseThrow(() -> new BusinessException(
+                        ErrorCode.UNAUTHORIZED
+                ));
+
+        // 3. 이용 정지 여부 확인
+        if (member.getStatus() == MemberStatus.SUSPENDED) {
+            throw new BusinessException(
+                    ErrorCode.ACCOUNT_SUSPENDED
+            );
+        }
+
+        // 4. 이메일 인증 여부 확인
+        if (!member.isEmailVerified()) {
+            throw new BusinessException(
+                    ErrorCode.EMAIL_NOT_VERIFIED
+            );
+        }
+
+        // 5. 현재 비밀번호 가져오기
+        String currentPassword = request.currentPassword();
+
+        // BCrypt 입력 길이 검사
+        if (currentPassword
+                .getBytes(StandardCharsets.UTF_8).length > 72) {
+
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST
+            );
+        }
+
+        // 6. 현재 비밀번호 일치 여부 확인
+        if (!passwordEncoder.matches(
+                currentPassword,
+                member.getPasswordHash()
+        )) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_CREDENTIALS
+            );
+        }
+
+        // 7. 해당 회원의 이메일 인증 데이터 삭제
+        tokenRepository.deleteAllByMemberId(member.getId());
+
+        // 7-1. 회원 삭제 성공 후 프로필 사진 삭제
+        profileImageService.deleteAfterCommit(
+                member.getProfileImageUrl()
+        );
+
+        // 회원의 즐겨찾기 전체 삭제
+        favoriteRepository.deleteAllByMemberId(member.getId());
+
+        // 회원이 작성한 후기 전체 삭제
+        reviewRepository.deleteAll(
+                reviewRepository.findAllByMember_Id(
+                        member.getId())
+        );
+
+        reviewRepository.flush();
+
+        // 8. 회원 정보 삭제
+        memberRepository.delete(member);
     }
 }

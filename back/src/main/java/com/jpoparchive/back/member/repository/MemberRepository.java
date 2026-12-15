@@ -43,4 +43,6 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     List<Long> findExpiredUnverifiedMemberIds(
             @Param("cutoff") LocalDateTime cutoff
     );
+    // 등록된 프로필 이미지인지 확인
+    boolean existsByProfileImageUrl(String profileImageUrl);
 }
