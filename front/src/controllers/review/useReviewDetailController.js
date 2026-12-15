@@ -1,0 +1,244 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+
+import { useAuth } from "../../contexts/AuthContext";
+
+import {
+    REVIEW_TYPES,
+    getReviewDetailData,
+    getReviewTypeLabel,
+    getReviewEditPath,
+} from "../../models/review/reviewDetailModel";
+
+
+// SCR-010 기록 상세 Controller
+export function useReviewDetailController() {
+
+    const { reviewId } = useParams();
+    const navigate = useNavigate();
+
+    const {
+        isLoggedIn,
+        loading: authLoading,
+    } = useAuth();
+
+
+    
+    // 기록 상세 정보
+    
+
+    const [review, setReview] = useState(null);
+
+    const [concert, setConcert] = useState(null);
+    const [album, setAlbum] = useState(null);
+    const [song, setSong] = useState(null);
+
+    const [sessions, setSessions] = useState([]);
+    const [comments, setComments] = useState([]);
+
+
+    
+    // 조회 상태
+    
+
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [retryCount, setRetryCount] = useState(0);
+
+
+    
+    // 댓글 작성 상태
+    
+
+    const [commentText, setCommentText] = useState("");
+
+
+    
+    // 기록 상세 조회
+    
+
+    useEffect(() => {
+
+        let active = true;
+
+        // 회원 인증 확인 후 기록 조회
+        if (authLoading) return;
+
+        async function loadReview() {
+
+            setLoading(true);
+            setError("");
+
+            setReview(null);
+            setConcert(null);
+            setAlbum(null);
+            setSong(null);
+            setSessions([]);
+            setComments([]);
+            setCommentText("");
+
+            try {
+
+                const result =
+                    await getReviewDetailData(reviewId);
+
+                if (!active) return;
+
+                setReview(result.review);
+
+                setConcert(result.concert);
+                setAlbum(result.album);
+                setSong(result.song);
+
+                setSessions(result.sessions);
+                setComments(result.comments);
+
+            } catch (err) {
+
+                if (!active) return;
+
+                setError(
+                    err.response?.data?.message ||
+                    err.message ||
+                    "기록 정보 조회에 실패했습니다."
+                );
+
+            } finally {
+
+                if (active) {
+                    setLoading(false);
+                }
+            }
+        }
+
+        loadReview();
+
+        return () => {
+            active = false;
+        };
+
+    }, [
+        reviewId,
+        retryCount,
+        authLoading,
+        isLoggedIn,
+    ]);
+
+
+    
+    // 기록 유형 판별
+    
+
+    const isConcert =
+        review?.type === REVIEW_TYPES.CONCERT;
+
+    const isAlbum =
+        review?.type === REVIEW_TYPES.ALBUM;
+
+    const isSong =
+        review?.type === REVIEW_TYPES.SONG;
+
+    const typeLabel =
+        getReviewTypeLabel(review?.type);
+
+
+    
+    // 작성자 여부 확인
+    
+
+    const isMine =
+        isLoggedIn && review?.isMine === true;
+
+
+    
+    // 기록 수정 화면 이동
+    
+
+    function moveToEdit() {
+
+        if (!isMine) return;
+
+        const path = getReviewEditPath(review);
+
+        if (!path) return;
+
+        navigate(path);
+    }
+
+
+    
+    // 기록 대상 상세 화면 이동
+    
+
+    function moveToTarget() {
+
+        if (isConcert && concert?.concertId) {
+
+            navigate(`/concerts/${concert.concertId}`);
+            return;
+        }
+
+        if (isAlbum && album?.albumId) {
+
+            navigate(`/albums/${album.albumId}`);
+            return;
+        }
+
+        if (isSong && song?.songId) {
+
+            navigate(`/songs/${song.songId}`);
+        }
+    }
+
+
+    
+    // 기록 정보 재조회
+    
+
+    function retry() {
+        setRetryCount((previous) => previous + 1);
+    }
+
+
+    
+    // View에 전달할 상태 및 처리 함수
+    
+
+    return {
+
+        // 기록 정보
+        reviewId,
+        review,
+
+        // 기록 대상
+        concert,
+        album,
+        song,
+        sessions,
+
+        // 기록 유형
+        isConcert,
+        isAlbum,
+        isSong,
+        typeLabel,
+
+        // 회원 및 권한
+        isLoggedIn,
+        isMine,
+        authLoading,
+
+        // 댓글
+        comments,
+        commentText,
+        setCommentText,
+
+        // 화면 이동
+        moveToEdit,
+        moveToTarget,
+
+        // 조회 상태
+        loading: loading || authLoading,
+        error,
+        retry,
+    };
+}
