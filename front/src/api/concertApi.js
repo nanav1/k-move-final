@@ -1,6 +1,7 @@
 
 import api from "./client";
 
+
 // ========================================
 // SCR-001 공연 캘린더 일정 조회
 // ========================================
@@ -10,6 +11,7 @@ export async function getCalendarEvents(
     endDate,
     favoriteOnly = false
 ) {
+
     const response = await api.get("/concerts", {
         params: {
             startDate,
@@ -27,6 +29,7 @@ export async function getCalendarEvents(
 // ========================================
 
 export async function getHomeSummary() {
+
     const response = await api.get("/home/summary");
 
     return response.data;
@@ -35,9 +38,11 @@ export async function getHomeSummary() {
 
 // ========================================
 // SCR-007 공연 상세 조회
+// 관리자 공연 상세 조회에서도 재사용
 // ========================================
 
 export async function getConcertDetail(concertId) {
+
     const response = await api.get(
         `/concerts/${concertId}`
     );
@@ -51,6 +56,7 @@ export async function getConcertDetail(concertId) {
 // ========================================
 
 export async function getExternalConcertDetail(setlistId) {
+
     const response = await api.get(
         `/concerts/external/${setlistId}`
     );
@@ -61,14 +67,18 @@ export async function getExternalConcertDetail(setlistId) {
 
 // ========================================
 // SCR-007 공연 회차별 세트리스트 조회
+// 관리자 화면에서도 재사용
 // ========================================
 
 export async function getSessionSetlist(
     concertId,
-    sessionId
+    sessionId,
+    config = {}
 ) {
+
     const response = await api.get(
-        `/concerts/${concertId}/sessions/${sessionId}/setlist`
+        `/concerts/${concertId}/sessions/${sessionId}/setlist`,
+        config
     );
 
     return response.data;
@@ -83,6 +93,7 @@ export async function getConcertReviews(
     concertId,
     scope = "others"
 ) {
+
     const response = await api.get(
         `/concerts/${concertId}/reviews`,
         {
@@ -104,6 +115,7 @@ export async function getArtistConcerts(
     limit = 3,
     page = 1
 ) {
+
     const response = await api.get(
         `/artists/${artistId}/concerts`,
         {

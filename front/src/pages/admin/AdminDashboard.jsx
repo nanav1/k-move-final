@@ -12,46 +12,70 @@ import EmptyState from "../../components/EmptyState";
 import "./AdminPage.css";
 
 
+// ========================================
+// 수집 상태 표시명
+// ========================================
+
+const collectionStatusLabels = {
+    RUNNING: "처리 중",
+    SUCCESS: "성공",
+    FAILED: "실패",
+    PARTIAL: "부분 성공"
+};
+
+
+// ========================================
+// 수집 상태 CSS
+// ========================================
+
+function getStatusClass(status) {
+
+    if (status === "SUCCESS") {
+        return "dashboard-success";
+    }
+
+    if (status === "FAILED") {
+        return "dashboard-failure";
+    }
+
+    return "dashboard-pending";
+}
+
+
+// ========================================
 // SCR-017 관리자 대시보드
+// ========================================
+
 export default function AdminDashboard() {
 
     const {
-        dashboard,
-        loading,
-        error,
+
+        overview,
+        actions,
+        collection,
+
+        submitting,
         collecting,
-        loadDashboard,
-        handleManualCollection
+        collectionDisabled,
+
+        handleManualCollection,
+        retryCollectionLogs,
+        loadMoreCollectionLogs
+
     } = useAdminDashboardController();
 
 
-    // 로딩 처리
-    if (loading) {
-        return <Loading />;
-    }
+    const summary =
+        overview.data?.summary;
 
-    // 오류 처리
-    if (error) {
-        return (
-            <ErrorMessage
-                message={error}
-                onRetry={loadDashboard}
-            />
-        );
-    }
+    const apiUsage =
+        overview.data?.apiUsage ?? [];
 
-    // 데이터 없음
-    if (!dashboard) {
-        return <EmptyState />;
-    }
+    const collectionLogs =
+        collection.items ?? [];
 
-
-    const {
-        summary,
-        apiUsage,
-        collectionLogs,
-        actionLogs
-    } = dashboard;
+    const actionLogs =
+        actions.data ?? [];
 
 
     return (
@@ -64,30 +88,63 @@ export default function AdminDashboard() {
                 1. 서비스 운영 현황
             ======================================== */}
 
-            <div className="dashboard-stats">
+            {overview.loading && !overview.data ? (
 
-                <div className="dashboard-stat">
-                    <span>전체 회원</span>
-                    <strong>
-                        {summary.memberCount.toLocaleString()}
-                    </strong>
+                <Loading />
+
+            ) : overview.error ? (
+
+                <ErrorMessage
+                    message={overview.error}
+                    onRetry={overview.reload}
+                />
+
+            ) : summary ? (
+
+                <div className="dashboard-stats">
+
+                    <div className="dashboard-stat">
+
+                        <span>전체 회원</span>
+
+                        <strong>
+                            {summary.memberCount
+                                .toLocaleString()}
+                        </strong>
+
+                    </div>
+
+                    <div className="dashboard-stat">
+
+                        <span>전체 기록</span>
+
+                        <strong>
+                            {summary.reviewCount
+                                .toLocaleString()}
+                        </strong>
+
+                    </div>
+
+                    <div className="dashboard-stat">
+
+                        <span>등록 공연</span>
+
+                        <strong>
+                            {summary.concertCount
+                                .toLocaleString()}
+                        </strong>
+
+                    </div>
+
                 </div>
 
-                <div className="dashboard-stat">
-                    <span>전체 기록</span>
-                    <strong>
-                        {summary.reviewCount.toLocaleString()}
-                    </strong>
-                </div>
+            ) : (
 
-                <div className="dashboard-stat">
-                    <span>등록 공연</span>
-                    <strong>
-                        {summary.concertCount.toLocaleString()}
-                    </strong>
-                </div>
+                <EmptyState
+                    message="운영 현황이 없습니다."
+                />
 
-            </div>
+            )}
 
 
             {/* ========================================
@@ -98,20 +155,36 @@ export default function AdminDashboard() {
 
                 <h2>오늘의 외부 API 호출 현황</h2>
 
-                {apiUsage.length === 0 ? (
+                {overview.loading && !overview.data ? (
 
-                    <EmptyState />
+                    <Loading />
+
+                ) : overview.error ? (
+
+                    <ErrorMessage
+                        message={overview.error}
+                        onRetry={overview.reload}
+                    />
+
+                ) : apiUsage.length === 0 ? (
+
+                    <EmptyState
+                        message="외부 API 호출 이력이 없습니다."
+                    />
 
                 ) : (
 
                     apiUsage.map(api => {
 
                         const total =
-                            api.successCount + api.failureCount;
+                            api.successCount +
+                            api.failureCount;
 
-                        const successRate = total > 0
-                            ? api.successCount / total * 100
-                            : 0;
+                        const successRate =
+                            total > 0
+                                ? api.successCount /
+                                    total * 100
+                                : 0;
 
                         return (
                             <div
@@ -121,7 +194,9 @@ export default function AdminDashboard() {
 
                                 <div className="dashboard-api-row">
 
-                                    <span>{api.name}</span>
+                                    <span>
+                                        {api.name}
+                                    </span>
 
                                     <small>
                                         전체 {total} ·
@@ -134,17 +209,24 @@ export default function AdminDashboard() {
                                 <div
                                     className="dashboard-api-bar"
                                     role="progressbar"
-                                    aria-label={`${api.name} 성공률`}
+                                    aria-label={
+                                        `${api.name} 성공률`
+                                    }
                                     aria-valuemin={0}
                                     aria-valuemax={100}
-                                    aria-valuenow={Math.round(successRate)}
+                                    aria-valuenow={
+                                        Math.round(successRate)
+                                    }
                                 >
+
                                     <div
                                         className="dashboard-api-fill"
                                         style={{
-                                            width: `${successRate}%`
+                                            width:
+                                                `${successRate}%`
                                         }}
                                     />
+
                                 </div>
 
                             </div>
@@ -169,22 +251,51 @@ export default function AdminDashboard() {
                     <button
                         type="button"
                         className="dashboard-primary-button"
-                        disabled={collecting}
+                        disabled={collectionDisabled}
                         onClick={handleManualCollection}
                     >
-                        {collecting
-                            ? "수집 처리 중..."
-                            : "수동 수집 실행"}
+
+                        {submitting
+                            ? "수집 요청 중..."
+                            : collecting
+                                ? "수집 처리 중..."
+                                : collection.running === null
+                                    ? "수집 상태 확인 중"
+                                    : "수동 수집 실행"}
+
                     </button>
 
                 </div>
 
 
-                {collectionLogs.length === 0 ? (
+                {/* 수집 상태 확인 오류 */}
 
-                    <EmptyState
-                        message="수집 이력이 없습니다."
+                {collection.error && (
+
+                    <ErrorMessage
+                        message={collection.error}
+                        onRetry={retryCollectionLogs}
                     />
+
+                )}
+
+
+                {/* 최초 로딩 및 빈 상태 */}
+
+                {collection.loading &&
+                    collection.items === null ? (
+
+                    <Loading />
+
+                ) : collectionLogs.length === 0 ? (
+
+                    !collection.error && (
+
+                        <EmptyState
+                            message="수집 이력이 없습니다."
+                        />
+
+                    )
 
                 ) : (
 
@@ -193,12 +304,14 @@ export default function AdminDashboard() {
                         <table className="dashboard-table">
 
                             <thead>
+
                                 <tr>
                                     <th>수집 일시</th>
                                     <th>공연 제목</th>
                                     <th>결과</th>
                                     <th>오류 요약</th>
                                 </tr>
+
                             </thead>
 
                             <tbody>
@@ -207,71 +320,85 @@ export default function AdminDashboard() {
 
                                     <tr key={log.id}>
 
-                                        {/* 수집 일시 */}
-                                        <td>{log.executedAt}</td>
+                                        <td>
+                                            {log.executedAt}
+                                        </td>
 
-
-                                        {/* 공연 제목 및 수집 출처 */}
                                         <td>
 
                                             <div className="dashboard-concert-title">
 
-                                                {/* 등록된 공연은 상세 화면 이동 */}
-                                                {log.concertId != null ? (
+                                                {/* 출처별 수집 실행 이력 */}
 
-                                                    <Link
-                                                        to={`/concerts/${log.concertId}`}
-                                                        className="dashboard-concert-link"
-                                                    >
-                                                        {log.concertTitle ||
-                                                            "제목 확인 불가"}
-                                                    </Link>
+                                                {log.entryType === "RUN" ? (
+
+                                                    <>
+                                                        <span>
+                                                            {log.source} 수집
+                                                        </span>
+
+                                                        <small className="dashboard-collection-source">
+
+                                                            전체 {log.collectedCount}건 ·
+                                                            신규 {log.createdCount}건 ·
+                                                            갱신 {log.updatedCount}건
+
+                                                        </small>
+                                                    </>
 
                                                 ) : (
 
-                                                    <span>
-                                                        {log.concertTitle ||
-                                                            "제목 확인 불가"}
-                                                    </span>
+                                                    <>
+                                                        {/* 개별 공연 수집 이력 */}
+
+                                                        {log.concertId != null ? (
+
+                                                            <Link
+                                                                to={
+                                                                    `/concerts/${log.concertId}`
+                                                                }
+                                                                className="dashboard-concert-link"
+                                                            >
+                                                                {log.concertTitle ||
+                                                                    "제목 확인 불가"}
+                                                            </Link>
+
+                                                        ) : (
+
+                                                            <span>
+                                                                {log.concertTitle ||
+                                                                    "제목 확인 불가"}
+                                                            </span>
+
+                                                        )}
+
+                                                        <small className="dashboard-collection-source">
+                                                            {log.source}
+                                                        </small>
+                                                    </>
 
                                                 )}
-
-
-                                                {/* 수집 출처 */}
-                                                <small className="dashboard-collection-source">
-                                                    {log.source}
-                                                </small>
 
                                             </div>
 
                                         </td>
 
-
-                                        {/* 수집 결과 */}
                                         <td>
 
                                             <span
                                                 className={
-                                                    log.status === "SUCCESS"
-                                                        ? "dashboard-success"
-                                                        : log.status === "FAILED"
-                                                            ? "dashboard-failure"
-                                                            : "dashboard-pending"
+                                                    getStatusClass(
+                                                        log.status
+                                                    )
                                                 }
                                             >
-                                                {log.status === "SUCCESS"
-                                                    ? "성공"
-                                                    : log.status === "FAILED"
-                                                        ? "실패"
-                                                        : log.status === "PARTIAL"
-                                                            ? "부분 성공"
-                                                            : "처리 중"}
+                                                {collectionStatusLabels[
+                                                    log.status
+                                                ] ?? "미확인"}
                                             </span>
 
                                         </td>
 
-
-                                        {/* 오류 요약 */}
                                         <td>
                                             {log.errorMessage || "없음"}
                                         </td>
@@ -288,6 +415,35 @@ export default function AdminDashboard() {
 
                 )}
 
+
+                {/* 수집 이력 더보기 */}
+
+                {collection.hasMore && (
+
+                    <div className="admin-form-actions">
+
+                        <button
+                            type="button"
+                            className="admin-button"
+                            disabled={
+                                collection.loading ||
+                                submitting
+                            }
+                            onClick={
+                                loadMoreCollectionLogs
+                            }
+                        >
+
+                            {collection.loading
+                                ? "불러오는 중..."
+                                : "더보기"}
+
+                        </button>
+
+                    </div>
+
+                )}
+
             </section>
 
 
@@ -297,9 +453,32 @@ export default function AdminDashboard() {
 
             <section className="dashboard-panel">
 
-                <h2>최근 관리자 작업 이력</h2>
+                <div className="dashboard-panel-header">
 
-                {actionLogs.length === 0 ? (
+                    <h2>최근 관리자 작업 이력</h2>
+
+                    <Link
+                        to="/admin/action-logs"
+                        className="admin-button"
+                    >
+                        전체 보기
+                    </Link>
+
+                </div>
+
+
+                {actions.loading && !actions.data ? (
+
+                    <Loading />
+
+                ) : actions.error ? (
+
+                    <ErrorMessage
+                        message={actions.error}
+                        onRetry={actions.reload}
+                    />
+
+                ) : actionLogs.length === 0 ? (
 
                     <EmptyState
                         message="관리자 작업 이력이 없습니다."
@@ -312,12 +491,14 @@ export default function AdminDashboard() {
                         <table className="dashboard-table">
 
                             <thead>
+
                                 <tr>
                                     <th>실행 일시</th>
                                     <th>관리자 ID</th>
                                     <th>작업 대상</th>
                                     <th>작업 내용</th>
                                 </tr>
+
                             </thead>
 
                             <tbody>
@@ -326,13 +507,21 @@ export default function AdminDashboard() {
 
                                     <tr key={log.id}>
 
-                                        <td>{log.executedAt}</td>
+                                        <td>
+                                            {log.executedAt}
+                                        </td>
 
-                                        <td>{log.adminId}</td>
+                                        <td>
+                                            {log.adminId}
+                                        </td>
 
-                                        <td>{log.target}</td>
+                                        <td>
+                                            {log.target}
+                                        </td>
 
-                                        <td>{log.action}</td>
+                                        <td>
+                                            {log.action}
+                                        </td>
 
                                     </tr>
 

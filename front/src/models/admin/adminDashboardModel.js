@@ -1,114 +1,172 @@
 
-// SCR-017 관리자 대시보드 Model
-// API 연동 전 화면 검증용 Mock 데이터
+import {
+    getAdminDashboard as fetchAdminDashboard,
+    getCollectionLogs as fetchCollectionLogs,
+    executeManualCollection as requestManualCollection
+} from "../../api/adminApi";
 
-const mockDashboard = {
-
-    // 서비스 운영 현황
-    summary: {
-        memberCount: 128,
-        reviewCount: 246,
-        concertCount: 32
-    },
-
-
-    // 당일 외부 API 호출 현황
-    apiUsage: [
-        {
-            name: "MusicBrainz",
-            successCount: 86,
-            failureCount: 4
-        },
-        {
-            name: "setlist.fm",
-            successCount: 38,
-            failureCount: 2
-        }
-    ],
+import {
+    getAdminActionLogsPage,
+    formatAdminDateTime
+} from "./adminActionLogsModel";
 
 
-    // 공연별 자동 수집 이력
-    collectionLogs: [
-        {
-            id: 1,
-            concertId: 5,
-            concertTitle: "J-POP LIVE 2027",
-            executedAt: "12/15 10:00",
-            source: "멜론티켓",
-            status: "SUCCESS",
-            createdCount: 1,
-            updatedCount: 0,
-            errorMessage: null
-        },
-        {
-            id: 2,
-            concertId: 6,
-            concertTitle: "ASIA TOUR 2027",
-            executedAt: "12/15 10:01",
-            source: "멜론티켓",
-            status: "SUCCESS",
-            createdCount: 0,
-            updatedCount: 1,
-            errorMessage: null
-        },
-        {
-            id: 3,
-            concertId: null,
-            concertTitle: "SPECIAL LIVE",
-            executedAt: "12/15 10:02",
-            source: "멜론티켓",
-            status: "FAILED",
-            createdCount: 0,
-            updatedCount: 0,
-            errorMessage: "데이터 처리 오류"
-        }
-    ],
+// ========================================
+// 수집 출처 표시명
+// ========================================
 
-
-    // 관리자 작업 이력
-    actionLogs: [
-        {
-            id: 1,
-            executedAt: "12/15 11:30",
-            adminId: 1,
-            target: "회원 #12",
-            action: "이용 정지"
-        },
-        {
-            id: 2,
-            executedAt: "12/15 11:20",
-            adminId: 1,
-            target: "게시글 #35",
-            action: "게시글 삭제"
-        },
-        {
-            id: 3,
-            executedAt: "12/15 11:10",
-            adminId: 1,
-            target: "공연 #5",
-            action: "정보 수정"
-        }
-    ]
+const sourceLabels = {
+    MELON: "멜론티켓",
+    NOL: "NOL 티켓",
+    YES24: "YES24 티켓",
+    TICKETLINK: "티켓링크"
 };
 
 
-// 관리자 대시보드 데이터 조회
-export async function getAdminDashboard() {
+// ========================================
+// No.02 관리자 운영 현황 조회
+// ========================================
 
-    return structuredClone(mockDashboard);
+export async function getAdminDashboard(config = {}) {
 
+    const data = await fetchAdminDashboard(config);
+
+    if (
+        !data?.summary ||
+        !Array.isArray(data.apiUsage)
+    ) {
+        throw new Error(
+            "운영 현황 데이터 형식이 올바르지 않습니다."
+        );
+    }
+
+    return {
+        summary: data.summary,
+        apiUsage: data.apiUsage
+    };
 }
 
 
-// 수동 수집 실행 Mock
-export async function executeManualCollection() {
+// ========================================
+// 수집 이력 데이터 변환
+// ========================================
 
-    // 처리 중 상태 및 중복 실행 방지 테스트
-    await new Promise(resolve =>
-        setTimeout(resolve, 1000)
-    );
+function normalizeCollectionLog(log) {
+
+    const source =
+        sourceLabels[log.sourceName] ??
+        log.sourceName;
 
     return {
-        message: "Mock 테스트입니다. 실제 수집은 실행되지 않았습니다."
+
+        id: log.collectionId,
+
+        entryType: log.entryType,
+
+        concertId:
+            log.entryType === "CONCERT"
+                ? log.concertId ?? null
+                : null,
+
+        concertTitle:
+            log.concertTitle ?? null,
+
+        collectionTarget:
+            log.collectionTarget,
+
+        parentCollectionId:
+            log.parentCollectionId ?? null,
+
+        executedAt:
+            formatAdminDateTime(log.startedAt),
+
+        endedAt:
+            formatAdminDateTime(log.endedAt),
+
+        source,
+
+        runType: log.runType,
+
+        status: log.result,
+
+        collectedCount: log.collectedCount,
+
+        createdCount: log.insertedCount,
+
+        updatedCount: log.updatedCount,
+
+        errorMessage:
+            log.errorSummary ?? null
     };
+}
+
+
+// ========================================
+// No.04 공연 수집 이력 조회
+// ========================================
+
+export async function getCollectionLogs(
+    page = 1,
+    limit = 20,
+    config = {}
+) {
+
+    const data = await fetchCollectionLogs(
+        page,
+        limit,
+        config
+    );
+
+    if (
+        !Array.isArray(data?.items) ||
+        typeof data.running !== "boolean"
+    ) {
+        throw new Error(
+            "수집 이력 데이터 형식이 올바르지 않습니다."
+        );
+    }
+
+    return {
+        items: data.items.map(normalizeCollectionLog),
+        hasMore: data.hasMore === true,
+        running: data.running
+    };
+}
+
+
+// ========================================
+// No.13 최근 관리자 작업 이력 3건 조회
+// ========================================
+
+export async function getRecentActionLogs(
+    config = {}
+) {
+
+    const data = await getAdminActionLogsPage(
+        1,
+        3,
+        config
+    );
+
+    return data.items;
+}
+
+
+// ========================================
+// No.03 수동 수집 실행
+// ========================================
+
+export async function executeManualCollection() {
+
+    const data = await requestManualCollection(
+        "ALL"
+    );
+
+    if (data?.accepted !== true) {
+        throw new Error(
+            "수집 요청이 접수되지 않았습니다."
+        );
+    }
+
+    return data;
 }
