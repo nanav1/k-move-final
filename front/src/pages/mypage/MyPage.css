@@ -364,3 +364,519 @@
         font-size: 22px;
     }
 }
+
+/* 마이페이지 전체 레이아웃 */
+.mypage {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+}
+
+.mypage h1 {
+    margin: 0;
+}
+
+.mypage-profile {
+    margin-bottom: 0;
+    padding: 20px;
+}
+
+
+/* 개인 활동 통계 */
+.archive-stats-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+}
+
+.archive-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.archive-stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 16px;
+}
+
+.archive-stat-card + .archive-stat-card {
+    border-left: 1px solid var(--color-border);
+}
+
+.archive-stat-label {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+}
+
+.archive-stat-value {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+}
+
+.archive-stat-value strong {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--color-primary);
+}
+
+.archive-stat-value span {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+
+/* 다가오는 공연 및 예매 */
+.archive-upcoming-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.archive-upcoming-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.archive-upcoming-panel {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+}
+
+.archive-upcoming-panel h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.archive-upcoming-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.archive-upcoming-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 0;
+    color: inherit;
+    text-decoration: none;
+}
+
+.archive-upcoming-item + .archive-upcoming-item {
+    border-top: 1px solid var(--color-border);
+}
+
+.archive-upcoming-item:hover {
+    color: var(--color-primary);
+}
+
+.archive-upcoming-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 6px;
+    background-color: var(--color-background);
+    color: var(--color-text-secondary);
+}
+
+.archive-upcoming-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.archive-upcoming-info {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.archive-upcoming-info strong {
+    font-size: 14px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.archive-upcoming-info span {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.archive-upcoming-item > svg {
+    flex-shrink: 0;
+    color: var(--color-text-secondary);
+}
+
+
+/* 마이페이지 관리 탭 */
+.mypage-tabs {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.mypage-tab-list {
+    display: flex;
+    justify-content: flex-start;
+    padding: 0 16px;
+    gap: 24px;
+}
+
+.mypage-tab {
+    flex: 0 0 auto;
+    padding: 16px 8px;
+}
+
+.mypage-tab-content {
+    width: 100%;
+    min-width: 0;
+    padding: 16px 20px;
+    box-sizing: border-box;
+}
+
+.mypage-tab-content[data-state="inactive"] {
+    display: none;
+}
+
+
+/* 나의 기록 관리 */
+.my-records-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+}
+
+
+/* 기록 유형 탭 */
+.archive-type-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.archive-type-tabs button {
+    padding: 10px 4px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.archive-type-tabs button:hover {
+    color: var(--color-primary);
+}
+
+.archive-type-tabs button.active {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+
+/* 검색 및 필터 영역 */
+.archive-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.archive-search {
+    display: flex;
+    flex: 1 1 280px;
+    align-items: center;
+    min-width: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    overflow: hidden;
+}
+
+.archive-search:focus-within {
+    border-color: var(--color-primary);
+}
+
+.archive-search > svg {
+    margin-left: 12px;
+    flex-shrink: 0;
+    color: var(--color-text-secondary);
+}
+
+.archive-search input {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 10px;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font-size: 13px;
+}
+
+.archive-search button {
+    align-self: stretch;
+    flex-shrink: 0;
+    padding: 8px 16px;
+    border: none;
+    background-color: var(--color-primary);
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+
+/* 공개 여부 및 정렬 */
+.archive-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.archive-filters select,
+.archive-filters button {
+    padding: 9px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+    background-color: var(--color-surface);
+    color: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.archive-filters button {
+    color: var(--color-text-secondary);
+}
+
+.archive-filters button:hover {
+    color: var(--color-primary);
+}
+
+
+/* 검색 결과 건수 */
+.archive-result-count {
+    font-size: 13px;
+    color: var(--color-text-secondary);
+}
+
+
+/* 개인 기록 목록 */
+.archive-record-list {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--color-border);
+}
+
+.archive-record-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 14px 8px;
+    border-bottom: 1px solid var(--color-border);
+    color: inherit;
+    text-decoration: none;
+    transition: background-color 0.15s;
+}
+
+.archive-record-card:hover {
+    background-color: var(--color-background);
+}
+
+
+/* 기록 대상 이미지 */
+.archive-record-image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    background-color: var(--color-background);
+    color: var(--color-text-secondary);
+}
+
+.archive-record-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+
+/* 기록 기본 정보 */
+.archive-record-info {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.archive-record-info strong {
+    font-size: 15px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.archive-record-info span {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.archive-record-info .archive-record-meta {
+    color: var(--color-primary);
+    font-size: 12px;
+}
+
+
+/* 작성일 및 공개 여부 */
+.archive-record-status {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+    gap: 6px;
+}
+
+.archive-record-status span {
+    font-size: 12px;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.archive-record-card > svg {
+    flex-shrink: 0;
+    color: var(--color-text-secondary);
+}
+
+
+/* 일부 데이터 조회 불가 안내 */
+.archive-notice {
+    margin: 0;
+    padding: 10px 12px;
+    background-color: var(--color-background);
+    border-radius: var(--border-radius);
+    color: var(--color-text-secondary);
+    font-size: 12px;
+}
+
+.archive-stats-section > .archive-notice {
+    margin: 0 16px;
+}
+
+
+/* 키보드 접근성 */
+.archive-upcoming-item:focus-visible,
+.archive-record-card:focus-visible,
+.archive-type-tabs button:focus-visible,
+.archive-filters select:focus-visible,
+.archive-filters button:focus-visible,
+.archive-search button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+
+/* 모바일 대응 */
+@media (max-width: 600px) {
+
+    .archive-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 16px;
+    }
+
+    .archive-stat-card:nth-child(3) {
+        border-left: none;
+    }
+
+    .archive-stat-value strong {
+        font-size: 24px;
+    }
+
+    .archive-upcoming-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .mypage-tab-content {
+        padding: 12px;
+    }
+
+    .archive-type-tabs {
+        gap: 10px;
+    }
+
+    .archive-type-tabs button {
+        font-size: 13px;
+    }
+
+    .archive-search {
+        flex-basis: 100%;
+    }
+
+    .archive-filters {
+        width: 100%;
+    }
+
+    .archive-record-card {
+        gap: 10px;
+        padding: 12px 4px;
+    }
+
+    .archive-record-image {
+        width: 48px;
+        height: 48px;
+    }
+
+    .archive-record-info strong {
+        font-size: 13px;
+    }
+
+    .archive-record-status span {
+        font-size: 11px;
+    }
+}
+
+
+
+
+
