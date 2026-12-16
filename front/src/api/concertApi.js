@@ -38,7 +38,6 @@ export async function getHomeSummary() {
 
 // ========================================
 // SCR-007 공연 상세 조회
-// 관리자 공연 상세 조회에서도 재사용
 // ========================================
 
 export async function getConcertDetail(concertId) {
@@ -67,7 +66,6 @@ export async function getExternalConcertDetail(setlistId) {
 
 // ========================================
 // SCR-007 공연 회차별 세트리스트 조회
-// 관리자 화면에서도 재사용
 // ========================================
 
 export async function getSessionSetlist(
@@ -87,16 +85,20 @@ export async function getSessionSetlist(
 
 // ========================================
 // SCR-007 공연 후기 목록 조회
+// 관리자 공개 후기 조회에서도 재사용
 // ========================================
 
 export async function getConcertReviews(
     concertId,
-    scope = "others"
+    scope = "others",
+    config = {}
 ) {
 
     const response = await api.get(
         `/concerts/${concertId}/reviews`,
         {
+            ...config,
+
             params: { scope }
         }
     );
