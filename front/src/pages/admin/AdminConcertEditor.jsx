@@ -1,5 +1,9 @@
 
-import { useState } from "react";
+import {
+    useState,
+    useEffect,
+    useRef
+} from "react";
 
 import {
     useParams,
@@ -12,7 +16,7 @@ import {
 
 import {
     concertStatusLabels,
-    mockArtists,
+    searchAdminArtists,
     newArtist,
     newSession,
     newTicket,
@@ -23,8 +27,6 @@ import {
 
 import ConcertCard from "../../components/music/ConcertCard";
 import TicketCard from "../../components/concert/TicketCard";
-import SetlistSection from "../../components/concert/SetlistSection";
-
 import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
 import EmptyState from "../../components/EmptyState";
@@ -46,6 +48,7 @@ function Field({
 }) {
 
     return (
+
         <label className="admin-field">
 
             <span>{label}</span>
@@ -54,6 +57,19 @@ function Field({
                 type={type}
                 value={value ?? ""}
                 required={required}
+                step={
+                    type === "number"
+                        ? "any"
+                        : type === "time" ||
+                          type === "datetime-local"
+                            ? 1
+                            : undefined
+                }
+                min={
+                    type === "number"
+                        ? 0
+                        : undefined
+                }
                 onChange={event =>
                     onChange(event.target.value)
                 }
@@ -72,6 +88,7 @@ function SelectField({
 }) {
 
     return (
+
         <label className="admin-field">
 
             <span>{label}</span>
@@ -86,7 +103,10 @@ function SelectField({
                 {Object.entries(options).map(
                     ([key, text]) => (
 
-                        <option key={key} value={key}>
+                        <option
+                            key={key}
+                            value={key}
+                        >
                             {text}
                         </option>
 
@@ -101,11 +121,11 @@ function SelectField({
 
 
 // ========================================
-// 2. 공연 등록 및 수정 입력 항목
+// 2. 입력 항목 정의
 // ========================================
 
-// 전체 공연 등록 항목
 const concertFields = [
+
     ["공연명", "title", "text"],
     ["부제", "subtitle", "text"],
     ["투어명", "tourName", "text"],
@@ -116,67 +136,69 @@ const concertFields = [
     ["공연장 주소", "address", "text"],
     ["주최사", "organizer", "text"],
     ["대표 이미지 URL", "imageUrl", "url"]
+
 ];
 
-
-// 기존 공연 수정 시 표시할 항목
 const editableConcertFields = [
+
     "title",
     "startDate",
     "endDate",
     "venue",
     "imageUrl"
+
 ];
 
-
-// 공연 회차 입력 항목
 const sessionFields = [
+
     ["공연 날짜", "concertDate", "date"],
     ["시작 시간", "startTime", "time"],
-    ["종료 시간", "endTime", "time"],
+    ["종료 일시", "endTime", "datetime-local"],
     ["공연장", "venue", "text"],
     ["개최 지역", "region", "text"]
+
 ];
 
-
-// 예매 정보 입력 항목
 const ticketFields = [
+
     ["예매처", "platform", "text"],
     ["예매 시작 일시", "startDate", "datetime-local"],
     ["예매 종료 일시", "endDate", "datetime-local"],
     ["예매 조건", "conditions", "text"],
     ["예매 링크", "bookingUrl", "url"]
+
 ];
 
-
-// 티켓 가격 입력 항목
 const priceFields = [
+
     ["좌석 등급", "seatType", "text"],
     ["가격", "price", "number"],
     ["통화", "currency", "text"]
+
 ];
 
-
-// 예매 유형
 const ticketTypeLabels = {
+
+    "": "미확인",
     PRESALE: "선예매",
     GENERAL: "일반예매",
     OTHER: "기타"
+
 };
 
-
-// 예매 상태
 const ticketStatusLabels = {
+
     UPCOMING: "예정",
     ONGOING: "진행 중",
     ENDED: "종료",
     CANCELED: "취소",
     UNKNOWN: "미확인"
+
 };
 
 
 // ========================================
-// 3. 아티스트 검색 및 연계
+// 3. 실제 아티스트 검색 및 연계
 // ========================================
 
 function ArtistEditor({
@@ -185,39 +207,181 @@ function ArtistEditor({
     onRemove
 }) {
 
-    const [keyword, setKeyword] = useState("");
+    const [keyword, setKeyword] =
+        useState("");
 
-    const results = mockArtists.filter(item =>
-        item.name.toLowerCase().includes(
-            keyword.trim().toLowerCase()
-        )
-    );
+    const [results, setResults] =
+        useState([]);
+
+    const [loading, setLoading] =
+        useState(false);
+
+    const [searched, setSearched] =
+        useState(false);
+
+    const [error, setError] =
+        useState("");
+
+    const requestRef = useRef(null);
 
 
+    useEffect(() => {
+
+        return () => {
+
+            requestRef.current?.abort();
+        };
+
+    }, []);
+
+
+    // 검색어 변경 시 이전 결과 무효화
+    function changeKeyword(value) {
+
+        requestRef.current?.abort();
+
+        setKeyword(value);
+
+        setResults([]);
+
+        setError("");
+
+        setSearched(false);
+
+        setLoading(false);
+    }
+
+
+    // 검색 버튼 또는 Enter로만 실제 호출
+    async function search() {
+
+        if (
+            !keyword.trim() ||
+            loading
+        ) {
+            return;
+        }
+
+        requestRef.current?.abort();
+
+        const request =
+            new AbortController();
+
+        requestRef.current = request;
+
+        setLoading(true);
+
+        setSearched(false);
+
+        setError("");
+
+        setResults([]);
+
+
+        try {
+
+            const items =
+                await searchAdminArtists(
+                    keyword,
+                    request.signal
+                );
+
+            if (request.signal.aborted) {
+                return;
+            }
+
+            setResults(items);
+
+            setSearched(true);
+
+        } catch (err) {
+
+            if (request.signal.aborted) {
+                return;
+            }
+
+            setError(
+
+                err.response?.data?.message ||
+
+                "아티스트 검색에 실패했습니다."
+
+            );
+
+        } finally {
+
+            if (!request.signal.aborted) {
+
+                setLoading(false);
+            }
+        }
+    }
+
+
+    // 기존 연결된 아티스트 유지
     const options = {
+
         "": "미연계",
 
+        ...(artist.artistId
+
+            ? {
+                [artist.artistId]:
+                    artist.name || artist.artistId
+            }
+
+            : {}),
+
         ...Object.fromEntries(
+
             results.map(item => [
+
                 item.artistId,
-                item.name
+
+                `${item.name} (${item.artistId})`
+
             ])
         )
     };
 
 
-    // 기존 연결된 아티스트 유지
-    if (artist.artistId) {
+    function selectArtist(artistId) {
 
-        options[artist.artistId] =
-            mockArtists.find(item =>
-                item.artistId === artist.artistId
-            )?.name ?? artist.artistId;
+        if (!artistId) {
 
+            onChange({
+                ...artist,
+                artistId: null,
+                linkStatus: "UNLINKED"
+            });
+
+            return;
+        }
+
+        const selected = results.find(
+            item => item.artistId === artistId
+        );
+
+        onChange({
+
+            ...artist,
+
+            // 원문 명칭이 있으면 보존
+            name:
+                artist.name?.trim()
+                    ? artist.name
+                    : selected?.name ?? "",
+
+            artistId,
+
+            linkStatus: "LINKED"
+
+        });
     }
 
 
     return (
+
         <div className="admin-repeat-item">
 
             <div className="admin-form-grid">
@@ -227,32 +391,148 @@ function ArtistEditor({
                     value={artist.name}
                     required
                     onChange={name =>
+
+                        // 명칭 변경 시 기존 연결 해제
                         onChange({
                             ...artist,
-                            name
+                            name,
+                            artistId: null,
+                            linkStatus: "UNLINKED"
                         })
                     }
                 />
 
-                <Field
-                    label="아티스트 검색"
-                    value={keyword}
-                    onChange={setKeyword}
-                />
+
+                <label className="admin-field">
+
+                    <span>아티스트 검색</span>
+
+                    <input
+                        type="text"
+                        value={keyword}
+                        onChange={event =>
+                            changeKeyword(
+                                event.target.value
+                            )
+                        }
+                        onKeyDown={event => {
+
+                            if (event.key === "Enter") {
+
+                                event.preventDefault();
+
+                                search();
+                            }
+                        }}
+                    />
+
+                </label>
+
 
                 <SelectField
                     label="아티스트 연결"
                     value={artist.artistId}
                     options={options}
-                    onChange={artistId =>
-                        onChange({
-                            ...artist,
-                            artistId
-                        })
-                    }
+                    onChange={selectArtist}
                 />
 
             </div>
+
+
+            <div className="admin-form-actions">
+
+                <button
+                    type="button"
+                    className="admin-button"
+                    disabled={
+                        loading ||
+                        !keyword.trim()
+                    }
+                    onClick={search}
+                >
+
+                    {loading
+                        ? "검색 중..."
+                        : "검색"}
+
+                </button>
+
+            </div>
+
+
+            {loading && (
+
+                <Loading
+                    message="아티스트를 검색하고 있습니다."
+                />
+
+            )}
+
+
+            {error && (
+
+                <ErrorMessage
+                    message={error}
+                    onRetry={search}
+                />
+
+            )}
+
+
+            {searched && results.length === 0 && (
+
+                <EmptyState
+                    message="검색 결과가 없습니다."
+                />
+
+            )}
+
+
+            {results.length > 0 && (
+
+                <div className="admin-form-grid">
+
+                    {results.map(item => (
+
+                        <button
+                            type="button"
+                            className="admin-button"
+                            key={item.artistId}
+                            aria-pressed={
+                                artist.artistId ===
+                                item.artistId
+                            }
+                            onClick={() =>
+                                selectArtist(item.artistId)
+                            }
+                        >
+
+                            {item.imageUrl && (
+
+                                <img
+                                    src={item.imageUrl}
+                                    alt=""
+                                    width={32}
+                                    height={32}
+                                />
+
+                            )}
+
+                            <span>{item.name}</span>
+
+                            <small>
+                                {" "}
+                                {item.artistId}
+                            </small>
+
+                        </button>
+
+                    ))}
+
+                </div>
+
+            )}
+
 
             <div className="admin-form-actions">
 
@@ -272,77 +552,13 @@ function ArtistEditor({
 
 
 // ========================================
-// 4. 세트리스트 읽기 전용 조회
-// ========================================
-
-function ReadOnlySetlist({ data }) {
-
-    const [selectedId, setSelectedId] =
-        useState(null);
-
-    const sessions = data?.sessions ?? [];
-
-    const selected = sessions.find(
-        item => item.sessionId === selectedId
-    ) ?? sessions[0];
-
-
-    const dates = [
-        ...new Set(
-            sessions
-                .map(item => item.concertDate)
-                .filter(Boolean)
-        )
-    ].sort();
-
-
-    return (
-        <SetlistSection
-
-            dates={dates}
-
-            selectedDate={
-                selected?.concertDate ?? ""
-            }
-
-            sessions={sessions.filter(item =>
-                item.concertDate === selected?.concertDate
-            )}
-
-            selectedSessionId={
-                selected?.sessionId ?? null
-            }
-
-            changeDate={date =>
-                setSelectedId(
-                    sessions.find(item =>
-                        item.concertDate === date
-                    )?.sessionId ?? null
-                )
-            }
-
-            changeSession={setSelectedId}
-
-            setlist={
-                (data?.setlist ?? []).filter(item =>
-                    item.sessionId === selected?.sessionId
-                )
-            }
-
-            showAll={true}
-            hasMore={false}
-
-        />
-    );
-}
-
-
-// ========================================
-// 5. 공연 상세 관리자 화면
+// 4. 공연 상세 관리자 화면
 // ========================================
 
 export default function AdminConcertEditor({
+
     mode = "edit"
+
 }) {
 
     const { concertId } = useParams();
@@ -363,11 +579,13 @@ export default function AdminConcertEditor({
 
         saving,
         saveError,
+        saveBlocked,
         notice,
 
         load,
         startEdit,
         cancelEdit,
+        reloadAfterConflict,
         save
 
     } = useAdminConcertEditorController(
@@ -377,103 +595,131 @@ export default function AdminConcertEditor({
 
 
     // ========================================
-    // 6. 공연 기본 정보 변경
+    // 5. 공연 정보 변경
     // ========================================
 
     function updateConcert(field, value) {
 
-        setDraft(prev => ({
-            ...prev,
+        setDraft(previous => ({
+
+            ...previous,
 
             concert: {
-                ...prev.concert,
-                [field]: value
-            }
-        }));
 
+                ...previous.concert,
+
+                [field]: value
+
+            }
+
+        }));
     }
 
 
-    // 아티스트 변경
     function updateArtists(artists) {
 
         updateConcert("artists", artists);
-
     }
 
 
-    // 회차 및 예매 목록 변경
+    function updateArtist(key, value) {
+
+        setDraft(previous => ({
+
+            ...previous,
+
+            concert: {
+
+                ...previous.concert,
+
+                artists: previous.concert.artists.map(
+                    artist =>
+                        artist.key === key
+                            ? value
+                            : artist
+                )
+
+            }
+
+        }));
+    }
+
+
     function updateList(field, items) {
 
-        setDraft(prev => ({
-            ...prev,
-            [field]: items
-        }));
+        setDraft(previous => ({
 
+            ...previous,
+
+            [field]: items
+
+        }));
     }
 
 
-    // 공연 회차 변경
     function updateSession(index, field, value) {
 
-        setDraft(prev => ({
-            ...prev,
+        setDraft(previous => ({
 
-            sessions: prev.sessions.map((item, i) =>
-                i === index
-                    ? {
-                        ...item,
-                        [field]: value
-                    }
-                    : item
+            ...previous,
+
+            sessions: previous.sessions.map(
+                (item, i) =>
+
+                    i === index
+
+                        ? {
+                            ...item,
+                            [field]: value
+                        }
+
+                        : item
             )
-        }));
 
+        }));
     }
 
 
-    // 예매 정보 변경
     function updateTicket(index, field, value) {
 
-        setDraft(prev => ({
-            ...prev,
+        setDraft(previous => ({
 
-            tickets: prev.tickets.map((item, i) =>
-                i === index
-                    ? {
-                        ...item,
-                        [field]: value
-                    }
-                    : item
+            ...previous,
+
+            tickets: previous.tickets.map(
+                (item, i) =>
+
+                    i === index
+
+                        ? {
+                            ...item,
+                            [field]: value
+                        }
+
+                        : item
             )
-        }));
 
+        }));
     }
 
 
     // ========================================
-    // 7. 공연 회차 제거
+    // 6. 회차 제거
     // ========================================
 
     function removeSession(sessionId) {
 
-        // 세트리스트 연결 여부 확인
-        if (draft.setlist.some(item =>
-            item.sessionId === sessionId
-        )) {
+        // 연결된 예매 정보 확인
+        if (
 
-            window.alert(
-                "세트리스트가 연결된 회차는 제거할 수 없습니다."
-            );
+            draft.tickets.some(item =>
 
-            return;
-        }
+                String(item.sessionId) ===
+                String(sessionId)
 
+            )
 
-        // 예매 정보 연결 여부 확인
-        if (draft.tickets.some(item =>
-            String(item.sessionId) === String(sessionId)
-        )) {
+        ) {
 
             window.alert(
                 "연결된 예매 정보를 먼저 수정해주세요."
@@ -483,33 +729,49 @@ export default function AdminConcertEditor({
         }
 
 
+        const session = draft.sessions.find(
+            item => item.sessionId === sessionId
+        );
+
+        if (session?.hasReview === true) {
+
+            window.alert(
+                "후기가 연결된 회차는 제거할 수 없습니다."
+            );
+
+            return;
+        }
+
+
         updateList(
+
             "sessions",
 
             draft.sessions.filter(item =>
                 item.sessionId !== sessionId
             )
+
         );
 
+        // 다른 회원의 후기 및 세트리스트 참조는
+        // 서버에서 최종 삭제 가능 여부 검증
     }
 
 
     // ========================================
-    // 8. 저장 및 취소
+    // 7. 저장 및 취소
     // ========================================
 
     async function handleSubmit(event) {
 
         const savedId = await save(event);
 
-        // 신규 등록 완료 후 상세 화면 이동
         if (creating && savedId != null) {
 
             navigate(
                 `/admin/concerts/${savedId}/edit`,
                 { replace: true }
             );
-
         }
     }
 
@@ -523,43 +785,59 @@ export default function AdminConcertEditor({
         } else {
 
             cancelEdit();
-
         }
-
     }
 
 
     // ========================================
-    // 9. 조회 상태 처리
+    // 8. 조회 상태
     // ========================================
 
     if (loading) {
 
         return <Loading />;
-
     }
 
 
     if (error) {
 
         return (
-            <ErrorMessage
-                message={error}
-                onRetry={load}
-            />
-        );
 
+            <div className="admin-management">
+
+                {notice && (
+                    <p role="status">{notice}</p>
+                )}
+
+                <ErrorMessage
+                    message={error}
+                    onRetry={load}
+                />
+
+                <button
+                    type="button"
+                    className="admin-button"
+                    onClick={() =>
+                        navigate("/admin/concerts")
+                    }
+                >
+                    목록으로
+                </button>
+
+            </div>
+        );
     }
 
 
     if (!data && !draft) {
 
         return (
+
             <EmptyState
                 message="공연 정보가 없습니다."
             />
-        );
 
+        );
     }
 
 
@@ -568,20 +846,21 @@ export default function AdminConcertEditor({
 
 
     // ========================================
-    // 10. 화면 구성
+    // 9. 화면 구성
     // ========================================
 
     return (
-        <div className="admin-management concert-detail-page admin-concert-editor">
 
-            {/* 페이지 제목 */}
+        <div className="admin-management concert-detail-page admin-concert-editor">
 
             <div className="admin-page-header">
 
                 <h1>
+
                     {creating
                         ? "공연 등록"
                         : "공연 상세 관리"}
+
                 </h1>
 
                 <button
@@ -598,21 +877,15 @@ export default function AdminConcertEditor({
             </div>
 
 
-            {/* Mock 데이터 안내 */}
-
-            <p className="concert-preview-notice">
-                화면 확인용 테스트 데이터입니다.
-                실제 서버에는 저장되지 않습니다.
-            </p>
-
-
             {notice && (
+
                 <p role="status">{notice}</p>
+
             )}
 
 
             {/* ========================================
-                11. 공연 상세 조회 모드
+                10. 공연 상세 조회 모드
             ======================================== */}
 
             {!draft && data && (
@@ -625,6 +898,7 @@ export default function AdminConcertEditor({
                             type="button"
                             className="admin-button admin-button-primary"
                             onClick={startEdit}
+                            disabled={saveBlocked || saving}
                         >
                             정보 수정
                         </button>
@@ -632,11 +906,12 @@ export default function AdminConcertEditor({
                     </div>
 
 
-                    {/* 기존 공연 상세 컴포넌트 */}
-
                     <ConcertCard
+
                         concert={toConcertCard(data)}
+
                         detail={true}
+
                     />
 
 
@@ -687,7 +962,6 @@ export default function AdminConcertEditor({
                                             />
 
                                         ))
-
                                     )}
 
                                 </tbody>
@@ -699,25 +973,33 @@ export default function AdminConcertEditor({
                     </section>
 
 
-                    {/* 세트리스트 조회 */}
+                    {/* 세트리스트 연동 예정 */}
 
-                    <ReadOnlySetlist data={data} />
+                    <section className="setlist-section">
+
+                        <h3>세트리스트</h3>
+
+                        <EmptyState
+                            message="회차별 세트리스트 API 연동 예정입니다."
+                        />
+
+                    </section>
 
 
-                    {/* 공연 후기 조회 */}
+                    {/* 공개 후기 연동 예정 */}
 
                     <section className="concert-review-section">
 
                         <h3>공연 후기</h3>
 
                         <EmptyState
-                            message="공개 후기 조회는 API 연동 후 제공됩니다."
+                            message="공개 후기 API 연동 예정입니다."
                         />
 
                     </section>
 
 
-                    {/* 관리자 설정 조회 */}
+                    {/* 관리자 설정 */}
 
                     <section className="admin-panel admin-concert-settings">
 
@@ -725,8 +1007,7 @@ export default function AdminConcertEditor({
 
                         <p>
 
-                            아티스트 연계 상태:
-                            {" "}
+                            아티스트 연계 상태:{" "}
 
                             {isLinked(concert)
                                 ? "연계 완료"
@@ -736,16 +1017,15 @@ export default function AdminConcertEditor({
 
                         <p>
 
-                            정보 출처:
-                            {" "}
+                            정보 출처:{" "}
+
                             {concert.source || "미확인"}
 
                         </p>
 
                         <p>
 
-                            자동 갱신:
-                            {" "}
+                            자동 갱신:{" "}
 
                             {concert.autoUpdate
                                 ? "허용"
@@ -761,7 +1041,7 @@ export default function AdminConcertEditor({
 
 
             {/* ========================================
-                12. 공연 등록 및 수정 모드
+                11. 공연 등록 및 수정 모드
             ======================================== */}
 
             {draft && (
@@ -775,6 +1055,7 @@ export default function AdminConcertEditor({
                         disabled={saving}
                         className="admin-editor-fieldset"
                     >
+
 
                         {/* 공연 기본 정보 */}
 
@@ -800,12 +1081,13 @@ export default function AdminConcertEditor({
 
                                     {concertFields
 
-                                        // 신규 등록: 전체 항목
-                                        // 기존 수정: 주요 항목만
-
                                         .filter(([, field]) =>
+
                                             creating ||
-                                            editableConcertFields.includes(field)
+
+                                            editableConcertFields
+                                                .includes(field)
+
                                         )
 
                                         .map(([label, field, type]) => (
@@ -825,6 +1107,7 @@ export default function AdminConcertEditor({
                                             />
 
                                         ))}
+
 
                                     <SelectField
                                         label="공연 상태"
@@ -846,7 +1129,7 @@ export default function AdminConcertEditor({
 
 
                         {/* ========================================
-                            13. 출연 아티스트
+                            12. 출연 아티스트
                         ======================================== */}
 
                         <section className="admin-panel">
@@ -871,7 +1154,7 @@ export default function AdminConcertEditor({
                             </div>
 
 
-                            {concert.artists.map((artist, index) => (
+                            {concert.artists.map(artist => (
 
                                 <ArtistEditor
 
@@ -880,21 +1163,21 @@ export default function AdminConcertEditor({
                                     artist={artist}
 
                                     onChange={value =>
-                                        updateArtists(
-                                            concert.artists.map(
-                                                (item, i) =>
-                                                    i === index
-                                                        ? value
-                                                        : item
-                                            )
+                                        updateArtist(
+                                            artist.key,
+                                            value
                                         )
                                     }
 
                                     onRemove={() =>
                                         updateArtists(
+
                                             concert.artists.filter(
-                                                (_, i) => i !== index
+                                                item =>
+                                                    item.key !==
+                                                    artist.key
                                             )
+
                                         )
                                     }
 
@@ -915,7 +1198,7 @@ export default function AdminConcertEditor({
 
 
                         {/* ========================================
-                            14. 공연 회차
+                            13. 공연 회차
                         ======================================== */}
 
                         <section className="admin-panel">
@@ -928,10 +1211,13 @@ export default function AdminConcertEditor({
                                     type="button"
                                     className="admin-button"
                                     onClick={() =>
-                                        updateList("sessions", [
-                                            ...draft.sessions,
-                                            newSession()
-                                        ])
+                                        updateList(
+                                            "sessions",
+                                            [
+                                                ...draft.sessions,
+                                                newSession()
+                                            ]
+                                        )
                                     }
                                 >
                                     + 추가
@@ -940,84 +1226,88 @@ export default function AdminConcertEditor({
                             </div>
 
 
-                            {draft.sessions.map((session, index) => (
+                            {draft.sessions.map(
+                                (session, index) => (
 
-                                <div
-                                    key={session.sessionId}
-                                    className="admin-repeat-item"
-                                >
+                                    <div
+                                        key={session.sessionId}
+                                        className="admin-repeat-item"
+                                    >
 
-                                    <h3>{index + 1}회차</h3>
+                                        <h3>{index + 1}회차</h3>
 
-                                    <div className="admin-form-grid">
+                                        <div className="admin-form-grid">
 
-                                        {sessionFields
+                                            {sessionFields
 
-                                            // 기존 수정에서는
-                                            // 개최 지역 입력창 제외
+                                                .filter(([, field]) =>
 
-                                            .filter(([, field]) =>
-                                                creating ||
-                                                field !== "region"
-                                            )
+                                                    creating ||
 
-                                            .map(([label, field, type]) => (
+                                                    field !== "region"
 
-                                                <Field
-                                                    key={field}
-                                                    label={label}
-                                                    type={type}
-                                                    required={
-                                                        field === "concertDate"
-                                                    }
-                                                    value={session[field]}
-                                                    onChange={value =>
-                                                        updateSession(
-                                                            index,
-                                                            field,
-                                                            value
-                                                        )
-                                                    }
-                                                />
-
-                                            ))}
-
-
-                                        <SelectField
-                                            label="회차 상태"
-                                            value={session.status}
-                                            options={concertStatusLabels}
-                                            onChange={value =>
-                                                updateSession(
-                                                    index,
-                                                    "status",
-                                                    value
                                                 )
-                                            }
-                                        />
+
+                                                .map(
+                                                    ([label, field, type]) => (
+
+                                                        <Field
+                                                            key={field}
+                                                            label={label}
+                                                            type={type}
+                                                            required={
+                                                                field === "concertDate"
+                                                            }
+                                                            value={session[field]}
+                                                            onChange={value =>
+                                                                updateSession(
+                                                                    index,
+                                                                    field,
+                                                                    value
+                                                                )
+                                                            }
+                                                        />
+
+                                                    )
+                                                )}
+
+
+                                            <SelectField
+                                                label="회차 상태"
+                                                value={session.status}
+                                                options={concertStatusLabels}
+                                                onChange={value =>
+                                                    updateSession(
+                                                        index,
+                                                        "status",
+                                                        value
+                                                    )
+                                                }
+                                            />
+
+                                        </div>
+
+
+                                        <div className="admin-form-actions">
+
+                                            <button
+                                                type="button"
+                                                className="admin-button admin-button-danger"
+                                                onClick={() =>
+                                                    removeSession(
+                                                        session.sessionId
+                                                    )
+                                                }
+                                            >
+                                                입력 행 제거
+                                            </button>
+
+                                        </div>
 
                                     </div>
 
-
-                                    <div className="admin-form-actions">
-
-                                        <button
-                                            type="button"
-                                            className="admin-button admin-button-danger"
-                                            onClick={() =>
-                                                removeSession(
-                                                    session.sessionId
-                                                )
-                                            }
-                                        >
-                                            입력 행 제거
-                                        </button>
-
-                                    </div>
-
-                                </div>
-
-                            ))}
+                                )
+                            )}
 
 
                             {draft.sessions.length === 0 && (
@@ -1032,7 +1322,7 @@ export default function AdminConcertEditor({
 
 
                         {/* ========================================
-                            15. 예매 정보
+                            14. 예매 정보
                         ======================================== */}
 
                         <section className="admin-panel">
@@ -1045,10 +1335,13 @@ export default function AdminConcertEditor({
                                     type="button"
                                     className="admin-button"
                                     onClick={() =>
-                                        updateList("tickets", [
-                                            ...draft.tickets,
-                                            newTicket()
-                                        ])
+                                        updateList(
+                                            "tickets",
+                                            [
+                                                ...draft.tickets,
+                                                newTicket()
+                                            ]
+                                        )
                                     }
                                 >
                                     + 추가
@@ -1064,7 +1357,9 @@ export default function AdminConcertEditor({
                                     className="admin-repeat-item"
                                 >
 
-                                    <h3>예매 정보 {index + 1}</h3>
+                                    <h3>
+                                        예매 정보 {index + 1}
+                                    </h3>
 
 
                                     <div className="admin-form-grid">
@@ -1085,30 +1380,33 @@ export default function AdminConcertEditor({
 
                                         {ticketFields
 
-                                            // 예매 조건은 등록 시에만 표시
-
                                             .filter(([, field]) =>
+
                                                 creating ||
+
                                                 field !== "conditions"
+
                                             )
 
-                                            .map(([label, field, type]) => (
+                                            .map(
+                                                ([label, field, type]) => (
 
-                                                <Field
-                                                    key={field}
-                                                    label={label}
-                                                    type={type}
-                                                    value={ticket[field]}
-                                                    onChange={value =>
-                                                        updateTicket(
-                                                            index,
-                                                            field,
-                                                            value
-                                                        )
-                                                    }
-                                                />
+                                                    <Field
+                                                        key={field}
+                                                        label={label}
+                                                        type={type}
+                                                        value={ticket[field]}
+                                                        onChange={value =>
+                                                            updateTicket(
+                                                                index,
+                                                                field,
+                                                                value
+                                                            )
+                                                        }
+                                                    />
 
-                                            ))}
+                                                )
+                                            )}
 
 
                                         <SelectField
@@ -1125,53 +1423,77 @@ export default function AdminConcertEditor({
                                         />
 
 
-                                        <SelectField
+                                        {/* 예매 관련 회차 */}
 
-                                            label="관련 공연 회차"
+                                        <label className="admin-field">
 
-                                            value={ticket.sessionId}
+                                            <span>관련 공연 회차</span>
 
-                                            options={{
+                                            <select
 
-                                                "": "회차 미지정",
+                                                value={ticket.sessionId ?? ""}
 
-                                                ...Object.fromEntries(
-                                                    draft.sessions.map(
-                                                        (session, i) => [
+                                                onChange={event => {
 
-                                                            session.sessionId,
+                                                    const session =
+                                                        draft.sessions.find(
+                                                            item =>
+                                                                String(
+                                                                    item.sessionId
+                                                                ) ===
+                                                                event.target.value
+                                                        );
 
-                                                            `${i + 1}회차 · ${
-                                                                session.concertDate ||
-                                                                "날짜 미확인"
-                                                            }`
+                                                    updateTicket(
+                                                        index,
+                                                        "sessionId",
+                                                        session?.sessionId ?? ""
+                                                    );
+                                                }}
 
-                                                        ]
+                                            >
+
+                                                <option value="">
+                                                    공연 전체 예매
+                                                </option>
+
+                                                {draft.sessions.map(
+                                                    (session, i) => (
+
+                                                        <option
+                                                            key={session.sessionId}
+                                                            value={session.sessionId}
+                                                        >
+
+                                                            {i + 1}회차 ·{" "}
+
+                                                            {session.concertDate ||
+                                                                "날짜 미확인"}
+
+                                                            {" "}
+
+                                                            {session.startTime ||
+                                                                ""}
+
+                                                        </option>
+
                                                     )
-                                                )
+                                                )}
 
-                                            }}
+                                            </select>
 
-                                            onChange={value =>
-                                                updateTicket(
-                                                    index,
-                                                    "sessionId",
-                                                    value
-                                                )
-                                            }
-
-                                        />
+                                        </label>
 
                                     </div>
 
 
                                     {/* ========================================
-                                        티켓 가격
+                                        15. 좌석별 가격
                                     ======================================== */}
 
                                     <div className="admin-panel-header">
 
-                                        <h3>티켓 가격</h3>
+                                        <h3>좌석별 가격</h3>
 
                                         <button
                                             type="button"
@@ -1193,75 +1515,88 @@ export default function AdminConcertEditor({
                                     </div>
 
 
-                                    {ticket.prices.map((price, priceIndex) => (
+                                    {ticket.prices.map(
+                                        (price, priceIndex) => (
 
-                                        <div
-                                            key={price.key}
-                                            className="admin-repeat-item"
-                                        >
+                                            <div
+                                                key={price.key}
+                                                className="admin-repeat-item"
+                                            >
 
-                                            <div className="admin-form-grid">
+                                                <div className="admin-form-grid">
 
-                                                {priceFields.map(
-                                                    ([label, field, type]) => (
+                                                    {priceFields.map(
+                                                        ([label, field, type]) => (
 
-                                                        <Field
+                                                            <Field
 
-                                                            key={field}
-                                                            label={label}
-                                                            type={type}
-                                                            value={price[field]}
+                                                                key={field}
 
-                                                            onChange={value =>
-                                                                updateTicket(
-                                                                    index,
-                                                                    "prices",
+                                                                label={label}
 
-                                                                    ticket.prices.map(
-                                                                        (item, i) =>
-                                                                            i === priceIndex
-                                                                                ? {
-                                                                                    ...item,
-                                                                                    [field]: value
-                                                                                }
-                                                                                : item
+                                                                type={type}
+
+                                                                required
+
+                                                                value={price[field]}
+
+                                                                onChange={value =>
+
+                                                                    updateTicket(
+
+                                                                        index,
+
+                                                                        "prices",
+
+                                                                        ticket.prices.map(
+                                                                            (item, i) =>
+
+                                                                                i === priceIndex
+
+                                                                                    ? {
+                                                                                        ...item,
+                                                                                        [field]: value
+                                                                                    }
+
+                                                                                    : item
+                                                                        )
+
                                                                     )
-                                                                )
-                                                            }
+                                                                }
 
-                                                        />
+                                                            />
 
-                                                    )
-                                                )}
-
-                                            </div>
-
-
-                                            <div className="admin-form-actions">
-
-                                                <button
-                                                    type="button"
-                                                    className="admin-button admin-button-danger"
-                                                    onClick={() =>
-                                                        updateTicket(
-                                                            index,
-                                                            "prices",
-
-                                                            ticket.prices.filter(
-                                                                (_, i) =>
-                                                                    i !== priceIndex
-                                                            )
                                                         )
-                                                    }
-                                                >
-                                                    가격 제거
-                                                </button>
+                                                    )}
+
+                                                </div>
+
+
+                                                <div className="admin-form-actions">
+
+                                                    <button
+                                                        type="button"
+                                                        className="admin-button admin-button-danger"
+                                                        onClick={() =>
+                                                            updateTicket(
+                                                                index,
+                                                                "prices",
+                                                                ticket.prices.filter(
+                                                                    (_, i) =>
+                                                                        i !== priceIndex
+                                                                )
+                                                            )
+                                                        }
+                                                    >
+                                                        가격 제거
+                                                    </button>
+
+                                                </div>
 
                                             </div>
 
-                                        </div>
-
-                                    ))}
+                                        )
+                                    )}
 
 
                                     <div className="admin-form-actions">
@@ -1272,7 +1607,6 @@ export default function AdminConcertEditor({
                                             onClick={() =>
                                                 updateList(
                                                     "tickets",
-
                                                     draft.tickets.filter(
                                                         (_, i) => i !== index
                                                     )
@@ -1301,7 +1635,7 @@ export default function AdminConcertEditor({
 
 
                         {/* ========================================
-                            16. 출처 및 자동 갱신
+                            16. 출처 및 자동 갱신 설정
                         ======================================== */}
 
                         <section className="admin-panel">
@@ -1314,8 +1648,6 @@ export default function AdminConcertEditor({
 
                             </h2>
 
-
-                            {/* 출처 정보는 신규 등록에서만 표시 */}
 
                             {creating && (
 
@@ -1331,6 +1663,7 @@ export default function AdminConcertEditor({
                                             )
                                         }
                                     />
+
 
                                     <Field
                                         label="원본 페이지 URL"
@@ -1369,8 +1702,16 @@ export default function AdminConcertEditor({
 
                             <p className="admin-help-text">
 
-                                자동 갱신을 해제하면 관리자가 직접
-                                수정한 정보를 보호하도록 설정합니다.
+                                자동 갱신을 해제하면 관리자가
+                                직접 수정한 정보를 보호합니다.
+
+                            </p>
+
+                            <p className="admin-help-text">
+
+                                자동 갱신을 허용하면 기존 공연,
+                                회차 및 예매 정보의 모든 수정 보호가
+                                해제됩니다.
 
                             </p>
 
@@ -1380,7 +1721,7 @@ export default function AdminConcertEditor({
 
 
                     {/* ========================================
-                        17. 저장 오류
+                        17. 저장 오류 및 충돌 처리
                     ======================================== */}
 
                     {saveError && (
@@ -1395,8 +1736,48 @@ export default function AdminConcertEditor({
                     )}
 
 
+                    {saveBlocked && (
+
+                        <div className="admin-form-actions">
+
+                            <button
+                                type="button"
+                                className="admin-button"
+                                disabled={saving}
+                                onClick={() => {
+
+                                    if (creating) {
+
+                                        const confirmed =
+                                            window.confirm(
+                                                "공연 목록에서 실제 등록 여부를 확인하시겠습니까? 현재 입력 내용은 사라집니다."
+                                            );
+
+                                        if (confirmed) {
+
+                                            navigate("/admin/concerts");
+                                        }
+
+                                    } else {
+
+                                        reloadAfterConflict();
+                                    }
+                                }}
+                            >
+
+                                {creating
+                                    ? "등록 여부 확인"
+                                    : "최신 공연 정보 조회"}
+
+                            </button>
+
+                        </div>
+
+                    )}
+
+
                     {/* ========================================
-                        18. 저장 및 취소 버튼
+                        18. 저장 및 취소
                     ======================================== */}
 
                     <div className="admin-form-actions">
@@ -1414,7 +1795,7 @@ export default function AdminConcertEditor({
                         <button
                             type="submit"
                             className="admin-button admin-button-primary"
-                            disabled={saving}
+                            disabled={saving || saveBlocked}
                         >
 
                             {saving
