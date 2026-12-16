@@ -286,10 +286,15 @@ export function useReviewDetailController() {
             if (currentReviewIdRef.current !== reviewId) return;
 
             setCommentError(
-                "댓글 처리는 완료되었으나 목록 갱신에 실패했습니다. 새로고침해주세요."
+                err.response?.data?.message ||
+                err.message ||
+                "댓글 수정에 실패했습니다."
             );
 
-            console.error("댓글 목록 갱신 실패:", err);
+        } finally {
+
+            commentBusyRef.current = false;
+            setCommentLoading(false);
         }
     }
 
@@ -318,6 +323,8 @@ export function useReviewDetailController() {
             await refreshComments();
 
         } catch (err) {
+
+            if (currentReviewIdRef.current !== reviewId) return;
 
             setCommentError(
                 err.response?.data?.message ||
@@ -431,6 +438,8 @@ export function useReviewDetailController() {
 
         } catch (err) {
 
+            if (currentReviewIdRef.current !== reviewId) return;
+
             setCommentError(
                 err.response?.data?.message ||
                 err.message ||
@@ -474,6 +483,8 @@ export function useReviewDetailController() {
             } : previous);
 
         } catch (err) {
+
+            if (currentReviewIdRef.current !== reviewId) return;
 
             setLikeError(
                 err.response?.data?.message ||
