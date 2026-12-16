@@ -1,0 +1,72 @@
+package com.jpoparchive.back.concert.controller;
+
+import com.jpoparchive.back.common.exception.BusinessException;
+import com.jpoparchive.back.common.exception.ErrorCode;
+import com.jpoparchive.back.common.response.ApiResponse;
+import com.jpoparchive.back.concert.dto.ConcertDetailResponse;
+import com.jpoparchive.back.concert.dto.ConcertListResponse;
+import com.jpoparchive.back.concert.service.SetlistService;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Set;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api")
+public class SetlistController {
+
+    private final SetlistService setlistService;
+
+    private static final Set<String> PERIODS =
+            Set.of("upcoming", "past");
+
+    // 아티스트별 외부 공연 목록 조회
+    @GetMapping("/artists/{artistId}/concerts")
+    public ApiResponse<ConcertListResponse> getArtistConcerts(
+            @PathVariable String artistId,
+            @RequestParam(defaultValue = "past") String period,
+            @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(defaultValue = "1") int page
+    ) {
+        if (!PERIODS.contains(period)
+                || limit < 1
+                || limit > 20
+                || page < 1) {
+
+            throw new BusinessException(ErrorCode.BAD_REQUEST);
+        }
+
+        // TODO: 국내 예정 공연 DB 조회 연동
+        if ("upcoming".equals(period)) {
+            return ApiResponse.success(
+                    new ConcertListResponse(
+                            List.of(),
+                            page,
+                            0,
+                            false
+                    )
+            );
+        }
+
+        return ApiResponse.success(
+                setlistService.getArtistConcerts(
+                        artistId,
+                        page,
+                        limit
+                )
+        );
+    }
+
+    // 외부 공연 상세 및 세트리스트 조회
+    @GetMapping("/concerts/external/{setlistId}")
+    public ApiResponse<ConcertDetailResponse> getExternalConcertDetail(
+            @PathVariable String setlistId
+    ) {
+        return ApiResponse.success(
+                setlistService.getExternalConcertDetail(setlistId)
+        );
+    }
+}
