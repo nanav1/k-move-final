@@ -9,6 +9,9 @@ import SongCard from "../../components/music/SongCard";
 import EmptyState from "../../components/EmptyState";
 import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
+import BackLink from "../../components/BackLink";
+
+
 
 
 // SCR-004 앨범 상세 화면
@@ -44,6 +47,13 @@ export default function AlbumDetailPage() {
     return (
 
         <div className="album-detail-page">
+
+            {album?.artistId && (
+                <BackLink to={`/artists/${album.artistId}`}>
+                    아티스트 상세
+                </BackLink>
+            )}
+
 
             {/* ========================================
                 1. 앨범 기본 정보

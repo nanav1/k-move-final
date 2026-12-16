@@ -15,9 +15,9 @@ import {
     getSongReviews
 } from "../../api/reviewApi";
 
-// ========================================
+
 // SCR-003 아티스트 상세 조회
-// ========================================
+
 
 export async function getApiArtistDetail(artistId) {
 
@@ -47,9 +47,9 @@ export async function getApiArtistDetail(artistId) {
     };
 }
 
-// ========================================
+
 // SCR-004 앨범 상세 조회
-// ========================================
+
 
 export async function getApiAlbumDetail(albumId) {
 
@@ -78,9 +78,9 @@ export async function getApiAlbumDetail(albumId) {
         tracks: data.tracks
     };
 }
-// ========================================
+
 // SCR-005 곡 상세 조회
-// ========================================
+
 
 export async function getApiSongDetail(songId) {
 
@@ -111,9 +111,9 @@ export async function getApiSongDetail(songId) {
 }
 
 
-// ========================================
+
 // SCR-025 아티스트별 앨범 목록 조회
-// ========================================
+
 
 export async function getApiArtistAlbums(
     artistId,
@@ -162,9 +162,9 @@ export async function getApiArtistAlbums(
 }
 
 
-// ========================================
+
 // SCR-004 앨범 감상 조회
-// ========================================
+
 
 export async function getApiAlbumReviews(albumId, scope) {
 
@@ -187,9 +187,9 @@ export async function getApiAlbumReviews(albumId, scope) {
 }
 
 
-// ========================================
+
 // SCR-005 곡 감상 조회
-// ========================================
+
 
 export async function getApiSongReviews(songId, scope) {
 

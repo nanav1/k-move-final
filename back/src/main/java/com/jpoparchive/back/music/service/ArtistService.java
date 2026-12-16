@@ -179,7 +179,15 @@ public class ArtistService {
 
     // 최근 음반 조회
     public List<AlbumSummary> getRecentAlbums(String mbid) {
-        return getReleaseGroups(mbid, ALBUM_PAGE_SIZE, 0)
+
+        MbDetailResponses.ReleaseGroupList result =
+                musicBrainzClient.getArtistReleaseGroups(
+                        mbid, "all", 20, 0
+                );
+
+        return result.releaseGroups() == null
+                ? List.of()
+                : result.releaseGroups()
                 .stream()
                 .sorted(ALBUM_ORDER)
                 .limit(RECENT_ALBUM_COUNT)

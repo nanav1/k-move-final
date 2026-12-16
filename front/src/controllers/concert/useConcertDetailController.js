@@ -26,9 +26,9 @@ export function useConcertDetailController() {
     const detailId = external ? setlistId : concertId;
 
 
-    // ========================================
+    
     // 회원 인증 정보
-    // ========================================
+    
 
     const {
         user,
@@ -39,9 +39,9 @@ export function useConcertDetailController() {
     const memberId = user?.id ?? null;
 
 
-    // ========================================
+    
     // 공연 상세 데이터
-    // ========================================
+    
 
     const [concert, setConcert] = useState(null);
     const [tickets, setTickets] = useState([]);
@@ -56,17 +56,17 @@ export function useConcertDetailController() {
     ] = useState(null);
 
 
-    // ========================================
+    
     // 공연 날짜 및 회차 선택
-    // ========================================
+    
 
     const [selectedDate, setSelectedDate] = useState("");
     const [selectedSessionId, setSelectedSessionId] = useState(null);
 
 
-    // ========================================
+    
     // 세트리스트 상태
-    // ========================================
+    
 
     const [setlist, setSetlist] = useState([]);
     const [showAll, setShowAll] = useState(false);
@@ -74,9 +74,9 @@ export function useConcertDetailController() {
     const [setlistError, setSetlistError] = useState("");
 
 
-    // ========================================
+    
     // 공연 후기 상태
-    // ========================================
+    
 
     const [reviews, setReviews] = useState([]);
     const [reviewLoading, setReviewLoading] = useState(false);
@@ -87,9 +87,9 @@ export function useConcertDetailController() {
     );
 
 
-    // ========================================
+    
     // 테스트 및 API 연동 상태
-    // ========================================
+    
 
     const [preview, setPreview] = useState(false);
     const [pending, setPending] = useState(false);
@@ -99,9 +99,9 @@ export function useConcertDetailController() {
     const [retryCount, setRetryCount] = useState(0);
 
 
-    // ========================================
+    
     // 로그인 상태 변경 시 후기 탭 초기화
-    // ========================================
+    
 
     const [prevAuth, setPrevAuth] = useState({
         isLoggedIn,
@@ -118,9 +118,9 @@ export function useConcertDetailController() {
     }
 
 
-    // ========================================
+    
     // 공연 상세 정보 조회
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -233,9 +233,9 @@ export function useConcertDetailController() {
     ]);
 
 
-    // ========================================
+    
     // 공연 날짜 및 회차 관리
-    // ========================================
+    
 
     // 중복 없는 공연 날짜 목록
     const dates = [
@@ -316,9 +316,9 @@ export function useConcertDetailController() {
     }
 
 
-    // ========================================
+    
     // 선택한 회차의 세트리스트 조회
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -472,9 +472,9 @@ export function useConcertDetailController() {
     ]);
 
 
-    // ========================================
+    
     // 세트리스트 더보기 관리
-    // ========================================
+    
 
     const visibleSetlist = showAll
         ? setlist
@@ -491,9 +491,9 @@ export function useConcertDetailController() {
     }
 
 
-    // ========================================
+    
     // 공연 후기 작성 가능 여부
-    // ========================================
+    
 
     const reviewAvailable =
         !preview &&
@@ -507,7 +507,8 @@ export function useConcertDetailController() {
     // 종료된 공연 또는 종료된 회차 존재 여부
     const hasEndedSession = sessions.some(session =>
 
-        canWriteReview(session)
+        session?.confirmed === true &&
+        session?.status === "ENDED"
 
     );
 
@@ -516,9 +517,9 @@ export function useConcertDetailController() {
         hasEndedSession;
 
 
-    // ========================================
+    
     // 공연 후기 목록 조회
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -606,9 +607,9 @@ export function useConcertDetailController() {
     ]);
 
 
-    // ========================================
+    
     // 조회 재시도
-    // ========================================
+    
 
     function retry() {
 
@@ -617,9 +618,9 @@ export function useConcertDetailController() {
     }
 
 
-    // ========================================
+    
     // View에 데이터 전달
-    // ========================================
+    
 
     return {
 

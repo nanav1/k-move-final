@@ -7,6 +7,21 @@ import "./MusicCard.css";
 // 아티스트 공통 컴포넌트
 export default function ArtistCard({ artist, detail = false }) {
 
+    // 상세 화면 표시용 별칭 정리
+    const aliases = [...new Set(
+        (artist?.aliases ?? [])
+            .map(alias => alias.trim())
+            .filter(alias =>
+                alias &&
+                alias.toLowerCase() !==
+                    artist?.name?.toLowerCase()
+            )
+            // 한글, 일본어, 라틴 문자 및 일반 기호만 허용
+            .filter(alias =>
+                /^[\p{Script=Latin}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}\p{N}\p{P}\p{M}\s]+$/u.test(alias)
+            )
+    )].slice(0, 5);
+
     // 프로필 이미지 공통 영역
     const profileImage = (
         <div className="music-search-image">
@@ -28,9 +43,9 @@ export default function ArtistCard({ artist, detail = false }) {
     );
 
 
-    // ========================================
+    
     // 상세 화면 모드 (SCR-003)
-    // ========================================
+    
 
     if (detail) {
         return (
@@ -45,20 +60,22 @@ export default function ArtistCard({ artist, detail = false }) {
 
 
                     {/* 별칭 */}
-                    {artist?.aliases?.length > 0 && (
-                        <span>{artist.aliases.join(" · ")}</span>
+                    {aliases.length > 0 && (
+                        <span
+                            className="artist-detail-aliases"
+                            title={aliases.join(" · ")}
+                        >
+                            {aliases.join(" · ")}
+                        </span>
                     )}
 
-
-                    {/* 국가 */}
-                    {artist?.country && (
-                        <span>{artist.country}</span>
-                    )}
-
-
-                    {/* 활동 시작 연도 */}
-                    {artist?.startYear && (
-                        <span>{artist.startYear}년 결성</span>
+                    {/* 국가 및 연도 */}
+                    {(artist?.country || artist?.startYear) && (
+                        <span>
+                            {[artist.country, artist.startYear]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        </span>
                     )}
 
 
@@ -96,9 +113,9 @@ export default function ArtistCard({ artist, detail = false }) {
     }
 
 
-    // ========================================
+    
     // 검색 결과 모드 (SCR-002)
-    // ========================================
+    
 
     return (
         <div className="music-search-row">

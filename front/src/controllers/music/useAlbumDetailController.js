@@ -60,9 +60,9 @@ export function useAlbumDetailController() {
     const scope = isLoggedIn ? tab : "others";
 
 
-    // ========================================
+    
     // 앨범 상세 정보 조회
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -111,9 +111,9 @@ export function useAlbumDetailController() {
     }, [albumId, retryCount]);
 
 
-    // ========================================
+    
     // 앨범 감상 조회
-    // ========================================
+    
 
     useEffect(() => {
 
