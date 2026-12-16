@@ -8,6 +8,8 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import org.springframework.web.client.RestClientResponseException;
+
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -139,7 +141,7 @@ public class ExternalRequestExecutor {
                         attempt, maxAttempts, uri, e.toString());
 
                 if (attempt == maxAttempts || !RetryPolicy.isRetryable(e)) {
-                    throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE);
+                    throw convertException(e);
                 }
 
                 long delayMillis = RetryPolicy.delayMillis(e);
@@ -147,7 +149,7 @@ public class ExternalRequestExecutor {
 
                 // 남은 제한 시간 내에 재시도할 수 없다면 요청 종료
                 if (delayNanos >= deadlineNanos - System.nanoTime()) {
-                    throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE);
+                    throw convertException(e);
                 }
 
                 log.info("외부 API 재시도 대기: URI={}, 대기 시간(ms)={}", uri, delayMillis);
@@ -172,5 +174,26 @@ public class ExternalRequestExecutor {
     @PreDestroy
     public void shutdown() {
         workers.shutdownNow();
+    }
+
+    // 외부 API 오류를 공통 비즈니스 예외로 변환
+    private BusinessException convertException(
+            RuntimeException error
+    ) {
+        if (error instanceof RestClientResponseException response) {
+
+            return switch (response.getStatusCode().value()) {
+                case 404 ->
+                        new BusinessException(ErrorCode.NOT_FOUND);
+
+                case 429 ->
+                        new BusinessException(ErrorCode.TOO_MANY_REQUESTS);
+
+                default ->
+                        new BusinessException(ErrorCode.SERVICE_UNAVAILABLE);
+            };
+        }
+
+        return new BusinessException(ErrorCode.SERVICE_UNAVAILABLE);
     }
 }
