@@ -76,3 +76,82 @@ export async function deleteReview(reviewId) {
 
     return response.data;
 }
+
+
+
+// 댓글 목록 조회
+export async function getReviewComments(reviewId) {
+
+    const response = await api.get(
+        `/reviews/${reviewId}/comments`
+    );
+
+    return response.data;
+}
+
+
+// 댓글 등록
+export async function createReviewComment(reviewId, content) {
+
+    const response = await api.post(
+        `/reviews/${reviewId}/comments`,
+        { content }
+    );
+
+    return response.data;
+}
+
+
+// 댓글 수정
+export async function updateReviewComment(reviewId, commentId, content) {
+
+    const response = await api.patch(
+        `/reviews/${reviewId}/comments/${commentId}`,
+        { content }
+    );
+
+    return response.data;
+}
+
+
+// 댓글 삭제
+export async function deleteReviewComment(reviewId, commentId) {
+
+    const response = await api.delete(
+        `/reviews/${reviewId}/comments/${commentId}`
+    );
+
+    return response.data;
+}
+
+// 좋아요 상태 조회
+export async function getReviewLikeStatus(reviewId) {
+
+    const response = await api.get(
+        `/reviews/${reviewId}/likes`
+    );
+
+    return response.data;
+}
+
+
+// 좋아요 등록
+export async function addReviewLike(reviewId) {
+
+    const response = await api.post(
+        `/reviews/${reviewId}/likes`
+    );
+
+    return response.data;
+}
+
+
+// 좋아요 취소
+export async function removeReviewLike(reviewId) {
+
+    const response = await api.delete(
+        `/reviews/${reviewId}/likes`
+    );
+
+    return response.data;
+}

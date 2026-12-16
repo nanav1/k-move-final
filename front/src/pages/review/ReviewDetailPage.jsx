@@ -47,9 +47,27 @@ export default function ReviewDetailPage() {
         isLoggedIn,
         isMine,
 
+        // 댓글
         comments,
         commentText,
         setCommentText,
+
+        editingCommentId,
+        editingCommentText,
+        setEditingCommentText,
+
+        commentLoading,
+        commentError,
+
+        handleSubmitComment,
+        startEditComment,
+        cancelEditComment,
+        handleUpdateComment,
+        handleDeleteComment,
+
+        // 좋아요
+        likeLoading,
+        handleToggleLike,
 
         moveToEdit,
         moveToTarget,
@@ -296,12 +314,15 @@ export default function ReviewDetailPage() {
                                 review.isLiked ? "liked" : ""
                             }`
                         }
-                        disabled
-                        title={
-                            isLoggedIn
-                                ? "좋아요 기능 준비 중"
-                                : "로그인 후 이용할 수 있습니다."
+                        disabled={
+                            !isLoggedIn ||
+                            isMine ||
+                            !review.isPublic ||
+                            likeLoading
                         }
+                        onClick={handleToggleLike}
+                        aria-label={review.isLiked ? "좋아요 취소" : "좋아요"}
+                        aria-pressed={review.isLiked === true}
                     >
                         <Heart
                             size={20}
@@ -334,10 +355,27 @@ export default function ReviewDetailPage() {
             <ReviewCommentSection
                 comments={comments}
                 commentCount={review.commentCount ?? comments.length}
+
                 isLoggedIn={isLoggedIn}
+                isPublic={review.isPublic}
                 isMine={isMine}
+
                 commentText={commentText}
                 setCommentText={setCommentText}
+
+                editingCommentId={editingCommentId}
+                editingCommentText={editingCommentText}
+                setEditingCommentText={setEditingCommentText}
+                
+
+                commentLoading={commentLoading}
+                commentError={commentError}
+
+                handleSubmitComment={handleSubmitComment}
+                startEditComment={startEditComment}
+                cancelEditComment={cancelEditComment}
+                handleUpdateComment={handleUpdateComment}
+                handleDeleteComment={handleDeleteComment}
             />
 
                     </div>

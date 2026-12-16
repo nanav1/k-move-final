@@ -1,35 +1,52 @@
 import {
     UserRound,
     Trash2,
+    Pencil,
 } from "lucide-react";
 
 import EmptyState from "../EmptyState";
 
 import "./ReviewCommentSection.css";
 
-
 // 기록 상세 화면 공통 댓글 영역
 export default function ReviewCommentSection({
     comments = [],
     commentCount = comments.length,
 
+        commentText = "",
+    setCommentText,
+
+    editingCommentId,
+    editingCommentText = "",
+    setEditingCommentText,
+
+    commentLoading = false,
+    commentError = "",
+
     isLoggedIn = false,
+    isPublic = false,
     isMine = false,
 
-    commentText = "",
-    setCommentText,
+    handleSubmitComment,
+    startEditComment,
+    cancelEditComment,
+    handleUpdateComment,
+    handleDeleteComment,
 }) {
 
     return (
         <section className="review-comments">
 
-            <h3>
-                댓글 {commentCount}
-            </h3>
+            <h3>댓글 {commentCount}</h3>
 
+            {/* 댓글 처리 오류 */}
+            {commentError && (
+                <p className="review-comment-error" role="alert">
+                    {commentError}
+                </p>
+            )}
 
             {/* 1. 댓글 목록 */}
-
             <div className="review-comment-list">
 
                 {comments.length === 0 && (
@@ -38,7 +55,7 @@ export default function ReviewCommentSection({
                     />
                 )}
 
-                {comments.map((comment) => (
+                {comments.map(comment => (
 
                     <div
                         key={comment.commentId}
@@ -59,7 +76,6 @@ export default function ReviewCommentSection({
 
                         </div>
 
-
                         <div className="review-comment-main">
 
                             {/* 작성자 정보 */}
@@ -67,9 +83,7 @@ export default function ReviewCommentSection({
 
                                 <div className="review-comment-author">
 
-                                    <strong>
-                                        {comment.nickname}
-                                    </strong>
+                                    <strong>{comment.nickname}</strong>
 
                                     <span>
                                         {comment.createdAt
@@ -79,42 +93,106 @@ export default function ReviewCommentSection({
 
                                 </div>
 
+                                {/* 댓글 수정 및 삭제 */}
+                                <div className="review-comment-controls">
 
-                                {/* 댓글 삭제 */}
-                                {isLoggedIn &&
-                                    (isMine || comment.isMine) && (
+                                    {isLoggedIn && comment.isMine && (
+                                        <button
+                                            type="button"
+                                            className="review-comment-edit"
+                                            aria-label="댓글 수정"
+                                            disabled={commentLoading}
+                                            onClick={() =>
+                                                startEditComment(comment)
+                                            }
+                                        >
+                                            <Pencil size={15} />
+                                        </button>
+                                    )}
 
-                                    <button
-                                        type="button"
-                                        className="review-comment-delete"
-                                        title="댓글 삭제 기능 준비 중"
-                                        aria-label="댓글 삭제"
-                                        disabled
-                                    >
-                                        <Trash2 size={15} />
-                                    </button>
+                                    {isLoggedIn && comment.canDelete && (
+                                        <button
+                                            type="button"
+                                            className="review-comment-delete"
+                                            aria-label="댓글 삭제"
+                                            disabled={commentLoading}
+                                            onClick={() =>
+                                                handleDeleteComment(comment)
+                                            }
+                                        >
+                                            <Trash2 size={15} />
+                                        </button>
+                                    )}
 
-                                )}
+                                </div>
 
                             </div>
 
+                            {/* 댓글 수정 또는 본문 */}
+                            {editingCommentId === comment.commentId ? (
 
-                            {/* 댓글 본문 */}
-                            <p className="review-comment-text">
-                                {comment.content}
-                            </p>
+                                <div className="review-comment-form">
+
+                                    <textarea
+                                        aria-label="댓글 수정 내용"
+                                        value={editingCommentText}
+                                        maxLength={500}
+                                        disabled={commentLoading}
+                                        onChange={event =>
+                                            setEditingCommentText(
+                                                event.target.value
+                                            )
+                                        }
+                                    />
+
+                                    <div className="review-comment-actions">
+
+                                        <span className="review-comment-length">
+                                            {editingCommentText.length}/500
+                                        </span>
+
+                                        <button
+                                            type="button"
+                                            className="review-comment-cancel"
+                                            disabled={commentLoading}
+                                            onClick={cancelEditComment}
+                                        >
+                                            취소
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            disabled={
+                                                commentLoading ||
+                                                !editingCommentText.trim()
+                                            }
+                                            onClick={handleUpdateComment}
+                                        >
+                                            저장
+                                        </button>
+
+                                    </div>
+
+                                </div>
+
+                            ) : (
+
+                                <p className="review-comment-text">
+                                    {comment.content}
+                                </p>
+
+                            )}
 
                         </div>
 
                     </div>
+
                 ))}
 
             </div>
 
-
             {/* 2. 댓글 작성 */}
-
-            {isLoggedIn ? (
+            {isLoggedIn && (isPublic || isMine) ? (
 
                 <div className="review-comment-form">
 
@@ -122,17 +200,26 @@ export default function ReviewCommentSection({
                         aria-label="댓글 내용"
                         placeholder="댓글을 작성해주세요."
                         value={commentText}
-                        onChange={(event) =>
+                        maxLength={500}
+                        disabled={commentLoading}
+                        onChange={event =>
                             setCommentText(event.target.value)
                         }
                     />
 
                     <div className="review-comment-actions">
 
+                        <span className="review-comment-length">
+                            {commentText.length}/500
+                        </span>
+
                         <button
                             type="button"
-                            disabled
-                            title="댓글 등록 기능 준비 중"
+                            disabled={
+                                commentLoading ||
+                                !commentText.trim()
+                            }
+                            onClick={handleSubmitComment}
                         >
                             등록
                         </button>
@@ -144,7 +231,9 @@ export default function ReviewCommentSection({
             ) : (
 
                 <p className="review-comment-login-guide">
-                    로그인 후 댓글을 작성할 수 있습니다.
+                    {!isLoggedIn
+                        ? "로그인 후 댓글을 작성할 수 있습니다."
+                        : "비공개 기록에는 댓글을 작성할 수 없습니다."}
                 </p>
 
             )}
