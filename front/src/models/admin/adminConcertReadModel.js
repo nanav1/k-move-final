@@ -37,16 +37,46 @@ export function getAdminReadableSessions(
 
         )
 
-        // 공연 날짜 및 시작 시간 오름차순
         .sort((a, b) => {
 
-            const dateA =
-                `${a.concertDate}T${a.startTime ?? ""}`;
+            // 1. 공연 날짜 오름차순
+            const dateOrder =
+                a.concertDate.localeCompare(
+                    b.concertDate
+                );
 
-            const dateB =
-                `${b.concertDate}T${b.startTime ?? ""}`;
+            if (dateOrder !== 0) {
 
-            return dateA.localeCompare(dateB);
+                return dateOrder;
+            }
+
+
+            // 2. 시작 시간 미확인 회차는 마지막
+            if (!a.startTime && b.startTime) {
+
+                return 1;
+            }
+
+            if (a.startTime && !b.startTime) {
+
+                return -1;
+            }
+
+
+            // 3. 시작 시간 오름차순
+            const timeOrder =
+                (a.startTime ?? "").localeCompare(
+                    b.startTime ?? ""
+                );
+
+            if (timeOrder !== 0) {
+
+                return timeOrder;
+            }
+
+
+            // 4. 동일 일시의 회차 ID 오름차순
+            return a.sessionId - b.sessionId;
 
         });
 }
@@ -62,7 +92,6 @@ export async function getAdminSessionSetlist(
     config = {}
 ) {
 
-    // 신규 입력 행의 임시 ID 조회 방지
     if (
         !isDatabaseId(concertId) ||
         !isDatabaseId(sessionId)
@@ -74,7 +103,6 @@ export async function getAdminSessionSetlist(
     }
 
 
-    // 외부 API 호출을 고려한 timeout 설정
     const items = await getApiSessionSetlist(
         concertId,
         sessionId,
@@ -95,7 +123,6 @@ export async function getAdminSessionSetlist(
         if (sectionA !== sectionB) {
 
             return sectionA - sectionB;
-
         }
 
         return a.order - b.order;
@@ -121,7 +148,6 @@ export async function getAdminConcertReviews(
     }
 
 
-    // 다른 사용자의 공개 후기 조회
     const data = await getConcertReviewData(
         concertId,
         "others",
@@ -138,7 +164,6 @@ export async function getAdminConcertReviews(
 
         ),
 
-        // 일부 후기 조회 실패 여부
         partial: data.partial
 
     };
