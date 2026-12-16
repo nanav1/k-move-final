@@ -77,7 +77,9 @@ public class SecurityConfig {
 
             auth.requestMatchers(
                     HttpMethod.GET,
-                    "/api/users/profile-images/*"
+                    "/api/users/profile-images/*",
+                    "/api/concerts",
+                    "/api/concerts/{concertId:[0-9]+}"
             ).permitAll();
 
             // 비회원도 공개 후기 조회 가능
