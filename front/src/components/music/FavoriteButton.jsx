@@ -107,6 +107,7 @@ function MemberFavoriteButton({
                 }
             >
                 <Heart
+                    className={favorite ? "favorite-active" : ""}
                     fill={favorite ? "currentColor" : "none"}
                 />
             </button>

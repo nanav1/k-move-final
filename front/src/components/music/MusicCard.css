@@ -563,3 +563,8 @@
 .artist-detail-card .music-search-image {
     flex-shrink: 0;
 }
+
+/* 즐겨찾기 활성화 상태 */
+.music-favorite-button .favorite-active {
+    color: #ef4444;
+}
