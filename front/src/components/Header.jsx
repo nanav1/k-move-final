@@ -10,7 +10,6 @@ import NotificationDropdown from "./NotificationDropdown";
 
 import "./Header.css";
 
-import "./Header.css";
 // 공통 헤더
 export default function Header() {
 

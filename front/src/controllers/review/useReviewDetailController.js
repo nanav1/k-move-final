@@ -43,6 +43,11 @@ export function useReviewDetailController() {
     const [comments, setComments] = useState([]);
 
 
+    const currentReviewIdRef = useRef(reviewId);
+
+    useEffect(() => {
+        currentReviewIdRef.current = reviewId;
+    }, [reviewId]);
     
     // 조회 상태
     
@@ -262,14 +267,30 @@ export function useReviewDetailController() {
     // 댓글 목록 갱신
     async function refreshComments() {
 
-        const updatedComments = await getComments(reviewId);
+        try {
 
-        setComments(updatedComments);
+            const updatedComments = await getComments(reviewId);
 
-        setReview(previous => previous ? {
-            ...previous,
-            commentCount: updatedComments.length,
-        } : previous);
+            // 다른 기록으로 이동한 경우 갱신하지 않음
+            if (currentReviewIdRef.current !== reviewId) return;
+
+            setComments(updatedComments);
+
+            setReview(previous => previous ? {
+                ...previous,
+                commentCount: updatedComments.length,
+            } : previous);
+
+        } catch (err) {
+
+            if (currentReviewIdRef.current !== reviewId) return;
+
+            setCommentError(
+                "댓글 처리는 완료되었으나 목록 갱신에 실패했습니다. 새로고침해주세요."
+            );
+
+            console.error("댓글 목록 갱신 실패:", err);
+        }
     }
 
     // 댓글 등록
@@ -289,6 +310,8 @@ export function useReviewDetailController() {
         try {
 
             await submitComment(reviewId, commentText);
+
+            if (currentReviewIdRef.current !== reviewId) return;
 
             setCommentText("");
 
@@ -351,6 +374,8 @@ export function useReviewDetailController() {
                 editingCommentText
             );
 
+            if (currentReviewIdRef.current !== reviewId) return;
+
             setEditingCommentId(null);
             setEditingCommentText("");
 
@@ -395,6 +420,8 @@ export function useReviewDetailController() {
                 comment.commentId
             );
 
+            if (currentReviewIdRef.current !== reviewId) return;
+
             if (editingCommentId === comment.commentId) {
                 setEditingCommentId(null);
                 setEditingCommentText("");
@@ -437,6 +464,8 @@ export function useReviewDetailController() {
                 reviewId,
                 review.isLiked === true
             );
+
+            if (currentReviewIdRef.current !== reviewId) return;
 
             setReview(previous => previous ? {
                 ...previous,
