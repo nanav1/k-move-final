@@ -9,6 +9,8 @@ import EmptyState from "../../components/EmptyState";
 import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
 
+import BackLink from "../../components/BackLink";
+
 
 
 // 공연 유형
@@ -100,17 +102,9 @@ export default function ArtistConcertsPage() {
                 1. 아티스트 상세 화면으로 돌아가기
                 ======================================== */}
 
-            <Link
-
-                to={`/artists/${artistId}`}
-
-                className="artist-concerts-back"
-
-            >
-
-                ← 아티스트 상세
-
-            </Link>
+            <BackLink to={`/artists/${artistId}`}>
+                아티스트 상세
+            </BackLink>
 
 
             {/* ========================================

@@ -540,3 +540,26 @@
         font-size: 22px;
     }
 }
+
+
+
+
+/* 아티스트 상세 정보 영역 너비 제한 */
+.artist-detail-card .music-search-info {
+    min-width: 0;
+    flex: 1;
+}
+
+/* 아티스트 별칭 최대 한 줄 표시 */
+.artist-detail-aliases {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* 프로필 이미지 크기 유지 */
+.artist-detail-card .music-search-image {
+    flex-shrink: 0;
+}
