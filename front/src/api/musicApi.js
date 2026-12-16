@@ -1,4 +1,6 @@
+
 import api from "./client";
+
 
 // 검색 대상 변환
 const typeMap = {
@@ -12,9 +14,14 @@ const typeMap = {
 // 음악 정보 검색 (SCR-002)
 // ========================================
 
-export async function searchMusic(type, query) {
+export async function searchMusic(
+    type,
+    query,
+    config = {}
+) {
 
     const response = await api.get("/search", {
+        ...config,
         params: {
             type: typeMap[type],
             query: query
@@ -53,10 +60,9 @@ export async function getArtist(artistId) {
 
 
 // ========================================
-// 아티스트 앨범 목록 조회 (기존 함수)
+// 아티스트 앨범 목록 조회 (SCR-025)
 // ========================================
 
-// SCR-025 아티스트별 앨범 목록 조회
 export async function getArtistAlbums(
     artistId,
     type = "all",
@@ -78,6 +84,7 @@ export async function getArtistAlbums(
     return response.data;
 }
 
+
 // ========================================
 // 앨범 상세 조회 (SCR-004)
 // ========================================
@@ -89,12 +96,14 @@ export async function getAlbum(albumId) {
 
 
 // ========================================
-// 앨범 수록곡 조회 (기존 함수)
+// 앨범 수록곡 조회
 // ========================================
 
 export async function getAlbumTracks(albumId) {
 
-    const response = await api.get(`/albums/${albumId}/tracks`);
+    const response = await api.get(
+        `/albums/${albumId}/tracks`
+    );
 
     return response.data;
 }
@@ -109,17 +118,31 @@ export async function getSong(songId) {
     return getMusicDetail("song", songId);
 }
 
+
+// ========================================
 // 아티스트 기본 정보 독립 조회
-export async function getArtistInfo(artistId) {
+// ========================================
+
+export async function getArtistInfo(
+    artistId,
+    config = {}
+) {
+
     const response = await api.get(
-        `/artists/${artistId}`
+        `/artists/${artistId}`,
+        config
     );
 
     return response.data;
 }
 
+
+// ========================================
 // 아티스트 최근 발매 앨범 독립 조회
+// ========================================
+
 export async function getArtistRecentAlbums(artistId) {
+
     const response = await api.get(
         `/artists/${artistId}/albums/recent`
     );
