@@ -28,9 +28,9 @@ export default function ArtistCard({ artist, detail = false }) {
     );
 
 
-    // ========================================
+    
     // 상세 화면 모드 (SCR-003)
-    // ========================================
+    
 
     if (detail) {
         return (
@@ -96,9 +96,9 @@ export default function ArtistCard({ artist, detail = false }) {
     }
 
 
-    // ========================================
+    
     // 검색 결과 모드 (SCR-002)
-    // ========================================
+    
 
     return (
         <div className="music-search-row">

@@ -24,9 +24,9 @@ export function useHomeController() {
     const memberId = user?.id ?? null;
 
 
-    // ========================================
+    
     // 캘린더 상태
-    // ========================================
+    
 
     const [events, setEvents] = useState([]);
 
@@ -46,9 +46,9 @@ export function useHomeController() {
     const [calendarError, setCalendarError] = useState("");
 
 
-    // ========================================
+    
     // 메인 화면 목록 상태
-    // ========================================
+    
 
     const [tickets, setTickets] = useState([]);
     const [concerts, setConcerts] = useState([]);
@@ -63,9 +63,9 @@ export function useHomeController() {
     const [retryCount, setRetryCount] = useState(0);
 
 
-    // ========================================
+    
     // 캘린더 조회 기간 변경
-    // ========================================
+    
 
     const changeDateRange = useCallback((startDate, endDate) => {
 
@@ -89,9 +89,9 @@ export function useHomeController() {
     }, []);
 
 
-    // ========================================
+    
     // 캘린더 일정 조회
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -157,9 +157,9 @@ export function useHomeController() {
     ]);
 
 
-    // ========================================
+    
     // 메인 화면 요약 정보 조회
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -231,9 +231,9 @@ export function useHomeController() {
     ]);
 
 
-    // ========================================
+    
     // 로그아웃 시 즐겨찾기 필터 초기화
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -244,9 +244,9 @@ export function useHomeController() {
     }, [isLoggedIn]);
 
 
-    // ========================================
+    
     // 캘린더 검색 및 필터링
-    // ========================================
+    
 
     const visibleEvents = filterCalendarEvents(
         events,
@@ -273,9 +273,9 @@ export function useHomeController() {
     }
 
 
-    // ========================================
+    
     // 다가오는 예매 및 공연
-    // ========================================
+    
 
     // 다가오는 예매 최대 5건
     const upcomingTickets = sortUpcomingSchedules(
@@ -293,9 +293,9 @@ export function useHomeController() {
     );
 
 
-    // ========================================
+    
     // 나의 최근 공연 후기
-    // ========================================
+    
 
     // 최근 공연 후기 최대 3건
     const recentReviews = getRecentReviews(
@@ -304,9 +304,9 @@ export function useHomeController() {
     );
 
 
-    // ========================================
+    
     // 조회 재시도
-    // ========================================
+    
 
     function retry() {
 
@@ -315,9 +315,9 @@ export function useHomeController() {
     }
 
 
-    // ========================================
+    
     // View에 데이터 전달
-    // ========================================
+    
 
     return {
 

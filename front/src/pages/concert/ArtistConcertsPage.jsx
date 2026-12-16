@@ -10,9 +10,9 @@ import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
 
 
-// ========================================
+
 // 공연 유형
-// ========================================
+
 
 const concertTypes = [
     {
@@ -62,9 +62,9 @@ export default function ArtistConcertsPage() {
     } = useArtistConcertsController();
 
 
-    // ========================================
+    
     // 아티스트 기본 정보
-    // ========================================
+    
 
     const artistProfile = (
 
