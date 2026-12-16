@@ -2,83 +2,68 @@ package com.jpoparchive.back.external.storage;
 
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
+import com.jpoparchive.back.storage.service.R2StorageService;
+
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import jakarta.annotation.PreDestroy;
 
-import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
-import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
-import software.amazon.awssdk.regions.Region;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.S3Configuration;
-import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.core.exception.SdkException;
-import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
-import java.net.URI;
-import java.time.Duration;
+import java.io.IOException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+
 // 프로필 이미지 저장소
+@Slf4j
 @Service
 public class ProfileImageStorage {
 
     private final Map<String, byte[]> memory =
             new ConcurrentHashMap<>();
 
-    private final S3Client s3;
-    private final String bucket;
+    private final R2StorageService storage;
+
+    private static final String PREFIX = "profiles/";
+
+    private static final int MAX_SIZE =
+            5 * 1024 * 1024;
+
 
     public ProfileImageStorage(
             Environment environment,
-            @Value("${app.profile.storage:memory}") String mode,
-            @Value("${R2_ACCOUNT_ID:}") String accountId,
-            @Value("${R2_ACCESS_KEY_ID:}") String accessKey,
-            @Value("${R2_SECRET_ACCESS_KEY:}") String secretKey,
-            @Value("${R2_BUCKET:}") String bucket
+            ObjectProvider<R2StorageService> storageProvider,
+            @Value("${app.r2.enabled:false}") boolean r2Enabled
     ) {
-        this.bucket = bucket;
 
-        // 개발 환경에서는 메모리 저장 허용
-        if ("memory".equals(mode)
-                && environment.acceptsProfiles(
-                Profiles.of("(dev | test) & !prod"))) {
-            this.s3 = null;
+        // R2 활성화 시 공통 저장소 사용
+        if (r2Enabled) {
+
+            this.storage = storageProvider.getObject();
             return;
         }
 
-        // 실제 R2 연결
-        if (!"r2".equals(mode)
-                || accountId.isBlank()
-                || accessKey.isBlank()
-                || secretKey.isBlank()
-                || bucket.isBlank()) {
-            throw new IllegalStateException(
-                    "R2 저장소 설정을 확인해주세요."
-            );
+        // 개발 및 테스트 환경에서는 메모리 저장 허용
+        if (environment.acceptsProfiles(
+                Profiles.of("(dev | test) & !prod")
+        )) {
+
+            this.storage = null;
+            return;
         }
 
-        this.s3 = S3Client.builder()
-                .endpointOverride(URI.create(
-                        "https://" + accountId
-                                + ".r2.cloudflarestorage.com"))
-                .region(Region.of("auto"))
-                .credentialsProvider(
-                        StaticCredentialsProvider.create(
-                                AwsBasicCredentials.create(
-                                        accessKey, secretKey)))
-                .serviceConfiguration(
-                        S3Configuration.builder()
-                                .pathStyleAccessEnabled(true)
-                                .chunkedEncodingEnabled(false)
-                                .build())
-                .overrideConfiguration(c ->
-                        c.apiCallTimeout(Duration.ofSeconds(15)))
-                .build();
+        // 운영 환경에서는 R2 설정 필수
+        throw new IllegalStateException(
+                "R2 저장소 설정을 확인해주세요."
+        );
     }
+
 
     // 사진 저장
     public void put(
@@ -86,71 +71,99 @@ public class ProfileImageStorage {
             byte[] bytes,
             String contentType
     ) {
-        if (s3 == null) {
+
+        if (storage == null) {
+
             memory.put(key, bytes);
             return;
         }
 
         try {
-            s3.putObject(
-                    r -> r.bucket(bucket)
-                            .key("profiles/" + key)
-                            .contentType(contentType),
-                    RequestBody.fromBytes(bytes)
+
+            storage.upload(
+                    PREFIX + key,
+                    bytes,
+                    contentType
             );
+
         } catch (SdkException e) {
+
+            log.error("프로필 사진 저장 실패: {}", key, e);
+
             throw new BusinessException(
-                    ErrorCode.SERVICE_UNAVAILABLE);
+                    ErrorCode.SERVICE_UNAVAILABLE
+            );
         }
     }
+
 
     // 사진 조회
     public byte[] get(String key) {
 
-        if (s3 == null) {
+        if (storage == null) {
+
             byte[] bytes = memory.get(key);
 
             if (bytes == null) {
+
                 throw new BusinessException(
-                        ErrorCode.NOT_FOUND);
+                        ErrorCode.NOT_FOUND
+                );
             }
 
             return bytes;
         }
 
-        try {
-            return s3.getObjectAsBytes(
-                    r -> r.bucket(bucket)
-                            .key("profiles/" + key)
-            ).asByteArray();
+        try (var response =
+                     storage.download(PREFIX + key)) {
 
-        } catch (NoSuchKeyException e) {
-            throw new BusinessException(
-                    ErrorCode.NOT_FOUND);
+            byte[] bytes =
+                    response.readNBytes(MAX_SIZE + 1);
 
-        } catch (SdkException e) {
+            if (bytes.length > MAX_SIZE) {
+
+                throw new BusinessException(
+                        ErrorCode.BAD_REQUEST
+                );
+            }
+
+            return bytes;
+
+        } catch (S3Exception e) {
+
+            if (e.statusCode() == 404) {
+
+                throw new BusinessException(
+                        ErrorCode.NOT_FOUND
+                );
+            }
+
+            log.error("프로필 사진 조회 실패: {}", key, e);
+
             throw new BusinessException(
-                    ErrorCode.SERVICE_UNAVAILABLE);
+                    ErrorCode.SERVICE_UNAVAILABLE
+            );
+
+        } catch (IOException | SdkException e) {
+
+            log.error("프로필 사진 조회 실패: {}", key, e);
+
+            throw new BusinessException(
+                    ErrorCode.SERVICE_UNAVAILABLE
+            );
         }
     }
+
 
     // 사진 삭제
     public void delete(String key) {
 
-        if (s3 == null) {
+        if (storage == null) {
+
             memory.remove(key);
             return;
         }
 
-        s3.deleteObject(
-                r -> r.bucket(bucket)
-                        .key("profiles/" + key));
-    }
-
-    @PreDestroy
-    public void close() {
-        if (s3 != null) {
-            s3.close();
-        }
+        storage.delete(PREFIX + key);
     }
 }

@@ -2,26 +2,25 @@ package com.jpoparchive.back.member.service;
 
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
-
 import com.jpoparchive.back.member.dto.AddFavoriteRequest;
 import com.jpoparchive.back.member.dto.FavoriteResponse;
 import com.jpoparchive.back.member.dto.FavoriteNotificationRequest;
-
 import com.jpoparchive.back.member.entity.Member;
 import com.jpoparchive.back.member.entity.MemberStatus;
 import com.jpoparchive.back.member.entity.Favorite;
 import com.jpoparchive.back.member.entity.FavoriteId;
-
 import com.jpoparchive.back.member.repository.MemberRepository;
 import com.jpoparchive.back.member.repository.FavoriteRepository;
 import com.jpoparchive.back.member.security.MemberPrincipal;
-
 import com.jpoparchive.back.music.entity.Artist;
 import com.jpoparchive.back.music.repository.ArtistRepository;
+import com.jpoparchive.back.music.service.ArtistService;
 
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 
@@ -32,14 +31,14 @@ public class FavoriteService {
     private final MemberRepository memberRepository;
     private final ArtistRepository artistRepository;
     private final FavoriteRepository favoriteRepository;
-
+    private final ArtistService artistService;
+    private final TransactionTemplate transactionTemplate;
 
     // 1. 즐겨찾기 목록 조회
     @Transactional(readOnly = true)
     public List<FavoriteResponse> getFavorites(
             MemberPrincipal principal
     ) {
-
         Member member = requireMember(principal, false);
 
         return favoriteRepository
@@ -51,48 +50,54 @@ public class FavoriteService {
                 .toList();
     }
 
-
     // 2. 즐겨찾기 등록
-    @Transactional
     public FavoriteResponse addFavorite(
             MemberPrincipal principal,
             AddFavoriteRequest request
     ) {
+        Member member = requireMember(principal, false);
 
-        Member member = requireMember(principal, true);
+        String artistId = validateArtistId(request.artistId());
 
-        // 아티스트 존재 여부 확인
-        String artistId = validateArtistId(
-                request.artistId()
-        );
-
-        Artist artist = artistRepository
-                .findById(artistId)
-                .orElseThrow(() -> new BusinessException(
-                        ErrorCode.NOT_FOUND
-                ));
-
-        // 복합 기본키 생성
         FavoriteId id = new FavoriteId(
                 member.getId(),
                 artistId
         );
 
-        // 중복 등록 검사
+        // 불필요한 외부 API 호출 방지를 위한 중복 검사
         if (favoriteRepository.existsById(id)) {
-            throw new BusinessException(
-                    ErrorCode.CONFLICT
-            );
+            throw new BusinessException(ErrorCode.CONFLICT);
         }
 
-        // 즐겨찾기 생성 및 저장
-        Favorite favorite = new Favorite(member, artist);
+        // 트랜잭션 외부에서 아티스트 정보 확보
+        artistService.ensureArtist(artistId);
 
-        return FavoriteResponse.from(
-                favoriteRepository.save(favorite)
-        );
+        // 즐겨찾기 등록 트랜잭션
+        return transactionTemplate.execute(status -> {
+
+            Member lockedMember = requireMember(principal, true);
+
+            Artist artist = artistRepository
+                    .findById(artistId)
+                    .orElseThrow(() -> new BusinessException(
+                            ErrorCode.NOT_FOUND
+                    ));
+
+            // 동시 등록 방지를 위한 중복 재검사
+            if (favoriteRepository.existsById(id)) {
+                throw new BusinessException(ErrorCode.CONFLICT);
+            }
+
+            Favorite favorite = new Favorite(
+                    lockedMember,
+                    artist
+            );
+
+            return FavoriteResponse.from(
+                    favoriteRepository.save(favorite)
+            );
+        });
     }
-
 
     // 3. 즐겨찾기 해제
     @Transactional
@@ -100,7 +105,6 @@ public class FavoriteService {
             MemberPrincipal principal,
             String artistId
     ) {
-
         Member member = requireMember(principal, true);
 
         FavoriteId id = new FavoriteId(
@@ -113,7 +117,6 @@ public class FavoriteService {
                 .ifPresent(favoriteRepository::delete);
     }
 
-
     // 4. 알림 수신 설정 변경
     @Transactional
     public void updateNotification(
@@ -121,7 +124,6 @@ public class FavoriteService {
             String artistId,
             FavoriteNotificationRequest request
     ) {
-
         Member member = requireMember(principal, true);
 
         FavoriteId id = new FavoriteId(
@@ -143,7 +145,6 @@ public class FavoriteService {
         favoriteRepository.save(favorite);
     }
 
-
     // 아티스트 ID 검증
     private String validateArtistId(String artistId) {
 
@@ -157,7 +158,6 @@ public class FavoriteService {
 
         return artistId;
     }
-
 
     // 공통 로그인 회원 확인
     private Member requireMember(

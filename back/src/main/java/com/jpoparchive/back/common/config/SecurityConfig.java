@@ -102,12 +102,23 @@ public class SecurityConfig {
                     "/api/songs/*/reviews"
             ).permitAll();
 
+            // 후기 이미지 조회 허용
+            auth.requestMatchers(
+                    HttpMethod.GET,
+                    "/api/images/reviews/*/*"
+            ).permitAll();
+
             auth.requestMatchers("/api/health").permitAll();
 
             auth.requestMatchers(
                     HttpMethod.GET,
                     "/api/auth/csrf",
-                    "/api/auth/verification-status"
+                    "/api/auth/verification-status",
+                    "/api/search",
+                    "/api/detail",
+                    "/api/artists/*",
+                    "/api/artists/*/albums",
+                    "/api/artists/*/albums/recent"
             ).permitAll();
 
             auth.requestMatchers(

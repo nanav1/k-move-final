@@ -28,8 +28,13 @@ public enum ErrorCode {
     INVALID_VERIFICATION_TOKEN(HttpStatus.BAD_REQUEST, "인증번호가 올바르지 않습니다."),        //400
     VERIFICATION_TOKEN_EXPIRED(HttpStatus.BAD_REQUEST, "인증번호가 만료되었습니다."),
     VERIFICATION_ATTEMPTS_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "인증번호 입력 횟수를 초과했습니다."), //400
-    EMAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "인증 메일 발송에 실패했습니다.");
-    //503
+    EMAIL_SEND_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "인증 메일 발송에 실패했습니다."),   //503
+
+    // 이미지
+    INVALID_IMAGE_TYPE(HttpStatus.BAD_REQUEST, "지원하지 않는 이미지 형식입니다."),
+    EMPTY_IMAGE(HttpStatus.BAD_REQUEST, "비어 있는 이미지입니다."),
+    IMAGE_SIZE_EXCEEDED(HttpStatus.BAD_REQUEST, "이미지는 장당 10MB 이하만 첨부할 수 있습니다."),
+    IMAGE_UPLOAD_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "이미지 업로드에 실패했습니다.");
 
 
 

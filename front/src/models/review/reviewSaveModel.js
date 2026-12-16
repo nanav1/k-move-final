@@ -2,6 +2,8 @@ import { REVIEW_TYPES } from "./reviewDetailModel";
 import { getReviewImageNodes } from "./reviewImageModel";
 import { validateReview } from "./reviewValidationModel";
 import { createReview, updateReview } from "../../api/reviewApi";
+import { prepareReviewContent } from "./reviewImageModel";
+import { uploadReviewImage } from "../../api/imageApi";
 
 // 숫자 식별자 변환 및 검증
 function toIntegerId(value) {
@@ -94,10 +96,28 @@ export function createReviewSaveData({
     };
 }
 
-// 후기 등록 및 수정
-export async function saveReview(reviewId, data) {
 
-    const payload = createReviewSaveData(data);
+// 후기 등록 및 수정
+export async function saveReview(
+    reviewId,
+    data,
+    imageFiles = new Map(),
+    uploadedUrls = new Map()
+) {
+
+    // 신규 이미지 업로드 및 본문 주소 변환
+    const content = await prepareReviewContent(
+        data.content,
+        imageFiles,
+        uploadReviewImage,
+        uploadedUrls
+    );
+
+    // 저장용 데이터 생성
+    const payload = createReviewSaveData({
+        ...data,
+        content,
+    });
 
     const response = reviewId
         ? await updateReview(reviewId, payload)
