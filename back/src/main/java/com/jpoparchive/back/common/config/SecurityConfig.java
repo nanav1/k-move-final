@@ -74,12 +74,51 @@ public class SecurityConfig {
         http.authorizeHttpRequests(auth -> {
 
             // 비회원 접근 허용
+
+            auth.requestMatchers(
+                    HttpMethod.GET,
+                    "/api/users/profile-images/*"
+            ).permitAll();
+
+            // 비회원도 공개 후기 조회 가능
+            auth.requestMatchers(
+                    HttpMethod.GET,
+                    "/api/reviews/{reviewId:[0-9]+}"
+            ).permitAll();
+
+            // 비회원의 공개 커뮤니티 데이터 조회 허용
+            auth.requestMatchers(
+                    HttpMethod.GET,
+                    "/api/reviews/public",
+                    "/api/reviews/{reviewId:[0-9]+}/comments",
+                    "/api/reviews/{reviewId:[0-9]+}/likes"
+            ).permitAll();
+
+            // 공연·앨범·곡의 공개 관련 기록 조회 허용
+            auth.requestMatchers(
+                    HttpMethod.GET,
+                    "/api/concerts/*/reviews",
+                    "/api/albums/*/reviews",
+                    "/api/songs/*/reviews"
+            ).permitAll();
+
+            // 후기 이미지 조회 허용
+            auth.requestMatchers(
+                    HttpMethod.GET,
+                    "/api/images/reviews/*/*"
+            ).permitAll();
+
             auth.requestMatchers("/api/health").permitAll();
 
             auth.requestMatchers(
                     HttpMethod.GET,
                     "/api/auth/csrf",
-                    "/api/auth/verification-status"
+                    "/api/auth/verification-status",
+                    "/api/search",
+                    "/api/detail",
+                    "/api/artists/*",
+                    "/api/artists/*/albums",
+                    "/api/artists/*/albums/recent"
             ).permitAll();
 
             auth.requestMatchers(
