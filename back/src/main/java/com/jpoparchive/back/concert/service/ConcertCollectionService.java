@@ -9,6 +9,11 @@ import com.jpoparchive.back.external.melon.dto.MelonNoticeDetailDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import com.jpoparchive.back.concert.mapper.TicketlinkConcertMapper;
+import com.jpoparchive.back.external.ticketlink.TicketlinkTicketCrawler;
+import com.jpoparchive.back.external.ticketlink.TicketlinkTicketParser;
+import com.jpoparchive.back.external.ticketlink.dto.TicketlinkNoticeDto;
+import com.jpoparchive.back.external.ticketlink.dto.TicketlinkNoticeDetailDto;
 
 import java.util.List;
 
@@ -20,6 +25,10 @@ public class ConcertCollectionService {
     private final MelonTicketCrawler melonCrawler;
     private final MelonConcertMapper melonMapper;
     private final ConcertSaveService saveService;
+
+    private final TicketlinkTicketCrawler ticketlinkCrawler;
+    private final TicketlinkTicketParser ticketlinkParser;
+    private final TicketlinkConcertMapper ticketlinkMapper;
 
     public void collectMelon(int pageCount) {
 
@@ -70,6 +79,58 @@ public class ConcertCollectionService {
 
         log.info(
                 "멜론 수집 종료: 전체={}, 성공={}, 실패={}",
+                notices.size(), successCount, failCount
+        );
+    }
+
+    public void collectTicketlink(int pageCount) {
+
+        if (pageCount < 1) {
+            throw new IllegalArgumentException(
+                    "수집 페이지 수는 1 이상이어야 합니다."
+            );
+        }
+
+        int successCount = 0;
+        int failCount = 0;
+
+        // 1. 공연 공지 목록 수집
+        List<TicketlinkNoticeDto> notices =
+                ticketlinkCrawler.crawlNoticePages(pageCount);
+
+        log.info("티켓링크 공지 수집: {}건", notices.size());
+
+        for (TicketlinkNoticeDto notice : notices) {
+
+            try {
+
+                // 2. 공연 상세 정보 파싱
+                TicketlinkNoticeDetailDto detail =
+                        ticketlinkParser.parseNoticeDetail(notice);
+
+                // 3. 공통 DTO 변환
+                ConcertCollectionDto dto =
+                        ticketlinkMapper.toCollectionDto(detail);
+
+                // 4. DB 저장
+                Integer concertId = saveService.save(dto);
+
+                successCount++;
+
+                log.info("티켓링크 공연 처리 성공: id={}, title={}",
+                        concertId, dto.title());
+
+            } catch (Exception e) {
+
+                failCount++;
+
+                log.error("티켓링크 공연 처리 실패: noticeId={}",
+                        notice.noticeId(), e);
+            }
+        }
+
+        log.info(
+                "티켓링크 수집 종료: 전체={}, 성공={}, 실패={}",
                 notices.size(), successCount, failCount
         );
     }

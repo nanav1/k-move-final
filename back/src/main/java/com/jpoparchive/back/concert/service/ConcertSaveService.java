@@ -14,6 +14,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -92,12 +93,19 @@ public class ConcertSaveService {
             concert.setImageUrl(dto.imageUrl());
         }
 
+        // 누락된 공연 회차 추가
+        updateSessions(concert, dto);
+
+        // 기존 예매 정보 보완
+        updateTicketSales(concert, dto);
+
         // 마지막 수집 시간 갱신
         source.setLastCollectedAt(
                 LocalDateTime.now(
                         ZoneId.of("Asia/Seoul")
                 )
         );
+
 
         concertRepository.save(concert);
         sourceRepository.save(source);
@@ -297,6 +305,122 @@ public class ConcertSaveService {
             ticketSale.setPrices(dto.seatPrices());
 
             ticketSaleRepository.save(ticketSale);
+        }
+    }
+
+    // 누락된 공연 회차 추가 및 공연 기간 보완
+    private void updateSessions(
+            Concert concert,
+            ConcertCollectionDto dto
+    ) {
+
+        List<ConcertSession> existingSessions =
+                sessionRepository.findByConcert_ConcertId(
+                        concert.getConcertId()
+                );
+
+        // 기존 회차가 없는 공연만 신규 회차 추가
+        if (existingSessions.isEmpty()
+                && !dto.sessions().isEmpty()) {
+
+            saveSessions(concert, dto);
+
+            existingSessions =
+                    sessionRepository.findByConcert_ConcertId(
+                            concert.getConcertId()
+                    );
+        }
+
+        if (existingSessions.isEmpty()) {
+            return;
+        }
+
+        LocalDate periodStart = existingSessions.stream()
+                .map(ConcertSession::getConcertDate)
+                .min(LocalDate::compareTo)
+                .orElse(null);
+
+        LocalDate periodEnd = existingSessions.stream()
+                .map(ConcertSession::getConcertDate)
+                .max(LocalDate::compareTo)
+                .orElse(null);
+
+        List<String> protectedFields =
+                concert.getProtectedFields();
+
+        if (!protectedFields.contains("period_start")) {
+            concert.setPeriodStart(periodStart);
+        }
+
+        if (!protectedFields.contains("period_end")) {
+            concert.setPeriodEnd(periodEnd);
+        }
+    }
+
+    // 기존 예매 정보 보완
+    private void updateTicketSales(
+            Concert concert,
+            ConcertCollectionDto dto
+    ) {
+
+        List<TicketSale> existingSales =
+                ticketSaleRepository.findByConcert_ConcertId(
+                        concert.getConcertId()
+                );
+
+        for (TicketScheduleDto schedule
+                : dto.ticketSchedules().stream()
+                .distinct().toList()) {
+
+            List<TicketSale> matches = existingSales.stream()
+                    .filter(sale ->
+                            Objects.equals(
+                                    sale.getVendor(),
+                                    dto.sourceName()
+                            )
+                                    && Objects.equals(
+                                    sale.getSaleType(),
+                                    schedule.saleType()
+                            )
+                                    && Objects.equals(
+                                    sale.getStartAt(),
+                                    schedule.startAt()
+                            )
+                    )
+                    .toList();
+
+            if (matches.size() != 1) {
+                continue;
+            }
+
+            TicketSale sale = matches.get(0);
+
+            List<String> protectedFields =
+                    sale.getProtectedFields();
+
+            // 좌석 가격 갱신
+            if (!protectedFields.contains("prices")
+                    && !dto.seatPrices().isEmpty()) {
+
+                sale.setPrices(dto.seatPrices());
+            }
+
+            // 예매 URL 갱신
+            if (!protectedFields.contains("sale_url")
+                    && schedule.saleUrl() != null
+                    && !schedule.saleUrl().isBlank()) {
+
+                sale.setSaleUrl(schedule.saleUrl());
+            }
+
+            // 예매 종료 시간 갱신
+            if (!protectedFields.contains("end_at")
+                    && schedule.endAt() != null) {
+
+                sale.setEndAt(schedule.endAt());
+            }
+
+            ticketSaleRepository.save(sale);
         }
     }
 }

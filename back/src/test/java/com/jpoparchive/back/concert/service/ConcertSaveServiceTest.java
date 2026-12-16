@@ -65,4 +65,10 @@ class ConcertSaveServiceTest {
 
         collectionService.collectMelon(1);
     }
+
+    @Test
+    void collectTicketlinkTest() {
+
+        collectionService.collectTicketlink(1);
+    }
 }
