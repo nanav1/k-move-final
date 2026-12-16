@@ -12,6 +12,7 @@ import {
     Users,
     FileText,
     CalendarDays,
+    History,
     ArrowLeft
 } from "lucide-react";
 
@@ -21,6 +22,7 @@ import Loading from "../components/Loading";
 import ErrorMessage from "../components/ErrorMessage";
 
 import "./Layout.css";
+
 
 // 관리자 메뉴 목록
 const adminMenus = [
@@ -44,6 +46,11 @@ const adminMenus = [
         path: "/admin/concerts",
         label: "공연 관리",
         icon: CalendarDays
+    },
+    {
+        path: "/admin/action-logs",
+        label: "작업 이력",
+        icon: History
     }
 ];
 
@@ -66,10 +73,12 @@ export default function AdminLayout() {
         return <Loading />;
     }
 
+
     // 인증 확인 실패
     if (authError && !isLoggedIn) {
         return <ErrorMessage message={authError} />;
     }
+
 
     // 비회원 접근 제한
     if (!isLoggedIn) {
@@ -81,6 +90,7 @@ export default function AdminLayout() {
             />
         );
     }
+
 
     // 관리자 권한 확인
     if (user?.role !== "ADMIN") {
@@ -107,6 +117,7 @@ export default function AdminLayout() {
                         aria-label="관리자 메뉴"
                     >
                         {adminMenus.map(menu => (
+
                             <NavLink
                                 key={menu.path}
                                 to={menu.path}
@@ -117,10 +128,13 @@ export default function AdminLayout() {
                                     }`
                                 }
                             >
+
                                 <menu.icon size={20} />
 
                                 <span>{menu.label}</span>
+
                             </NavLink>
+
                         ))}
                     </nav>
 
@@ -131,7 +145,9 @@ export default function AdminLayout() {
                         className="admin-home-link"
                     >
                         <ArrowLeft size={18} />
+
                         서비스 홈
+
                     </Link>
 
                 </aside>
@@ -139,7 +155,9 @@ export default function AdminLayout() {
 
                 {/* 2. 관리자 화면별 본문 */}
                 <main className="admin-content">
+
                     <Outlet />
+
                 </main>
 
             </div>

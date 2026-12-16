@@ -11,6 +11,7 @@ const mockDashboard = {
         concertCount: 32
     },
 
+
     // 당일 외부 API 호출 현황
     apiUsage: [
         {
@@ -25,27 +26,44 @@ const mockDashboard = {
         }
     ],
 
-    // 자동 수집 이력
+
+    // 공연별 자동 수집 이력
     collectionLogs: [
         {
             id: 1,
+            concertId: 5,
+            concertTitle: "J-POP LIVE 2027",
             executedAt: "12/15 10:00",
             source: "멜론티켓",
             status: "SUCCESS",
-            createdCount: 3,
-            updatedCount: 5,
+            createdCount: 1,
+            updatedCount: 0,
             errorMessage: null
         },
         {
             id: 2,
+            concertId: 6,
+            concertTitle: "ASIA TOUR 2027",
+            executedAt: "12/15 10:01",
+            source: "멜론티켓",
+            status: "SUCCESS",
+            createdCount: 0,
+            updatedCount: 1,
+            errorMessage: null
+        },
+        {
+            id: 3,
+            concertId: null,
+            concertTitle: "SPECIAL LIVE",
             executedAt: "12/15 10:02",
-            source: "예매처 B",
+            source: "멜론티켓",
             status: "FAILED",
             createdCount: 0,
             updatedCount: 0,
-            errorMessage: "수집 오류"
+            errorMessage: "데이터 처리 오류"
         }
     ],
+
 
     // 관리자 작업 이력
     actionLogs: [
@@ -76,7 +94,9 @@ const mockDashboard = {
 
 // 관리자 대시보드 데이터 조회
 export async function getAdminDashboard() {
+
     return structuredClone(mockDashboard);
+
 }
 
 
@@ -84,7 +104,9 @@ export async function getAdminDashboard() {
 export async function executeManualCollection() {
 
     // 처리 중 상태 및 중복 실행 방지 테스트
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise(resolve =>
+        setTimeout(resolve, 1000)
+    );
 
     return {
         message: "Mock 테스트입니다. 실제 수집은 실행되지 않았습니다."

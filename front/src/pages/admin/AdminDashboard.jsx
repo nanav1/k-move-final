@@ -1,4 +1,6 @@
 
+import { Link } from "react-router-dom";
+
 import {
     useAdminDashboardController
 } from "../../controllers/admin/useAdminDashboardController";
@@ -8,6 +10,7 @@ import ErrorMessage from "../../components/ErrorMessage";
 import EmptyState from "../../components/EmptyState";
 
 import "./AdminPage.css";
+
 
 // SCR-017 관리자 대시보드
 export default function AdminDashboard() {
@@ -57,7 +60,10 @@ export default function AdminDashboard() {
             <h1>관리자 대시보드</h1>
 
 
-            {/* 1. 서비스 운영 현황 */}
+            {/* ========================================
+                1. 서비스 운영 현황
+            ======================================== */}
+
             <div className="dashboard-stats">
 
                 <div className="dashboard-stat">
@@ -84,14 +90,20 @@ export default function AdminDashboard() {
             </div>
 
 
-            {/* 2. 외부 API 호출 현황 */}
+            {/* ========================================
+                2. 외부 API 호출 현황
+            ======================================== */}
+
             <section className="dashboard-panel">
 
                 <h2>오늘의 외부 API 호출 현황</h2>
 
                 {apiUsage.length === 0 ? (
+
                     <EmptyState />
+
                 ) : (
+
                     apiUsage.map(api => {
 
                         const total =
@@ -106,6 +118,7 @@ export default function AdminDashboard() {
                                 className="dashboard-api-item"
                                 key={api.name}
                             >
+
                                 <div className="dashboard-api-row">
 
                                     <span>{api.name}</span>
@@ -137,12 +150,16 @@ export default function AdminDashboard() {
                             </div>
                         );
                     })
+
                 )}
 
             </section>
 
 
-            {/* 3. 자동 수집 이력 */}
+            {/* ========================================
+                3. 자동 수집 이력
+            ======================================== */}
+
             <section className="dashboard-panel">
 
                 <div className="dashboard-panel-header">
@@ -162,9 +179,15 @@ export default function AdminDashboard() {
 
                 </div>
 
+
                 {collectionLogs.length === 0 ? (
-                    <EmptyState />
+
+                    <EmptyState
+                        message="수집 이력이 없습니다."
+                    />
+
                 ) : (
+
                     <div className="dashboard-table-scroll">
 
                         <table className="dashboard-table">
@@ -172,22 +195,61 @@ export default function AdminDashboard() {
                             <thead>
                                 <tr>
                                     <th>수집 일시</th>
-                                    <th>대상</th>
+                                    <th>공연 제목</th>
                                     <th>결과</th>
-                                    <th>신규 / 갱신</th>
                                     <th>오류 요약</th>
                                 </tr>
                             </thead>
 
                             <tbody>
+
                                 {collectionLogs.map(log => (
+
                                     <tr key={log.id}>
 
+                                        {/* 수집 일시 */}
                                         <td>{log.executedAt}</td>
 
-                                        <td>{log.source}</td>
 
+                                        {/* 공연 제목 및 수집 출처 */}
                                         <td>
+
+                                            <div className="dashboard-concert-title">
+
+                                                {/* 등록된 공연은 상세 화면 이동 */}
+                                                {log.concertId != null ? (
+
+                                                    <Link
+                                                        to={`/concerts/${log.concertId}`}
+                                                        className="dashboard-concert-link"
+                                                    >
+                                                        {log.concertTitle ||
+                                                            "제목 확인 불가"}
+                                                    </Link>
+
+                                                ) : (
+
+                                                    <span>
+                                                        {log.concertTitle ||
+                                                            "제목 확인 불가"}
+                                                    </span>
+
+                                                )}
+
+
+                                                {/* 수집 출처 */}
+                                                <small className="dashboard-collection-source">
+                                                    {log.source}
+                                                </small>
+
+                                            </div>
+
+                                        </td>
+
+
+                                        {/* 수집 결과 */}
+                                        <td>
+
                                             <span
                                                 className={
                                                     log.status === "SUCCESS"
@@ -205,37 +267,46 @@ export default function AdminDashboard() {
                                                             ? "부분 성공"
                                                             : "처리 중"}
                                             </span>
+
                                         </td>
 
-                                        <td>
-                                            {log.createdCount} /
-                                            {" "}{log.updatedCount}
-                                        </td>
 
+                                        {/* 오류 요약 */}
                                         <td>
                                             {log.errorMessage || "없음"}
                                         </td>
 
                                     </tr>
+
                                 ))}
+
                             </tbody>
 
                         </table>
 
                     </div>
+
                 )}
 
             </section>
 
 
-            {/* 4. 관리자 작업 이력 */}
+            {/* ========================================
+                4. 관리자 작업 이력
+            ======================================== */}
+
             <section className="dashboard-panel">
 
                 <h2>최근 관리자 작업 이력</h2>
 
                 {actionLogs.length === 0 ? (
-                    <EmptyState />
+
+                    <EmptyState
+                        message="관리자 작업 이력이 없습니다."
+                    />
+
                 ) : (
+
                     <div className="dashboard-table-scroll">
 
                         <table className="dashboard-table">
@@ -250,19 +321,29 @@ export default function AdminDashboard() {
                             </thead>
 
                             <tbody>
+
                                 {actionLogs.map(log => (
+
                                     <tr key={log.id}>
+
                                         <td>{log.executedAt}</td>
+
                                         <td>{log.adminId}</td>
+
                                         <td>{log.target}</td>
+
                                         <td>{log.action}</td>
+
                                     </tr>
+
                                 ))}
+
                             </tbody>
 
                         </table>
 
                     </div>
+
                 )}
 
             </section>

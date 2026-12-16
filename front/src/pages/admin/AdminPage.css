@@ -134,7 +134,6 @@
     width: 100%;
 
     border-collapse: collapse;
-
     font-size: 13px;
 }
 
@@ -293,6 +292,7 @@
     font-variant-numeric: tabular-nums;
 }
 
+
 /* 외부 API 호출 현황 */
 
 .dashboard-api-item {
@@ -318,6 +318,7 @@
     font-size: 12px;
 }
 
+
 /* API 성공률 막대 */
 
 .dashboard-api-bar {
@@ -339,18 +340,57 @@
 }
 
 
+/* 자동 수집 공연 제목 */
+
+.dashboard-concert-title {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+
+/* 공연 상세 화면 이동 링크 */
+
+.dashboard-concert-link {
+    color: var(--color-primary);
+
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.dashboard-concert-link:hover {
+    text-decoration: underline;
+}
+
+.dashboard-concert-link:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+
+/* 공연 수집 출처 */
+
+.dashboard-collection-source {
+    color: var(--color-text-secondary);
+    font-size: 11px;
+}
+
+
 /* ========================================
    8. SCR-018 회원 관리
 ======================================== */
 
-/* 공통 패널, 검색창, 테이블, 버튼 사용 */
+/* 신고 회원 관리 기능 추후 구현 예정 */
 
 
 /* ========================================
    9. SCR-019 게시글 관리
 ======================================== */
 
-/* 게시글 관리 개발 시 추가 */
+/* 신고 게시글 관리 기능 추후 구현 예정 */
 
 
 /* ========================================
@@ -426,6 +466,307 @@
 
     .dashboard-api-row small {
         font-size: 11px;
+    }
+
+}
+
+
+/* ========================================
+   10. SCR-020 공연 관리
+======================================== */
+
+/* 페이지 제목 및 등록 버튼 */
+
+.admin-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    margin-bottom: 16px;
+}
+
+.admin-page-header h1 {
+    margin: 0;
+}
+
+
+/* 공연 목록 필터 */
+
+.admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-bottom: 16px;
+}
+
+.admin-tab {
+    padding: 10px 16px;
+
+    background-color: transparent;
+    color: var(--color-text-secondary);
+
+    border: none;
+    border-radius: 6px;
+
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.admin-tab:hover {
+    background-color: var(--color-background);
+}
+
+.admin-tab.active {
+    background-color: color-mix(
+        in srgb,
+        var(--color-primary) 12%,
+        var(--color-surface)
+    );
+
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+
+
+
+/* ========================================
+   SCR-007 관리자 공연 등록 및 수정
+======================================== */
+
+.admin-concert-editor {
+    padding: 0;
+}
+
+
+/* ========================================
+   1. 관리자 수정 영역
+======================================== */
+
+.admin-concert-form {
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-editor-fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+}
+
+.admin-concert-form .concert-detail-card {
+    margin-bottom: 20px;
+}
+
+
+/* ========================================
+   2. 입력창 배치
+======================================== */
+
+.admin-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.admin-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    min-width: 0;
+}
+
+.admin-field > span {
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+
+/* ========================================
+   3. 공통 입력창 및 선택창
+======================================== */
+
+.admin-field input,
+.admin-field select {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+
+    padding: 10px 12px;
+
+    background-color: var(--color-surface);
+    color: var(--color-text);
+
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+.admin-field input:focus,
+.admin-field select:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -1px;
+}
+
+.admin-field input:disabled,
+.admin-field select:disabled {
+    background-color: var(--color-background);
+    cursor: not-allowed;
+}
+
+
+/* ========================================
+   4. 아티스트, 회차, 예매 반복 영역
+======================================== */
+
+.admin-repeat-item {
+    min-width: 0;
+
+    padding: 16px;
+    margin-bottom: 16px;
+
+    background-color: var(--color-background);
+
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+}
+
+.admin-repeat-item:last-child {
+    margin-bottom: 0;
+}
+
+.admin-repeat-item h3 {
+    margin: 0 0 16px;
+
+    color: var(--color-text);
+
+    font-size: 15px;
+    font-weight: 600;
+}
+
+
+/* 티켓 가격 내부 영역 */
+
+.admin-repeat-item .admin-repeat-item {
+    background-color: var(--color-surface);
+}
+
+.admin-repeat-item > .admin-panel-header {
+    margin-top: 24px;
+}
+
+.admin-repeat-item .admin-panel-header h3 {
+    margin: 0;
+}
+
+
+/* ========================================
+   5. 저장, 취소 및 추가 버튼
+======================================== */
+
+.admin-form-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin-top: 16px;
+    margin-bottom: 16px;
+}
+
+.admin-form-actions .admin-button {
+    min-width: 64px;
+    padding: 9px 16px;
+}
+
+
+/* ========================================
+   6. 자동 갱신 설정
+======================================== */
+
+.admin-auto-update {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin-top: 20px;
+
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.admin-auto-update input {
+    width: 16px;
+    height: 16px;
+
+    accent-color: var(--color-primary);
+}
+
+.admin-help-text {
+    margin-top: 8px;
+
+    color: var(--color-text-secondary);
+
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+
+/* ========================================
+   7. 관리자 설정 조회 영역
+======================================== */
+
+.admin-concert-settings {
+    margin-top: 20px;
+}
+
+.admin-concert-settings p {
+    margin: 10px 0;
+
+    color: var(--color-text-secondary);
+
+    font-size: 14px;
+}
+
+
+/* ========================================
+   8. 모바일 반응형
+======================================== */
+
+@media (max-width: 768px) {
+
+    .admin-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .admin-concert-form .concert-detail-card {
+        flex-direction: column;
+    }
+
+    .admin-concert-form .concert-detail-info {
+        width: 100%;
+    }
+
+    .admin-repeat-item {
+        padding: 12px;
+    }
+
+    .admin-field input,
+    .admin-field select {
+        font-size: 13px;
+    }
+
+    .admin-form-actions .admin-button {
+        padding: 8px 12px;
     }
 
 }
