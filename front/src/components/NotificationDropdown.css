@@ -1,0 +1,187 @@
+/* 알림 버튼 */
+.notification-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 40px;
+    height: 40px;
+
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+
+    background: transparent;
+    color: var(--color-primary);
+    cursor: pointer;
+}
+
+.notification-button:hover {
+    background-color: var(--color-background);
+}
+
+/* 읽지 않은 알림 개수 */
+.notification-badge {
+    position: absolute;
+    top: 0;
+    right: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+
+    border-radius: 10px;
+    background-color: #dc2626;
+    color: #ffffff;
+
+    font-size: 10px;
+    font-weight: 700;
+}
+
+/* 알림 드롭다운 */
+.notification-dropdown {
+    width: 360px;
+    max-width: calc(100vw - 32px);
+
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+
+    z-index: 110;
+}
+
+/* 알림창 상단 */
+.notification-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 16px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.notification-header strong {
+    font-size: 16px;
+    color: var(--color-text);
+}
+
+/* 모두 읽음 버튼 */
+.notification-header button {
+    padding: 4px 8px;
+    border: none;
+    background: transparent;
+
+    color: var(--color-primary);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.notification-header button:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.notification-header button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* 알림 목록 */
+.notification-list {
+    max-height: 420px;
+    overflow-y: auto;
+}
+
+/* 개별 알림 */
+.notification-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    width: 100%;
+    padding: 16px;
+
+    border: none;
+    border-bottom: 1px solid var(--color-border);
+
+    background-color: var(--color-surface);
+    color: var(--color-text);
+
+    text-align: left;
+    cursor: pointer;
+}
+
+.notification-item:last-child {
+    border-bottom: none;
+}
+
+/* 읽지 않은 알림 */
+.notification-item.unread {
+    background-color: var(--color-background);
+}
+
+.notification-item:hover {
+    background-color: color-mix(
+        in srgb,
+        var(--color-primary) 8%,
+        var(--color-surface)
+    );
+}
+
+/* 알림 본문 */
+.notification-item-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+}
+
+.notification-item-content strong {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.notification-item-content p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.notification-item-content time {
+    color: var(--color-text-secondary);
+    font-size: 11px;
+}
+
+/* 읽지 않은 알림 표시 */
+.notification-unread-dot {
+    width: 8px;
+    height: 8px;
+
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: var(--color-primary);
+}
+
+/* 알림이 없는 경우 */
+.notification-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+
+    min-height: 180px;
+    padding: 24px;
+
+    color: var(--color-text-secondary);
+    font-size: 14px;
+}

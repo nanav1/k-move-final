@@ -179,8 +179,6 @@ public class CommunityService {
 
         requireReadable(review, principal);
 
-        // 공개된 게시글에만 신규 댓글 작성 가능
-        requirePublic(review);
 
         String content =
                 validateContent(request.content());

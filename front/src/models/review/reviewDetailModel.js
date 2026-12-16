@@ -1,6 +1,13 @@
 import {
     getReviewDetail,
     deleteReview,
+    getReviewComments,
+    createReviewComment,
+    updateReviewComment,
+    deleteReviewComment,
+    getReviewLikeStatus,
+    addReviewLike,
+    removeReviewLike,
 } from "../../api/reviewApi";
 
 // 기록 유형
@@ -176,4 +183,128 @@ export async function removeReview(reviewId) {
             "기록을 삭제하지 못했습니다."
         );
     }
+}
+
+// 댓글 입력값 검증
+export function validateComment(content) {
+
+    const trimmedContent = content.trim();
+
+    if (!trimmedContent) {
+        throw new Error("댓글 내용을 입력해주세요.");
+    }
+
+    if (trimmedContent.length > 500) {
+        throw new Error("댓글은 500자 이하로 작성해주세요.");
+    }
+
+    return trimmedContent;
+}
+
+// 댓글 목록 조회
+export async function getComments(reviewId) {
+
+    const response = await getReviewComments(reviewId);
+
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "댓글을 조회하지 못했습니다."
+        );
+    }
+
+    return response.data ?? [];
+}
+
+
+// 댓글 등록
+export async function submitComment(reviewId, content) {
+
+    const validatedContent = validateComment(content);
+
+    const response = await createReviewComment(
+        reviewId,
+        validatedContent
+    );
+
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "댓글을 등록하지 못했습니다."
+        );
+    }
+
+    return response.data;
+}
+
+
+// 댓글 수정
+export async function editComment(reviewId, commentId, content) {
+
+    const validatedContent = validateComment(content);
+
+    const response = await updateReviewComment(
+        reviewId,
+        commentId,
+        validatedContent
+    );
+
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "댓글을 수정하지 못했습니다."
+        );
+    }
+
+    return response.data;
+}
+
+
+// 댓글 삭제
+export async function removeComment(reviewId, commentId) {
+
+    const response = await deleteReviewComment(
+        reviewId,
+        commentId
+    );
+
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "댓글을 삭제하지 못했습니다."
+        );
+    }
+}
+
+// 좋아요 상태 조회
+export async function getLikeStatus(reviewId) {
+
+    const response = await getReviewLikeStatus(reviewId);
+
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "좋아요 정보를 조회하지 못했습니다."
+        );
+    }
+
+    return response.data;
+}
+
+
+// 좋아요 등록 및 취소
+export async function toggleReviewLike(reviewId, isLiked) {
+
+    const response = isLiked
+        ? await removeReviewLike(reviewId)
+        : await addReviewLike(reviewId);
+
+    if (!response.success) {
+        throw new Error(
+            response.message ||
+            "좋아요 처리에 실패했습니다."
+        );
+    }
+
+    return response.data;
 }
