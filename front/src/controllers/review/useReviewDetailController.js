@@ -9,6 +9,11 @@ import {
     getReviewTypeLabel,
     getReviewEditPath,
     removeReview,
+    getComments,
+    submitComment,
+    editComment,
+    removeComment,
+    toggleReviewLike,
 } from "../../models/review/reviewDetailModel";
 
 
@@ -53,6 +58,19 @@ export function useReviewDetailController() {
 
     const [commentText, setCommentText] = useState("");
 
+    // 댓글 수정 상태
+    const [editingCommentId, setEditingCommentId] = useState(null);
+    const [editingCommentText, setEditingCommentText] = useState("");
+
+    // 댓글 요청 상태
+    const [commentLoading, setCommentLoading] = useState(false);
+    const [commentError, setCommentError] = useState("");
+    const commentBusyRef = useRef(false);
+
+    // 좋아요 요청 상태
+    const [likeLoading, setLikeLoading] = useState(false);
+    const [likeError, setLikeError] = useState("");
+    const likeBusyRef = useRef(false);
 
     // 기록 삭제 상태
     const [deleting, setDeleting] = useState(false);
@@ -83,6 +101,11 @@ export function useReviewDetailController() {
             setSessions([]);
             setComments([]);
             setCommentText("");
+
+            setEditingCommentId(null);
+            setEditingCommentText("");
+            setCommentError("");
+            setLikeError("");
 
             try {
 
@@ -236,8 +259,209 @@ export function useReviewDetailController() {
         }
     }
 
+    // 댓글 목록 갱신
+    async function refreshComments() {
 
-    
+        const updatedComments = await getComments(reviewId);
+
+        setComments(updatedComments);
+
+        setReview(previous => previous ? {
+            ...previous,
+            commentCount: updatedComments.length,
+        } : previous);
+    }
+
+    // 댓글 등록
+    async function handleSubmitComment() {
+
+        if (
+            !isLoggedIn ||
+            !review ||
+            (!review.isPublic && !isMine) ||
+            commentBusyRef.current
+        ) return;
+
+        commentBusyRef.current = true;
+        setCommentLoading(true);
+        setCommentError("");
+
+        try {
+
+            await submitComment(reviewId, commentText);
+
+            setCommentText("");
+
+            await refreshComments();
+
+        } catch (err) {
+
+            setCommentError(
+                err.response?.data?.message ||
+                err.message ||
+                "댓글 등록에 실패했습니다."
+            );
+
+        } finally {
+
+            commentBusyRef.current = false;
+            setCommentLoading(false);
+        }
+    }
+
+
+    // 댓글 수정 시작
+    function startEditComment(comment) {
+
+        if (!isLoggedIn || !comment.isMine ||
+            commentBusyRef.current) return;
+
+        setEditingCommentId(comment.commentId);
+        setEditingCommentText(comment.content);
+        setCommentError("");
+    }
+
+
+    // 댓글 수정 취소
+    function cancelEditComment() {
+
+        if (commentBusyRef.current) return;
+
+        setEditingCommentId(null);
+        setEditingCommentText("");
+        setCommentError("");
+    }
+
+
+    // 댓글 수정 저장
+    async function handleUpdateComment() {
+
+        if (!isLoggedIn || editingCommentId === null ||
+            commentBusyRef.current) return;
+
+        commentBusyRef.current = true;
+        setCommentLoading(true);
+        setCommentError("");
+
+        try {
+
+            await editComment(
+                reviewId,
+                editingCommentId,
+                editingCommentText
+            );
+
+            setEditingCommentId(null);
+            setEditingCommentText("");
+
+            await refreshComments();
+
+        } catch (err) {
+
+            setCommentError(
+                err.response?.data?.message ||
+                err.message ||
+                "댓글 수정에 실패했습니다."
+            );
+
+        } finally {
+
+            commentBusyRef.current = false;
+            setCommentLoading(false);
+        }
+    }
+
+
+    // 댓글 삭제
+    async function handleDeleteComment(comment) {
+
+        if (!isLoggedIn || !comment.canDelete ||
+            commentBusyRef.current) return;
+
+        const confirmed = window.confirm(
+            "댓글을 삭제하시겠습니까?"
+        );
+
+        if (!confirmed) return;
+
+        commentBusyRef.current = true;
+        setCommentLoading(true);
+        setCommentError("");
+
+        try {
+
+            await removeComment(
+                reviewId,
+                comment.commentId
+            );
+
+            if (editingCommentId === comment.commentId) {
+                setEditingCommentId(null);
+                setEditingCommentText("");
+            }
+
+            await refreshComments();
+
+        } catch (err) {
+
+            setCommentError(
+                err.response?.data?.message ||
+                err.message ||
+                "댓글 삭제에 실패했습니다."
+            );
+
+        } finally {
+
+            commentBusyRef.current = false;
+            setCommentLoading(false);
+        }
+    }
+
+    // 좋아요 등록 및 취소
+    async function handleToggleLike() {
+
+        if (
+            !isLoggedIn ||
+            !review?.isPublic ||
+            isMine ||
+            likeBusyRef.current
+        ) return;
+
+        likeBusyRef.current = true;
+        setLikeLoading(true);
+        setLikeError("");
+
+        try {
+
+            const result = await toggleReviewLike(
+                reviewId,
+                review.isLiked === true
+            );
+
+            setReview(previous => previous ? {
+                ...previous,
+                likeCount: result.likeCount,
+                isLiked: result.isLiked,
+            } : previous);
+
+        } catch (err) {
+
+            setLikeError(
+                err.response?.data?.message ||
+                err.message ||
+                "좋아요 처리에 실패했습니다."
+            );
+
+        } finally {
+
+            likeBusyRef.current = false;
+            setLikeLoading(false);
+        }
+    }
+
+
+
+
     // 기록 정보 재조회
     
 
@@ -277,6 +501,24 @@ export function useReviewDetailController() {
         comments,
         commentText,
         setCommentText,
+
+        editingCommentId,
+        editingCommentText,
+        setEditingCommentText,
+
+        commentLoading,
+        commentError,
+
+        handleSubmitComment,
+        startEditComment,
+        cancelEditComment,
+        handleUpdateComment,
+        handleDeleteComment,
+
+        // 좋아요
+        likeLoading,
+        likeError,
+        handleToggleLike,
 
         // 화면 이동
         moveToEdit,

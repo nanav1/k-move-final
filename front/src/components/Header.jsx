@@ -6,6 +6,10 @@ import { useAuth } from "../contexts/AuthContext";
 import { useMusicSearchController } from "../controllers/music/useMusicSearchController";
 import { useLogoutController } from "../controllers/auth/useLogoutController";
 
+import NotificationDropdown from "./NotificationDropdown";
+
+import "./Header.css";
+
 import "./Header.css";
 // 공통 헤더
 export default function Header() {
@@ -110,6 +114,9 @@ export default function Header() {
 
                 {/* 회원 메뉴 */}
                 <div className="header-member">
+
+                    {/* 로그인 회원 알림 */}
+                    {!loading && isLoggedIn && <NotificationDropdown />}
 
                     {loading ? (
                         <div className="header-member-loading" />
