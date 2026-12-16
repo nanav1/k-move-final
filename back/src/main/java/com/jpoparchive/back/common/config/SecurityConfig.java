@@ -118,7 +118,10 @@ public class SecurityConfig {
                     "/api/detail",
                     "/api/artists/*",
                     "/api/artists/*/albums",
-                    "/api/artists/*/albums/recent"
+                    "/api/artists/*/albums/recent",
+                    "/api/artists/*/concerts",
+                    "/api/concerts/external/*",
+                    "/api/concerts/{concertId:[0-9]+}"
             ).permitAll();
 
             auth.requestMatchers(
