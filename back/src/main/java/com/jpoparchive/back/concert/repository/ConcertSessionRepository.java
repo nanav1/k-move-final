@@ -16,4 +16,8 @@ public interface ConcertSessionRepository
             LocalDate startDate,
             LocalDate endDate
     );
+
+    List<ConcertSession> findByConcertDateGreaterThanEqualOrderByConcertDateAscStartTimeAsc(
+            LocalDate today
+    );
 }

@@ -16,4 +16,8 @@ public interface TicketSaleRepository
             LocalDateTime startAt,
             LocalDateTime endAt
     );
+
+    List<TicketSale> findByStartAtGreaterThanEqualOrderByStartAtAsc(
+            LocalDateTime now
+    );
 }

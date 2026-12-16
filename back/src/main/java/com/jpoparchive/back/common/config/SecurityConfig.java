@@ -79,7 +79,8 @@ public class SecurityConfig {
                     HttpMethod.GET,
                     "/api/users/profile-images/*",
                     "/api/concerts",
-                    "/api/concerts/{concertId:[0-9]+}"
+                    "/api/concerts/{concertId:[0-9]+}",
+                    "/api/home/summary"
             ).permitAll();
 
             // 비회원도 공개 후기 조회 가능

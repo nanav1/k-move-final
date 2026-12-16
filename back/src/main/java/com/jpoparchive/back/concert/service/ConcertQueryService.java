@@ -18,6 +18,8 @@ import java.time.ZoneOffset;
 
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
+import com.jpoparchive.back.concert.util.TicketTypeResolver;
+import com.jpoparchive.back.concert.util.ConcertStatusResolver;
 
 @Service
 @RequiredArgsConstructor
@@ -91,7 +93,11 @@ public class ConcertQueryService {
                 session.getVenueName(),
                 concert.getImageUrl(),
                 null,
-                session.getStatus(),
+                ConcertStatusResolver.resolveConcert(
+                        session.getStatus(),
+                        session.getConcertDate(),
+                        session.getConcertDate()
+                ),
                 false,
                 false
         );
@@ -115,8 +121,12 @@ public class ConcertQueryService {
                 ticketSale.getStartAt().toLocalTime(),
                 concert.getVenueName(),
                 concert.getImageUrl(),
-                ticketSale.getSaleType(),
-                ticketSale.getStatus(),
+                TicketTypeResolver.resolve(ticketSale.getSaleType()),
+                ConcertStatusResolver.resolveTicket(
+                        ticketSale.getStatus(),
+                        ticketSale.getStartAt(),
+                        ticketSale.getEndAt()
+                ),
                 false,
                 false
         );
@@ -165,7 +175,11 @@ public class ConcertQueryService {
                 artists,
                 concert.getVenueName(),
                 concert.getImageUrl(),
-                concert.getStatus(),
+                ConcertStatusResolver.resolveConcert(
+                        concert.getStatus(),
+                        concert.getPeriodStart(),
+                        concert.getPeriodEnd()
+                ),
                 primarySource == null ? null : primarySource.source(),
                 primarySource == null ? null : primarySource.sourceUrl(),
                 concert.getPeriodStart(),
@@ -225,7 +239,11 @@ public class ConcertQueryService {
                     true,
                     session.getConcertDate(),
                     session.getStartTime(),
-                    session.getStatus(),
+                    ConcertStatusResolver.resolveConcert(
+                            session.getStatus(),
+                            session.getConcertDate(),
+                            session.getConcertDate()
+                    ),
                     false
             ));
         }
@@ -243,10 +261,14 @@ public class ConcertQueryService {
                         ticket.getSession() == null
                                 ? null
                                 : ticket.getSession().getSessionId(),
-                        ticket.getSaleType(),
+                        TicketTypeResolver.resolve(ticket.getSaleType()),
                         toOffsetDateTime(ticket.getStartAt()),
                         toOffsetDateTime(ticket.getEndAt()),
-                        ticket.getStatus(),
+                        ConcertStatusResolver.resolveTicket(
+                                ticket.getStatus(),
+                                ticket.getStartAt(),
+                                ticket.getEndAt()
+                        ),
                         ticket.getVendor(),
                         ticket.getSaleUrl(),
                         ticket.getConditions()
