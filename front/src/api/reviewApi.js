@@ -1,8 +1,8 @@
 import api from "./client";
 
-// ========================================
+
 // SCR-004 앨범 감상 조회
-// ========================================
+
 
 export async function getAlbumReviews(albumId, scope) {
 
@@ -17,9 +17,9 @@ export async function getAlbumReviews(albumId, scope) {
 }
 
 
-// ========================================
+
 // SCR-005 곡 감상 조회
-// ========================================
+
 
 export async function getSongReviews(songId, scope) {
 

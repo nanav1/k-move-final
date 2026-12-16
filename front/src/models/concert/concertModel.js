@@ -8,9 +8,9 @@ import {
 } from "../../api/concertApi";
 
 
-// ========================================
+
 // SCR-007 공연 상세 화면 테스트 데이터
-// ========================================
+
 
 const previewConcert = {
     concertId: "preview",
@@ -100,9 +100,9 @@ const previewSetlist = [
 ];
 
 
-// ========================================
+
 // 예매 유형 표시명
-// ========================================
+
 
 const ticketTypes = {
     PRESALE: "선예매",
@@ -111,9 +111,9 @@ const ticketTypes = {
 };
 
 
-// ========================================
+
 // 공연 상세 조회
-// ========================================
+
 
 export async function getConcertDetail(
     concertId,
@@ -165,9 +165,9 @@ export async function getConcertDetail(
     }
 
 
-    // ========================================
+    
     // 공연 회차 데이터 변환
-    // ========================================
+    
 
     const sessions = data.sessions.map(session => ({
 
@@ -187,9 +187,9 @@ export async function getConcertDetail(
     }));
 
 
-    // ========================================
+    
     // 공연 기본 정보 변환
-    // ========================================
+    
 
     const concert = {
 
@@ -237,9 +237,9 @@ export async function getConcertDetail(
     };
 
 
-    // ========================================
+    
     // 예매 일정 데이터 변환
-    // ========================================
+    
 
     const tickets = data.ticketSchedules.map(ticket => ({
 
@@ -270,9 +270,9 @@ export async function getConcertDetail(
     }));
 
 
-    // ========================================
+    
     // Controller에 데이터 반환
-    // ========================================
+    
 
     return {
         preview: false,
@@ -294,9 +294,9 @@ export async function getConcertDetail(
 }
 
 
-// ========================================
+
 // 세트리스트 응답 데이터 변환
-// ========================================
+
 
 function normalizeSetlist(data) {
 
@@ -323,9 +323,9 @@ function normalizeSetlist(data) {
 }
 
 
-// ========================================
+
 // 공연 회차별 세트리스트 API 조회
-// ========================================
+
 
 export async function getApiSessionSetlist(
     concertId,
@@ -372,9 +372,9 @@ export async function getApiSessionSetlist(
 }
 
 
-// ========================================
+
 // 선택한 회차의 세트리스트 추출
-// ========================================
+
 
 export function getSessionSetlist(setlist, sessionId) {
 
@@ -394,20 +394,19 @@ export function getSessionSetlist(setlist, sessionId) {
 }
 
 
-// ========================================
+
 // 후기 작성 가능 회차 확인
-// ========================================
+
 
 export function canWriteReview(session) {
 
-    return session?.confirmed === true &&
-        session?.status === "ENDED";
+    return session != null;
 }
 
 
-// ========================================
+
 // 공연 후기 목록 조회
-// ========================================
+
 
 export async function getApiConcertReviews(
     concertId,
@@ -457,9 +456,9 @@ export async function getApiConcertReviews(
 }
 
 
-// ========================================
+
 // SCR-024 아티스트별 공연 목록 조회
-// ========================================
+
 
 export async function getArtistConcerts(
     artistId,
@@ -504,9 +503,9 @@ export async function getArtistConcerts(
 }
 
 
-// ========================================
+
 // 공연 목록 정렬
-// ========================================
+
 
 export function sortConcerts(concerts, type) {
 
@@ -538,9 +537,9 @@ export function sortConcerts(concerts, type) {
 }
 
 
-// ========================================
+
 // SCR-003 아티스트별 예정 및 지난 공연 조회
-// ========================================
+
 
 export async function getApiArtistConcerts(
     artistId,

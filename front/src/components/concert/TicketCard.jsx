@@ -2,9 +2,9 @@
 import { Link } from "react-router-dom";
 
 
-// ========================================
+
 // 예매 진행 상태
-// ========================================
+
 
 const statusLabels = {
     UPCOMING: "예정",
@@ -19,9 +19,9 @@ const statusLabels = {
 };
 
 
-// ========================================
+
 // 예매 유형 표시명
-// ========================================
+
 
 const ticketTypeLabels = {
     PRESALE: "선예매",
@@ -30,9 +30,9 @@ const ticketTypeLabels = {
 };
 
 
-// ========================================
+
 // 예매 일시 변환
-// ========================================
+
 
 function formatDateTime(value) {
 
@@ -43,9 +43,9 @@ function formatDateTime(value) {
 }
 
 
-// ========================================
+
 // 티켓 가격 변환
-// ========================================
+
 
 function formatPrice(price, currency) {
 
@@ -64,9 +64,9 @@ function formatPrice(price, currency) {
 }
 
 
-// ========================================
+
 // 외부 예매 URL 확인
-// ========================================
+
 
 function getBookingUrl(value) {
 
@@ -133,9 +133,9 @@ export default function TicketCard({
         getBookingUrl(ticket.bookingUrl);
 
 
-    // ========================================
+    
     // 메인 화면 모드 (SCR-001)
-    // ========================================
+    
 
     if (home) {
 
@@ -229,9 +229,9 @@ export default function TicketCard({
     }
 
 
-    // ========================================
+    
     // 공연 상세 화면 모드 (SCR-007)
-    // ========================================
+    
 
     return (
 

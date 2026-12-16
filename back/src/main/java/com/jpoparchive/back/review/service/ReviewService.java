@@ -173,13 +173,6 @@ public class ReviewService {
             }
         }
 
-        // 이미지·곡별 감상 연동 전에는
-        // 해당 데이터가 있는 기존 기록 수정 제한
-        if (hasDeferredNode(review.getBodyJson(), false)) {
-            throw new BusinessException(
-                    ErrorCode.BAD_REQUEST);
-        }
-
         // 새 본문 검증
         validateBody(request.bodyJson());
 
@@ -229,13 +222,6 @@ public class ReviewService {
 
         // 작성자 본인 확인
         requireOwner(review, principal);
-
-        // 아직 연동되지 않은 곡별 감상 삭제 제한
-        if (hasDeferredNode(review.getBodyJson(), false)) {
-
-            throw new BusinessException(
-                    ErrorCode.BAD_REQUEST);
-        }
 
         // 첨부 이미지 삭제 예약
         reviewPhotoService.deleteAll(review);
@@ -335,16 +321,14 @@ public class ReviewService {
                         targetRepository.getSessions(
                                 request.concertId());
 
-                // 동일 공연에 속한 종료 회차만 허용
+                // 동일 공연에 속한 회차만 허용
                 for (Integer sessionId : sessions) {
 
                     boolean valid = availableSessions
                             .stream()
                             .anyMatch(session ->
                                     session.sessionId()
-                                            .equals(sessionId)
-                                            && "ENDED".equals(
-                                            session.status()));
+                                            .equals(sessionId));
 
                     if (!valid) {
                         throw new BusinessException(
@@ -517,13 +501,6 @@ public class ReviewService {
                     ErrorCode.BAD_REQUEST);
         }
 
-        // 팀원 기능 연동 이후 허용할 노드
-        if ("trackReview".equals(type)) {
-
-            throw new BusinessException(
-                    ErrorCode.BAD_REQUEST);
-        }
-
         boolean hasContent =
                 ("text".equals(type)
                         && node.get("text") instanceof String text
@@ -549,38 +526,6 @@ public class ReviewService {
         }
 
         return hasContent;
-    }
-
-
-    // 아직 연동되지 않은 첨부·곡별 감상 존재 여부
-    private boolean hasDeferredNode(
-            Object value,
-            boolean includeImages
-    ) {
-
-        if (!(value instanceof Map<?, ?> node)) {
-            return false;
-        }
-
-        if ("trackReview".equals(node.get("type"))
-                || (includeImages
-                && "image".equals(node.get("type")))) {
-
-            return true;
-        }
-
-        if (node.get("content")
-                instanceof List<?> children) {
-
-            for (Object child : children) {
-
-                if (hasDeferredNode(child, includeImages)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
 

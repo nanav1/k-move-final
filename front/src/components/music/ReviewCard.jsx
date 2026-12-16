@@ -21,9 +21,9 @@ export default function ReviewCard({
     const Card = songReview ? "div" : Link;
 
 
-    // ========================================
+    
     // 메인 화면 모드 (SCR-001)
-    // ========================================
+    
 
     if (home) {
 
@@ -93,9 +93,9 @@ export default function ReviewCard({
     if (!review.reviewId) return null;
 
 
-    // ========================================
+    
     // 후기 및 감상 모드 (SCR-004, 005, 007)
-    // ========================================
+    
 
     return (
         <Card

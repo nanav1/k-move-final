@@ -8,9 +8,9 @@ const typeMap = {
 };
 
 
-// ========================================
+
 // 음악 정보 검색 (SCR-002)
-// ========================================
+
 
 export async function searchMusic(type, query) {
 
@@ -25,9 +25,9 @@ export async function searchMusic(type, query) {
 }
 
 
-// ========================================
+
 // 음악 상세 정보 공통 조회
-// ========================================
+
 
 export async function getMusicDetail(type, mbid) {
 
@@ -42,9 +42,9 @@ export async function getMusicDetail(type, mbid) {
 }
 
 
-// ========================================
+
 // 아티스트 상세 조회 (SCR-003)
-// ========================================
+
 
 export async function getArtist(artistId) {
 
@@ -52,9 +52,9 @@ export async function getArtist(artistId) {
 }
 
 
-// ========================================
+
 // 아티스트 앨범 목록 조회 (기존 함수)
-// ========================================
+
 
 // SCR-025 아티스트별 앨범 목록 조회
 export async function getArtistAlbums(
@@ -78,9 +78,9 @@ export async function getArtistAlbums(
     return response.data;
 }
 
-// ========================================
+
 // 앨범 상세 조회 (SCR-004)
-// ========================================
+
 
 export async function getAlbum(albumId) {
 
@@ -88,9 +88,9 @@ export async function getAlbum(albumId) {
 }
 
 
-// ========================================
+
 // 앨범 수록곡 조회 (기존 함수)
-// ========================================
+
 
 export async function getAlbumTracks(albumId) {
 
@@ -100,9 +100,9 @@ export async function getAlbumTracks(albumId) {
 }
 
 
-// ========================================
+
 // 곡 상세 조회 (SCR-005)
-// ========================================
+
 
 export async function getSong(songId) {
 
