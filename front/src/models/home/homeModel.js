@@ -5,14 +5,14 @@ import {
 } from "../../api/concertApi";
 
 
-// ========================================
+
 // SCR-001 메인 화면 Model
-// ========================================
 
 
-// ========================================
+
+
 // 공연 캘린더 일정 조회
-// ========================================
+
 
 export async function getCalendarEvents(
     startDate,
@@ -86,9 +86,9 @@ export async function getCalendarEvents(
 }
 
 
-// ========================================
+
 // 메인 화면 요약 정보 조회
-// ========================================
+
 
 export async function getHomeSummary() {
 
@@ -138,9 +138,9 @@ export async function getHomeSummary() {
 }
 
 
-// ========================================
+
 // 다가오는 예매 및 공연 정렬
-// ========================================
+
 
 export function sortUpcomingSchedules(
     items,
@@ -191,9 +191,9 @@ export function sortUpcomingSchedules(
 }
 
 
-// ========================================
+
 // 나의 최근 공연 후기
-// ========================================
+
 
 export function getRecentReviews(
     reviews,
@@ -226,9 +226,9 @@ export function getRecentReviews(
 }
 
 
-// ========================================
+
 // 캘린더 일정 검색 및 필터링
-// ========================================
+
 
 export function filterCalendarEvents(
     events,

@@ -1,9 +1,9 @@
 
 import api from "./client";
 
-// ========================================
+
 // SCR-001 공연 캘린더 일정 조회
-// ========================================
+
 
 export async function getCalendarEvents(
     startDate,
@@ -22,9 +22,9 @@ export async function getCalendarEvents(
 }
 
 
-// ========================================
+
 // SCR-001 메인 화면 요약 조회
-// ========================================
+
 
 export async function getHomeSummary() {
     const response = await api.get("/home/summary");
@@ -33,9 +33,9 @@ export async function getHomeSummary() {
 }
 
 
-// ========================================
+
 // SCR-007 공연 상세 조회
-// ========================================
+
 
 export async function getConcertDetail(concertId) {
     const response = await api.get(
@@ -46,9 +46,9 @@ export async function getConcertDetail(concertId) {
 }
 
 
-// ========================================
+
 // SCR-007 외부 공연 상세 조회
-// ========================================
+
 
 export async function getExternalConcertDetail(setlistId) {
     const response = await api.get(
@@ -59,9 +59,9 @@ export async function getExternalConcertDetail(setlistId) {
 }
 
 
-// ========================================
+
 // SCR-007 공연 회차별 세트리스트 조회
-// ========================================
+
 
 export async function getSessionSetlist(
     concertId,
@@ -75,9 +75,9 @@ export async function getSessionSetlist(
 }
 
 
-// ========================================
+
 // SCR-007 공연 후기 목록 조회
-// ========================================
+
 
 export async function getConcertReviews(
     concertId,
@@ -94,9 +94,9 @@ export async function getConcertReviews(
 }
 
 
-// ========================================
+
 // SCR-003 / SCR-024 아티스트별 공연 목록 조회
-// ========================================
+
 
 export async function getArtistConcerts(
     artistId,

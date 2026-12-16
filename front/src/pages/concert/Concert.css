@@ -365,19 +365,6 @@
     padding: 24px 0;
 }
 
-/* 아티스트 상세 돌아가기 */
-.artist-concerts-back {
-    display: inline-block;
-    margin-bottom: 16px;
-    font-size: 14px;
-    color: #3565a8;
-    text-decoration: none;
-}
-
-.artist-concerts-back:hover {
-    text-decoration: underline;
-}
-
 
 /* 아티스트 프로필 */
 .artist-concerts-profile {

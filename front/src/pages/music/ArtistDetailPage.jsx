@@ -11,7 +11,7 @@ import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
 
 // SCR-003 아티스트 상세 화면
-export default function ArtistDetailPage() {
+export default function ArtistAlbumsPage() {
 
     const {
         artist,
@@ -37,7 +37,7 @@ export default function ArtistDetailPage() {
     } = useArtistDetailController();
 
     return (
-        <div className="artist-detail-page">
+        <div className="artist-albums-page">
 
             {/* 1. 아티스트 기본 정보 */}
             <ArtistCard artist={artist} detail={true} />

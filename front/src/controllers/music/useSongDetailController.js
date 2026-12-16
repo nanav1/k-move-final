@@ -60,9 +60,9 @@ export function useSongDetailController() {
     const scope = isLoggedIn ? tab : "others";
 
 
-    // ========================================
+    
     // 곡 상세 정보 조회
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -111,9 +111,9 @@ export function useSongDetailController() {
     }, [songId, retryCount]);
 
 
-    // ========================================
+    
     // 곡 감상 통합 조회
-    // ========================================
+    
 
     useEffect(() => {
 

@@ -3,9 +3,9 @@ import { Link } from "react-router-dom";
 import "./MusicCard.css";
 
 
-// ========================================
+
 // 공연 상태 표시명
-// ========================================
+
 
 const statusLabels = {
     UPCOMING: "공연 예정",
@@ -21,9 +21,9 @@ const statusLabels = {
 };
 
 
-// ========================================
+
 // 공연 상세 화면 경로
-// ========================================
+
 
 function getConcertPath(concert) {
 
@@ -49,9 +49,9 @@ function getConcertPath(concert) {
 }
 
 
-// ========================================
+
 // 공연 일시 표시
-// ========================================
+
 
 function formatConcertDate(concert) {
 
@@ -120,9 +120,9 @@ export default function ConcertCard({
     const artists = concert?.artists ?? [];
 
 
-    // ========================================
+    
     // 메인 화면 모드 (SCR-001)
-    // ========================================
+    
 
     if (home) {
 
@@ -209,9 +209,9 @@ export default function ConcertCard({
     }
 
 
-    // ========================================
+    
     // 공연 대표 이미지
-    // ========================================
+    
 
     const concertImage = (
 
@@ -236,9 +236,9 @@ export default function ConcertCard({
     );
 
 
-    // ========================================
+    
     // 공연 상세 모드 (SCR-007)
-    // ========================================
+    
 
     if (detail) {
 
@@ -372,9 +372,9 @@ export default function ConcertCard({
     }
 
 
-    // ========================================
+    
     // 공연 목록 모드 (SCR-003, SCR-024)
-    // ========================================
+    
 
     if (!concert) return null;
 

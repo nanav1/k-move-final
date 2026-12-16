@@ -39,9 +39,9 @@ export async function searchApiMusic(type, query) {
     return response.data.items;
 }
 
-// ========================================
+
 // SCR-002 / SCR-003 즐겨찾기 등록 및 해제
-// ========================================
+
 
 export async function toggleArtistFavorite(
     artistId,

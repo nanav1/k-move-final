@@ -19,17 +19,17 @@ export function useArtistConcertsController() {
     const { artistId } = useParams();
 
 
-    // ========================================
+    
     // 아티스트 및 공연 정보
-    // ========================================
+    
 
     const [artist, setArtist] = useState(null);
     const [concerts, setConcerts] = useState([]);
 
 
-    // ========================================
+    
     // 공연 유형 및 페이지 관리
-    // ========================================
+    
 
     const [type, setType] = useState("upcoming");
     const [page, setPage] = useState(1);
@@ -39,9 +39,9 @@ export function useArtistConcertsController() {
         useState(artistId);
 
 
-    // ========================================
+    
     // 조회 상태
-    // ========================================
+    
 
     const [artistLoading, setArtistLoading] = useState(true);
     const [artistError, setArtistError] = useState("");
@@ -53,9 +53,9 @@ export function useArtistConcertsController() {
     const [retryCount, setRetryCount] = useState(0);
 
 
-    // ========================================
+    
     // 아티스트 변경 시 조회 상태 초기화
-    // ========================================
+    
 
     if (previousArtistId !== artistId) {
 
@@ -78,9 +78,9 @@ export function useArtistConcertsController() {
     }
 
 
-    // ========================================
+    
     // 아티스트 기본 정보 조회
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -134,9 +134,9 @@ export function useArtistConcertsController() {
     }, [artistId, retryCount]);
 
 
-    // ========================================
+    
     // 아티스트별 공연 목록 조회
-    // ========================================
+    
 
     useEffect(() => {
 
@@ -181,9 +181,9 @@ export function useArtistConcertsController() {
                             ];
 
 
-                        // ========================================
+                        
                         // 중복 공연 제거
-                        // ========================================
+                        
 
                         const uniqueConcerts = [];
                         const concertKeys = new Set();
@@ -273,9 +273,9 @@ export function useArtistConcertsController() {
     ]);
 
 
-    // ========================================
+    
     // 공연 유형 변경
-    // ========================================
+    
 
     function changeType(nextType) {
 
@@ -303,9 +303,9 @@ export function useArtistConcertsController() {
     }
 
 
-    // ========================================
+    
     // 공연 목록 더보기
-    // ========================================
+    
 
     function loadMore() {
 
@@ -325,9 +325,9 @@ export function useArtistConcertsController() {
     }
 
 
-    // ========================================
+    
     // 조회 재시도
-    // ========================================
+    
 
     function retry() {
 
@@ -336,9 +336,9 @@ export function useArtistConcertsController() {
     }
 
 
-    // ========================================
+    
     // View에 데이터 전달
-    // ========================================
+    
 
     return {
 

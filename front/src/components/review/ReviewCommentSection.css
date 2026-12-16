@@ -197,3 +197,81 @@
     color: #888;
     text-align: center;
 }
+
+
+/* ========================================
+   7. 댓글 수정 및 삭제 기능
+======================================== */
+
+.review-comment-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+/* 댓글 수정 버튼 */
+.review-comment-edit {
+    display: flex;
+    align-items: center;
+
+    padding: 4px;
+
+    border: none;
+    background: transparent;
+
+    color: #888;
+    cursor: pointer;
+}
+
+.review-comment-edit:hover:not(:disabled) {
+    color: var(--color-primary);
+}
+
+.review-comment-edit:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 댓글 작성 버튼 영역 */
+.review-comment-actions {
+    align-items: center;
+    gap: 8px;
+}
+
+/* 댓글 글자 수 */
+.review-comment-length {
+    margin-right: auto;
+
+    font-size: 12px;
+    color: #999;
+}
+
+/* 댓글 수정 취소 버튼 */
+.review-comment-actions .review-comment-cancel {
+    background: transparent;
+    color: #666;
+    border: 1px solid #ddd;
+}
+
+.review-comment-actions .review-comment-cancel:hover:not(:disabled) {
+    background: #f5f5f5;
+}
+
+.review-comment-actions .review-comment-cancel:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* 댓글 오류 메시지 */
+.review-comment-error {
+    margin: 12px 0;
+    color: #dc2626;
+    font-size: 13px;
+}
+
+/* 요청 처리 중 입력창 */
+.review-comment-form textarea:disabled {
+    background: #f5f5f5;
+    cursor: not-allowed;
+}

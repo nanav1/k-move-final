@@ -49,17 +49,17 @@ export default function ConcertReviewSection({
     const location = useLocation();
 
 
-    // ========================================
+    
     // 후기 작성 화면 경로
-    // ========================================
+    
 
     const writePath =
         `/reviews/concert/write?concertId=${concertId}&sessionId=${selectedSessionId}`;
 
 
-    // ========================================
+    
     // 후기 작성 가능 여부
-    // ========================================
+    
 
     const canWrite =
         concertId != null &&
@@ -196,7 +196,7 @@ export default function ConcertReviewSection({
 
                         ? "외부 공연의 후기 작성 기능은 준비 중입니다."
 
-                        : "종료가 확인된 공연 회차만 후기를 작성할 수 있습니다."}
+                        : "후기를 작성할 수 있는 공연 회차가 없습니다."}
 
                 </p>
 

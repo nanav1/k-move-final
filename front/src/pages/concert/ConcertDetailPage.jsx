@@ -33,9 +33,9 @@ export default function ConcertDetailPage({
 }
 
 
-// ========================================
+
 // 공연 상세 화면
-// ========================================
+
 
 function ConcertDetailView() {
 
@@ -93,9 +93,9 @@ function ConcertDetailView() {
     } = useConcertDetailController();
 
 
-    // ========================================
+    
     // 공연 상세 조회 상태
-    // ========================================
+    
 
     const detailLoading =
         authLoading || loading;

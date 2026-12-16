@@ -14,9 +14,9 @@ import Loading from "../Loading";
 import ErrorMessage from "../ErrorMessage";
 
 
-// ========================================
+
 // 공연 및 예매 상태 표시명
-// ========================================
+
 
 const concertStatusLabels = {
     UPCOMING: "개최 예정",
@@ -35,9 +35,9 @@ const ticketStatusLabels = {
 };
 
 
-// ========================================
+
 // 캘린더 일정별 색상
-// ========================================
+
 
 const eventColors = {
 
@@ -131,9 +131,9 @@ export default function ConcertCalendar({
     });
 
 
-    // ========================================
+    
     // 캘린더 일정 데이터 변환
-    // ========================================
+    
 
     const calendarEvents = events.map(event => {
 
@@ -180,9 +180,9 @@ export default function ConcertCalendar({
     });
 
 
-    // ========================================
+    
     // 공연 상세 화면 이동
-    // ========================================
+    
 
     function handleEventClick(info) {
 
