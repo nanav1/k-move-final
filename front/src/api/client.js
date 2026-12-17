@@ -3,7 +3,7 @@ import axios from "axios";
 // 공통 API 클라이언트
 const api = axios.create({
     baseURL: "/api",
-    timeout: 3000,
+    timeout: 8000,
     withCredentials: true
 });
 

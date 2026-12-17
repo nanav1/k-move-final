@@ -1,21 +1,17 @@
-
 import "./Concert.css";
 
 import { Link, useParams } from "react-router-dom";
-import { useArtistConcertsController } from "../../controllers/concert/useArtistConcertsController";
+import { useArtistConcertsController } from
+    "../../controllers/concert/useArtistConcertsController";
 
 import ConcertCard from "../../components/music/ConcertCard";
 import EmptyState from "../../components/EmptyState";
 import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
-
 import BackLink from "../../components/BackLink";
 
 
-
 // 공연 유형
-
-
 const concertTypes = [
     {
         value: "upcoming",
@@ -24,6 +20,19 @@ const concertTypes = [
     {
         value: "past",
         label: "지난 공연"
+    }
+];
+
+
+// 공연 국가 필터
+const concertCountries = [
+    {
+        value: "KR",
+        label: "국내 공연"
+    },
+    {
+        value: "ALL",
+        label: "전체 공연"
     }
 ];
 
@@ -49,6 +58,10 @@ export default function ArtistConcertsPage() {
         type,
         changeType,
 
+        // 공연 국가
+        countryCode,
+        changeCountry,
+
         // 더보기
         hasMore,
         loadMore,
@@ -64,10 +77,7 @@ export default function ArtistConcertsPage() {
     } = useArtistConcertsController();
 
 
-    
     // 아티스트 기본 정보
-    
-
     const artistProfile = (
 
         <>
@@ -98,28 +108,18 @@ export default function ArtistConcertsPage() {
 
         <div className="artist-concerts-page">
 
-            {/* ========================================
-                1. 아티스트 상세 화면으로 돌아가기
-                ======================================== */}
-
+            {/* 아티스트 상세 화면으로 돌아가기 */}
             <BackLink to={`/artists/${artistId}`}>
                 아티스트 상세
             </BackLink>
 
 
-            {/* ========================================
-                2. 아티스트 기본 정보
-                항상 표시
-                ======================================== */}
-
+            {/* 아티스트 기본 정보 */}
             {artist?.artistId ? (
 
                 <Link
-
                     to={`/artists/${artist.artistId}`}
-
                     className="artist-concerts-profile"
-
                 >
 
                     {artistProfile}
@@ -147,80 +147,81 @@ export default function ArtistConcertsPage() {
             ) : artistError ? (
 
                 <ErrorMessage
-
                     message={artistError}
-
                     onRetry={retry}
-
                 />
 
             ) : null}
 
+            <br/>
 
-            {/* ========================================
-                3. 공연 목록 제목
-                항상 표시
-                ======================================== */}
+            {/* 공연 조회 조건 */}
+            <div className="concert-toolbar">
 
-            <h3>공연 목록</h3>
+                {/* 공연 유형 선택 */}
+                <div className="concert-type-tabs">
+
+                    {concertTypes.map(item => (
+
+                        <button
+                            key={item.value}
+                            type="button"
+                            className={
+                                type === item.value
+                                    ? "active"
+                                    : ""
+                            }
+                            aria-pressed={type === item.value}
+                            onClick={() =>
+                                changeType(item.value)
+                            }
+                        >
+                            {item.label}
+                        </button>
+
+                    ))}
+
+                </div>
 
 
-            {/* ========================================
-                4. 공연 유형 선택
-                항상 표시
-                ======================================== */}
+                {/* 지난 공연 국가 필터 */}
+                {type === "past" && (
 
-            <div className="concert-type-tabs">
-
-                {concertTypes.map(item => (
-
-                    <button
-
-                        key={item.value}
-
-                        type="button"
-
-                        className={
-                            type === item.value
-                                ? "active"
-                                : ""
+                    <select
+                        className="concert-country-select"
+                        aria-label="공연 국가"
+                        value={countryCode}
+                        onChange={event =>
+                            changeCountry(event.target.value)
                         }
-
-                        aria-pressed={
-                            type === item.value
-                        }
-
-                        onClick={() =>
-                            changeType(item.value)
-                        }
-
                     >
 
-                        {item.label}
+                        {concertCountries.map(item => (
 
-                    </button>
+                            <option
+                                key={item.value}
+                                value={item.value}
+                            >
+                                {item.label}
+                            </option>
 
-                ))}
+                        ))}
+
+                    </select>
+
+                )}
 
             </div>
 
 
-            {/* ========================================
-                5. 아티스트별 공연 목록
-                항상 표시
-                ======================================== */}
-
+            {/* 아티스트별 공연 목록 */}
             <section className="artist-concerts-list">
 
-                {/* 국내 및 외부 공연 목록 */}
                 {concerts.map(concert => (
 
                     <ConcertCard
-
                         key={concert.concertKey}
-
                         concert={concert}
-
                     />
 
                 ))}
@@ -236,11 +237,8 @@ export default function ArtistConcertsPage() {
                 ) : error ? (
 
                     <ErrorMessage
-
                         message={error}
-
                         onRetry={retry}
-
                     />
 
                 ) : pending ? (
@@ -252,13 +250,13 @@ export default function ArtistConcertsPage() {
                 ) : concerts.length === 0 ? (
 
                     <EmptyState
-
                         message={
                             type === "upcoming"
                                 ? "다가오는 공연이 없습니다."
-                                : "지난 공연이 없습니다."
+                                : countryCode === "KR"
+                                    ? "지난 내한 공연이 없습니다."
+                                    : "지난 공연이 없습니다."
                         }
-
                     />
 
                 ) : null}
@@ -266,26 +264,18 @@ export default function ArtistConcertsPage() {
             </section>
 
 
-            {/* ========================================
-                6. 공연 목록 더보기
-                항상 표시
-                ======================================== */}
-
+            {/* 공연 목록 더보기 */}
             <div className="concert-load-more">
 
                 <button
-
                     type="button"
-
                     onClick={loadMore}
-
                     disabled={
                         loading ||
                         pending ||
                         !!error ||
                         !hasMore
                     }
-
                 >
 
                     {loading

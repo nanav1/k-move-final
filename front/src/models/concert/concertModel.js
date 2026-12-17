@@ -463,14 +463,16 @@ export async function getApiConcertReviews(
 export async function getArtistConcerts(
     artistId,
     type,
-    page = 1
+    page = 1,
+    countryCode = null
 ) {
 
     const response = await fetchArtistConcerts(
         artistId,
         type,
         20,
-        page
+        page,
+        countryCode
     );
 
 
@@ -540,17 +542,19 @@ export function sortConcerts(concerts, type) {
 
 // SCR-003 아티스트별 예정 및 지난 공연 조회
 
-
 export async function getApiArtistConcerts(
     artistId,
     period = "upcoming",
-    limit = 3
+    limit = 3,
+    countryCode = null
 ) {
 
     const response = await fetchArtistConcerts(
         artistId,
         period,
-        limit
+        limit,
+        1,
+        countryCode
     );
 
 

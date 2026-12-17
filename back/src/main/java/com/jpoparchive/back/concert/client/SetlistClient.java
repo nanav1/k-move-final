@@ -101,38 +101,57 @@ public class SetlistClient {
                 cacheKey("setlist-search", identifier),
                 SetlistResponse.class,
                 () -> {
+
                     String uri = "/search/setlists"
                             + "?artistMbid={mbid}&p={page}";
 
-                    if (!country.isBlank() && year != null) {
+                    try {
+
+                        if (!country.isBlank() && year != null) {
+                            return request(
+                                    SetlistResponse.class,
+                                    uri + "&countryCode={country}&year={year}",
+                                    mbid, page, country, year
+                            );
+                        }
+
+                        if (!country.isBlank()) {
+                            return request(
+                                    SetlistResponse.class,
+                                    uri + "&countryCode={country}",
+                                    mbid, page, country
+                            );
+                        }
+
+                        if (year != null) {
+                            return request(
+                                    SetlistResponse.class,
+                                    uri + "&year={year}",
+                                    mbid, page, year
+                            );
+                        }
+
                         return request(
                                 SetlistResponse.class,
-                                uri + "&countryCode={country}&year={year}",
-                                mbid, page, country, year
+                                uri,
+                                mbid, page
                         );
-                    }
 
-                    if (!country.isBlank()) {
-                        return request(
-                                SetlistResponse.class,
-                                uri + "&countryCode={country}",
-                                mbid, page, country
-                        );
-                    }
+                    } catch (BusinessException e) {
 
-                    if (year != null) {
-                        return request(
-                                SetlistResponse.class,
-                                uri + "&year={year}",
-                                mbid, page, year
-                        );
-                    }
+                        // 검색 결과가 없는 경우 빈 목록 반환
+                        if (e.getErrorCode() == ErrorCode.NOT_FOUND) {
 
-                    return request(
-                            SetlistResponse.class,
-                            uri,
-                            mbid, page
-                    );
+                            return new SetlistResponse(
+                                    20,
+                                    page,
+                                    0,
+                                    List.of()
+                            );
+                        }
+
+                        throw e;
+                    }
                 }
         );
     }

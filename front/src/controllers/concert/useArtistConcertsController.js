@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 
 import {
-    getApiArtistDetail
+    getApiArtistInfo
 } from "../../models/music/musicDetailModel";
 
 import {
@@ -35,9 +35,9 @@ export function useArtistConcertsController() {
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(false);
 
-    const [previousArtistId, setPreviousArtistId] =
-        useState(artistId);
+    const [previousArtistId, setPreviousArtistId] = useState(artistId);
 
+    const [countryCode, setCountryCode] = useState("KR");
 
     
     // 조회 상태
@@ -75,6 +75,8 @@ export function useArtistConcertsController() {
         setArtistError("");
         setPending(false);
 
+        setCountryCode("KR");
+
     }
 
 
@@ -96,12 +98,12 @@ export function useArtistConcertsController() {
 
             try {
 
-                const data = await getApiArtistDetail(
+                const data = await getApiArtistInfo(
                     artistId
                 );
 
                 if (active) {
-                    setArtist(data.artist);
+                    setArtist(data);
                 }
 
             } catch (err) {
@@ -162,7 +164,10 @@ export function useArtistConcertsController() {
                 const data = await getArtistConcerts(
                     artistId,
                     type,
-                    page
+                    page,
+                    type === "past" && countryCode !== "ALL"
+                        ? countryCode
+                        : null
                 );
 
                 if (active) {
@@ -264,11 +269,11 @@ export function useArtistConcertsController() {
         return () => {
             active = false;
         };
-
     }, [
         artistId,
         type,
         page,
+        countryCode,
         retryCount
     ]);
 
@@ -302,6 +307,33 @@ export function useArtistConcertsController() {
 
     }
 
+
+    // 공연 국가 필터 변경
+    function changeCountry(nextCountry) {
+
+        if (type !== "past") return;
+
+        if (
+            nextCountry !== "KR" &&
+            nextCountry !== "ALL"
+        ) {
+            return;
+        }
+
+        if (nextCountry === countryCode) return;
+
+        // 기존 공연 목록 초기화
+        setConcerts([]);
+        setHasMore(false);
+
+        setError("");
+        setPending(false);
+        setLoading(true);
+
+        // 첫 페이지부터 다시 조회
+        setPage(1);
+        setCountryCode(nextCountry);
+    }
 
     
     // 공연 목록 더보기
@@ -353,6 +385,10 @@ export function useArtistConcertsController() {
         // 공연 유형
         type,
         changeType,
+
+        // 공연 국가
+        countryCode,
+        changeCountry,
 
         // 페이지 및 더보기
         hasMore,
