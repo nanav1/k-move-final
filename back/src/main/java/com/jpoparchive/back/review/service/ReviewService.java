@@ -10,6 +10,7 @@ import com.jpoparchive.back.member.security.MemberPrincipal;
 
 import com.jpoparchive.back.review.dto.ReviewRequest;
 import com.jpoparchive.back.review.dto.ReviewResponse;
+import com.jpoparchive.back.review.dto.CommunityResponse;
 
 import com.jpoparchive.back.review.entity.Review;
 import com.jpoparchive.back.review.entity.ReviewType;
@@ -17,13 +18,13 @@ import com.jpoparchive.back.review.entity.ReviewType;
 import com.jpoparchive.back.review.repository.ReviewRepository;
 import com.jpoparchive.back.review.repository.ReviewTargetRepository;
 
+import com.jpoparchive.back.music.service.AlbumService;
+import com.jpoparchive.back.music.service.SongService;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.jpoparchive.back.music.service.AlbumService;
-import com.jpoparchive.back.music.service.SongService;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
@@ -32,7 +33,6 @@ import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 
-import com.jpoparchive.back.review.dto.CommunityResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +44,7 @@ public class ReviewService {
     private final CommunityService communityService;
 
     private final ReviewPhotoService reviewPhotoService;
+    private final ReviewSongReviewService reviewSongReviewService;
 
     private final AlbumService albumService;
     private final SongService songService;
@@ -91,8 +92,11 @@ public class ReviewService {
                     sessions
             );
 
-            // DB 저장
-            reviewRepository.save(review);
+            // 후기 저장 및 식별자 확보
+            reviewRepository.saveAndFlush(review);
+
+            // 곡별 감상 동기화
+            reviewSongReviewService.sync(review);
 
             // 이미지 정보 동기화
             reviewPhotoService.sync(review);
@@ -173,13 +177,6 @@ public class ReviewService {
             }
         }
 
-        // 이미지·곡별 감상 연동 전에는
-        // 해당 데이터가 있는 기존 기록 수정 제한
-        if (hasDeferredNode(review.getBodyJson(), false)) {
-            throw new BusinessException(
-                    ErrorCode.BAD_REQUEST);
-        }
-
         // 새 본문 검증
         validateBody(request.bodyJson());
 
@@ -204,10 +201,13 @@ public class ReviewService {
                 sessions
         );
 
-        // DB 저장
-        reviewRepository.save(review);
+        // 후기 저장
+        reviewRepository.saveAndFlush(review);
 
-        // 이미지정보 동기화
+        // 곡별 감상 동기화
+        reviewSongReviewService.sync(review);
+
+        // 이미지 정보 동기화
         reviewPhotoService.sync(review);
 
         return toResponse(review, principal);
@@ -230,12 +230,8 @@ public class ReviewService {
         // 작성자 본인 확인
         requireOwner(review, principal);
 
-        // 아직 연동되지 않은 곡별 감상 삭제 제한
-        if (hasDeferredNode(review.getBodyJson(), false)) {
-
-            throw new BusinessException(
-                    ErrorCode.BAD_REQUEST);
-        }
+        // 곡별 감상 삭제
+        reviewSongReviewService.deleteAll(review);
 
         // 첨부 이미지 삭제 예약
         reviewPhotoService.deleteAll(review);
@@ -243,6 +239,7 @@ public class ReviewService {
         // 후기 삭제
         reviewRepository.delete(review);
     }
+
 
     // 후기 작성 대상 음악 데이터 확보
     private void ensureMusicTarget(ReviewRequest request) {
@@ -293,6 +290,7 @@ public class ReviewService {
             }
         }
     }
+
 
     // 기록 유형별 대상 검증
     private Set<Integer> validateTarget(
@@ -454,20 +452,15 @@ public class ReviewService {
         // 댓글 및 좋아요 정보 조회
         CommunityResponse.Engagement engagement =
                 communityService.getEngagement(
-
                         review,
-
                         principal
                 );
 
         return new ReviewResponse(
 
                 ReviewResponse.ReviewInfo.from(
-
                         review,
-
                         isOwner(review, principal),
-
                         engagement
                 ),
 
@@ -517,11 +510,15 @@ public class ReviewService {
                     ErrorCode.BAD_REQUEST);
         }
 
-        // 팀원 기능 연동 이후 허용할 노드
+        // 곡별 감상 블록 기본 구조 검증
         if ("trackReview".equals(type)) {
 
-            throw new BusinessException(
-                    ErrorCode.BAD_REQUEST);
+            if (!(node.get("attrs") instanceof Map<?, ?>)
+                    || !(node.get("content") instanceof List<?>)) {
+
+                throw new BusinessException(
+                        ErrorCode.BAD_REQUEST);
+            }
         }
 
         boolean hasContent =
@@ -535,6 +532,7 @@ public class ReviewService {
         if (content != null) {
 
             if (!(content instanceof List<?> children)) {
+
                 throw new BusinessException(
                         ErrorCode.BAD_REQUEST);
             }
@@ -549,38 +547,6 @@ public class ReviewService {
         }
 
         return hasContent;
-    }
-
-
-    // 아직 연동되지 않은 첨부·곡별 감상 존재 여부
-    private boolean hasDeferredNode(
-            Object value,
-            boolean includeImages
-    ) {
-
-        if (!(value instanceof Map<?, ?> node)) {
-            return false;
-        }
-
-        if ("trackReview".equals(node.get("type"))
-                || (includeImages
-                && "image".equals(node.get("type")))) {
-
-            return true;
-        }
-
-        if (node.get("content")
-                instanceof List<?> children) {
-
-            for (Object child : children) {
-
-                if (hasDeferredNode(child, includeImages)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
 
@@ -624,9 +590,13 @@ public class ReviewService {
 
 
     // 로그인 및 회원 상태 확인
-    private Member requireMember(MemberPrincipal principal) {
+    private Member requireMember(
+            MemberPrincipal principal
+    ) {
+
         return requireMember(principal, true);
     }
+
 
     // 회원 잠금 여부에 따른 로그인 및 회원 상태 확인
     private Member requireMember(
@@ -635,6 +605,7 @@ public class ReviewService {
     ) {
 
         if (principal == null) {
+
             throw new BusinessException(
                     ErrorCode.UNAUTHORIZED);
         }

@@ -4,5 +4,6 @@ public record SongSearchItem(
         String songId,
         String title,
         String artistId,
-        String artistName
+        String artistName,
+        String imageUrl
 ) {}

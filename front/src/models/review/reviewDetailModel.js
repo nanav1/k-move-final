@@ -1,6 +1,12 @@
 import {
     getReviewDetail,
     deleteReview,
+    getReviewComments,
+    createReviewComment,
+    deleteReviewComment,
+    getReviewLikeStatus,
+    addReviewLike,
+    removeReviewLike,
 } from "../../api/reviewApi";
 
 // 기록 유형
@@ -176,4 +182,97 @@ export async function removeReview(reviewId) {
             "기록을 삭제하지 못했습니다."
         );
     }
+}
+
+// ========================================
+// 댓글 및 좋아요 처리
+// ========================================
+
+// 공통 응답 검증
+function validateCommunityResponse(response, message) {
+
+    if (!response?.success) {
+        throw new Error(
+            response?.message || message
+        );
+    }
+
+    return response.data;
+}
+
+
+// 댓글 목록 조회
+export async function getComments(reviewId) {
+
+    const response = await getReviewComments(reviewId);
+
+    return validateCommunityResponse(
+        response,
+        "댓글을 조회하지 못했습니다."
+    );
+}
+
+
+// 댓글 등록
+export async function addComment(reviewId, content) {
+
+    const text = content.trim();
+
+    // 백엔드 댓글 입력 조건과 동일하게 검증
+    if (!text || text.length > 500) {
+        throw new Error(
+            "댓글은 1자 이상 500자 이하로 작성해주세요."
+        );
+    }
+
+    const response = await createReviewComment(
+        reviewId,
+        text
+    );
+
+    return validateCommunityResponse(
+        response,
+        "댓글을 등록하지 못했습니다."
+    );
+}
+
+
+// 댓글 삭제
+export async function removeComment(reviewId, commentId) {
+
+    const response = await deleteReviewComment(
+        reviewId,
+        commentId
+    );
+
+    validateCommunityResponse(
+        response,
+        "댓글을 삭제하지 못했습니다."
+    );
+}
+
+
+// 좋아요 상태 조회
+export async function getLikeStatus(reviewId) {
+
+    const response = await getReviewLikeStatus(reviewId);
+
+    return validateCommunityResponse(
+        response,
+        "좋아요 정보를 조회하지 못했습니다."
+    );
+}
+
+
+// 좋아요 등록 및 취소
+export async function toggleLike(reviewId, isLiked) {
+
+    const response = isLiked
+        ? await removeReviewLike(reviewId)
+        : await addReviewLike(reviewId);
+
+    return validateCommunityResponse(
+        response,
+        "좋아요 상태를 변경하지 못했습니다."
+    );
 }

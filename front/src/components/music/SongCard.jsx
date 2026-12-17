@@ -1,5 +1,8 @@
 import { Link } from "react-router-dom";
-import { Music, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+
+import MusicImage from "./MusicImage";
+
 import "./MusicCard.css";
 
 
@@ -23,23 +26,20 @@ export default function SongCard({
         ? "-"
         : `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
 
+
     // 곡 상세 모드 (SCR-005)
     if (detail) {
         return (
             <div className="song-detail-card">
 
                 {/* 곡 대표 이미지 */}
-                <div className="music-search-image">
-
-                    {song?.imageUrl && (
-                        <img
-                            src={song.imageUrl}
-                            alt={song.title}
-                        />
-                    )}
-
-                </div>
-
+                <MusicImage
+                    type="recording"
+                    mbid={song?.songId}
+                    imageUrl={song?.imageUrl}
+                    alt={song?.title ?? ""}
+                    enabled={false}
+                />
 
                 {/* 곡 기본 정보 */}
                 <div className="music-search-info">
@@ -127,11 +127,13 @@ export default function SongCard({
 
             <Link to={path} className="music-search-item">
 
-                {/* 곡 기본 아이콘 */}
-                <div className="music-search-image">
-                    <Music />
-                </div>
-
+                {/* 곡 대표 이미지 */}
+                <MusicImage
+                    type="recording"
+                    mbid={song.songId}
+                    imageUrl={song.imageUrl}
+                    alt={song.title ?? ""}
+                />
 
                 {/* 곡 정보 */}
                 <div className="music-search-info">

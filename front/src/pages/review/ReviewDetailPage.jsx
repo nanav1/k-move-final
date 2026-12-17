@@ -46,10 +46,20 @@ export default function ReviewDetailPage() {
 
         isLoggedIn,
         isMine,
+        canInteract,
 
         comments,
         commentText,
         setCommentText,
+        commentSubmitting,
+        commentDeletingId,
+        commentError,
+        handleAddComment,
+        handleDeleteComment,
+
+        likeSubmitting,
+        likeError,
+        handleToggleLike,
 
         moveToEdit,
         moveToTarget,
@@ -104,7 +114,6 @@ export default function ReviewDetailPage() {
 
             {/* 1. 기록 대상 기본 정보 */}
 
-
             <section className="review-detail-target">
 
                 {isConcert && concert && (
@@ -149,6 +158,7 @@ export default function ReviewDetailPage() {
 
 
             {/* 2. 공연 관람 회차 */}
+
             {isConcert && sessions.length > 0 && (
                 <div className="review-detail-sessions">
 
@@ -181,6 +191,7 @@ export default function ReviewDetailPage() {
 
                 </div>
             )}
+
 
             {/* 3. 기록 제목 및 작성자 */}
 
@@ -296,11 +307,21 @@ export default function ReviewDetailPage() {
                                 review.isLiked ? "liked" : ""
                             }`
                         }
-                        disabled
+                        disabled={
+                            !canInteract ||
+                            likeSubmitting ||
+                            deleting
+                        }
+                        onClick={handleToggleLike}
+                        aria-pressed={review.isLiked === true}
                         title={
-                            isLoggedIn
-                                ? "좋아요 기능 준비 중"
-                                : "로그인 후 이용할 수 있습니다."
+                            !review.isPublic
+                                ? "비공개 기록입니다."
+                                : !isLoggedIn
+                                    ? "로그인 후 이용할 수 있습니다."
+                                    : review.isLiked
+                                        ? "좋아요 취소"
+                                        : "좋아요"
                         }
                     >
                         <Heart
@@ -326,6 +347,15 @@ export default function ReviewDetailPage() {
 
                 </div>
 
+                {likeError && (
+                    <p
+                        className="review-detail-error"
+                        role="alert"
+                    >
+                        {likeError}
+                    </p>
+                )}
+
             </article>
 
 
@@ -333,13 +363,21 @@ export default function ReviewDetailPage() {
 
             <ReviewCommentSection
                 comments={comments}
-                commentCount={review.commentCount ?? comments.length}
+                commentCount={
+                    review.commentCount ?? comments.length
+                }
                 isLoggedIn={isLoggedIn}
-                isMine={isMine}
+                isPublic={review.isPublic}
+                canInteract={canInteract && !deleting}
                 commentText={commentText}
                 setCommentText={setCommentText}
+                commentSubmitting={commentSubmitting}
+                commentDeletingId={commentDeletingId}
+                commentError={commentError}
+                handleAddComment={handleAddComment}
+                handleDeleteComment={handleDeleteComment}
             />
 
-                    </div>
-                );
+        </div>
+    );
 }

@@ -126,3 +126,19 @@ export async function getArtistRecentAlbums(artistId) {
 
     return response.data;
 }
+
+// 음악 이미지 조회
+export async function getMusicImage(type, mbid) {
+
+    const response = await api.get(
+        "/music/image",
+        {
+            params: {
+                type,
+                mbid
+            }
+        }
+    );
+
+    return response.data;
+}

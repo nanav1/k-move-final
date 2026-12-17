@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
-import { UserRound, ChevronRight, Heart } from "lucide-react";
+import { ChevronRight, Heart } from "lucide-react";
+
 import FavoriteButton from "./FavoriteButton";
+import MusicImage from "./MusicImage";
+
 import "./MusicCard.css";
 
 
@@ -9,22 +12,13 @@ export default function ArtistCard({ artist, detail = false }) {
 
     // 프로필 이미지 공통 영역
     const profileImage = (
-        <div className="music-search-image">
-
-            {artist?.imageUrl ? (
-
-                <img
-                    src={artist.imageUrl}
-                    alt={artist.name}
-                />
-
-            ) : (
-
-                <UserRound />
-
-            )}
-
-        </div>
+        <MusicImage
+            type="artist"
+            mbid={artist?.artistId}
+            imageUrl={artist?.imageUrl}
+            alt={artist?.name ?? ""}
+            enabled={!detail}
+        />
     );
 
 
@@ -46,7 +40,9 @@ export default function ArtistCard({ artist, detail = false }) {
 
                     {/* 별칭 */}
                     {artist?.aliases?.length > 0 && (
-                        <span>{artist.aliases.join(" · ")}</span>
+                        <span>
+                            {artist.aliases.join(" · ")}
+                        </span>
                     )}
 
 

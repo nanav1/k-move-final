@@ -116,6 +116,7 @@ public class SecurityConfig {
                     "/api/auth/verification-status",
                     "/api/search",
                     "/api/detail",
+                    "/api/music/image",
                     "/api/artists/*",
                     "/api/artists/*/albums",
                     "/api/artists/*/albums/recent"

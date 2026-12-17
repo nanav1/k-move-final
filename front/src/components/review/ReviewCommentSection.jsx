@@ -14,11 +14,22 @@ export default function ReviewCommentSection({
     commentCount = comments.length,
 
     isLoggedIn = false,
-    isMine = false,
+    isPublic = false,
+    canInteract = false,
 
     commentText = "",
     setCommentText,
+
+    commentSubmitting = false,
+    commentDeletingId = null,
+    commentError = "",
+
+    handleAddComment,
+    handleDeleteComment,
 }) {
+
+    const busy =
+        commentSubmitting || commentDeletingId !== null;
 
     return (
         <section className="review-comments">
@@ -29,7 +40,6 @@ export default function ReviewCommentSection({
 
 
             {/* 1. 댓글 목록 */}
-
             <div className="review-comment-list">
 
                 {comments.length === 0 && (
@@ -82,16 +92,23 @@ export default function ReviewCommentSection({
 
                                 {/* 댓글 삭제 */}
                                 {isLoggedIn &&
-                                    (isMine || comment.isMine) && (
+                                    comment.canDelete === true && (
 
                                     <button
                                         type="button"
                                         className="review-comment-delete"
-                                        title="댓글 삭제 기능 준비 중"
+                                        title="댓글 삭제"
                                         aria-label="댓글 삭제"
-                                        disabled
+                                        disabled={busy}
+                                        onClick={() =>
+                                            handleDeleteComment(
+                                                comment.commentId
+                                            )
+                                        }
                                     >
-                                        <Trash2 size={15} />
+                                        {commentDeletingId === comment.commentId
+                                            ? "삭제 중..."
+                                            : <Trash2 size={15} />}
                                     </button>
 
                                 )}
@@ -112,9 +129,25 @@ export default function ReviewCommentSection({
             </div>
 
 
-            {/* 2. 댓글 작성 */}
+            {/* 댓글 처리 오류 */}
+            {commentError && (
+                <p
+                    className="review-detail-error"
+                    role="alert"
+                >
+                    {commentError}
+                </p>
+            )}
 
-            {isLoggedIn ? (
+
+            {/* 2. 댓글 작성 */}
+            {!isPublic ? (
+
+                <p className="review-comment-login-guide">
+                    비공개 기록에는 댓글을 작성할 수 없습니다.
+                </p>
+
+            ) : canInteract ? (
 
                 <div className="review-comment-form">
 
@@ -122,6 +155,8 @@ export default function ReviewCommentSection({
                         aria-label="댓글 내용"
                         placeholder="댓글을 작성해주세요."
                         value={commentText}
+                        maxLength={500}
+                        disabled={busy}
                         onChange={(event) =>
                             setCommentText(event.target.value)
                         }
@@ -129,12 +164,21 @@ export default function ReviewCommentSection({
 
                     <div className="review-comment-actions">
 
+                        <span>
+                            {commentText.length} / 500
+                        </span>
+
                         <button
                             type="button"
-                            disabled
-                            title="댓글 등록 기능 준비 중"
+                            disabled={
+                                busy ||
+                                !commentText.trim()
+                            }
+                            onClick={handleAddComment}
                         >
-                            등록
+                            {commentSubmitting
+                                ? "등록 중..."
+                                : "등록"}
                         </button>
 
                     </div>

@@ -1,15 +1,21 @@
 import { Link } from "react-router-dom";
 import { CircleUserRound } from "lucide-react";
 import { Tabs } from "radix-ui";
+
 import { useAuth } from "../../contexts/AuthContext";
+
 import FavoriteArtists from "./FavoriteArtists";
+import MyRecords from "./MyRecords";
 
 import "./MyPage.css";
+
 
 // SCR-011 마이페이지
 export default function MyPage() {
 
     const { user } = useAuth();
+
+    if (!user) return null;
 
     return (
         <section className="mypage">
@@ -77,7 +83,7 @@ export default function MyPage() {
                     value="records"
                     className="mypage-tab-content"
                 >
-                    {/* 나의 기록 관리 화면 */}
+                    <MyRecords />
                 </Tabs.Content>
 
 
