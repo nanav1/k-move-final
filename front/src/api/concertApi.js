@@ -111,11 +111,13 @@ export async function getConcertReviews(
 // SCR-003 / SCR-024 아티스트별 공연 목록 조회
 // ========================================
 
+
 export async function getArtistConcerts(
     artistId,
     period = "upcoming",
     limit = 3,
-    page = 1
+    page = 1,
+    countryCode = null
 ) {
 
     const response = await api.get(
@@ -124,7 +126,8 @@ export async function getArtistConcerts(
             params: {
                 period,
                 limit,
-                page
+                page,
+                countryCode
             }
         }
     );

@@ -37,10 +37,10 @@ export function useArtistDetailController() {
         [artistId]
     );
 
-    // 지난 공연 조회
+    // 지난 내한 공연 조회
     const fetchPast = useCallback(
         () => getApiArtistConcerts(
-            artistId, "past", 3
+            artistId, "past", 3, "KR"
         ),
         [artistId]
     );

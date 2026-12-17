@@ -536,14 +536,16 @@ export async function getApiConcertReviews(
 export async function getArtistConcerts(
     artistId,
     type,
-    page = 1
+    page = 1,
+    countryCode = null
 ) {
 
     const response = await fetchArtistConcerts(
         artistId,
         type,
         20,
-        page
+        page,
+        countryCode
     );
 
 
@@ -628,13 +630,16 @@ export function sortConcerts(concerts, type) {
 export async function getApiArtistConcerts(
     artistId,
     period = "upcoming",
-    limit = 3
+    limit = 3,
+    countryCode = null
 ) {
 
     const response = await fetchArtistConcerts(
         artistId,
         period,
-        limit
+        limit,
+        1,
+        countryCode
     );
 
 

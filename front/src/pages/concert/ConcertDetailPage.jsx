@@ -130,6 +130,19 @@ function ConcertDetailView() {
                 detail={true}
             />
 
+            {/* 외부 공연 정보 출처 */}
+            {detailReady && external && concert.sourceUrl && (
+                <div className="concert-source">
+                    <a
+                        href={concert.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        공연 및 세트리스트 정보 제공: setlist.fm
+                    </a>
+                </div>
+            )}
+
 
             {/* 공연 정보 조회 중 */}
             {detailLoading && (
