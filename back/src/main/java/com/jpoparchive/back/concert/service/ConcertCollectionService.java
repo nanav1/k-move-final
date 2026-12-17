@@ -18,6 +18,7 @@ import com.jpoparchive.back.external.ticketlink.dto.TicketlinkNoticeDetailDto;
 import com.jpoparchive.back.external.nol.NolRscParser;
 import com.jpoparchive.back.external.nol.NolConcertMapper;
 import com.jpoparchive.back.external.nol.dto.NolNoticeDto;
+import com.jpoparchive.back.external.nol.NolTicketCrawler;
 
 import java.util.List;
 
@@ -34,6 +35,7 @@ public class ConcertCollectionService {
     private final TicketlinkTicketParser ticketlinkParser;
     private final TicketlinkConcertMapper ticketlinkMapper;
 
+    private final NolTicketCrawler nolCrawler;
     private final NolRscParser nolParser;
     private final NolConcertMapper nolMapper;
 
@@ -140,6 +142,13 @@ public class ConcertCollectionService {
                 "티켓링크 수집 종료: 전체={}, 성공={}, 실패={}",
                 notices.size(), successCount, failCount
         );
+    }
+
+    public void collectNol() {
+
+        String html = nolCrawler.fetchNoticeHtml();
+
+        collectNol(html);
     }
 
     public void collectNol(String html) {
