@@ -35,6 +35,8 @@ export default function MyPage() {
 
     } = useArchiveController();
 
+    if (!user) return null;
+
 
     return (
         <section className="mypage">
