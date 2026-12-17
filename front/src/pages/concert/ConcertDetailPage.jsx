@@ -12,7 +12,7 @@ import ConcertReviewSection from "../../components/concert/ConcertReviewSection"
 import EmptyState from "../../components/EmptyState";
 import Loading from "../../components/Loading";
 import ErrorMessage from "../../components/ErrorMessage";
-
+import AdminConcertEditor from "../admin/AdminConcertEditor";
 
 // SCR-007 공연 상세 화면
 export default function ConcertDetailPage({
@@ -22,13 +22,11 @@ export default function ConcertDetailPage({
     // 관리자 공연 등록 및 수정 모드
     if (mode === "create" || mode === "edit") {
 
-        return (
-            <EmptyState
-                message="관리자 공연 관리 기능을 준비 중입니다."
-            />
-        );
+        return <AdminConcertEditor mode={mode} />;
+        
     }
 
+    // 일반 사용자 공연 상세 화면
     return <ConcertDetailView />;
 }
 

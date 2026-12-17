@@ -3,7 +3,6 @@ package com.jpoparchive.back.music.search;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.DependsOn;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -11,14 +10,21 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+// 백엔드 충돌오류로 기존 (import org.springframework.context.annotation.DependsOn;) 삭제후 추가 2줄
+import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
+import org.springframework.beans.factory.annotation.Value;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
-@DependsOn("flywayInitializer")
+@DependsOnDatabaseInitialization
 public class SearchDataProvider {
 
     private final JdbcTemplate jdbcTemplate;
     private final SearchQueryNormalizer normalizer;
+
+    @Value("${spring.flyway.enabled:true}")
+    private boolean flywayEnabled;
 
     private volatile SearchIndex searchIndex =
             new SearchIndex(Map.of(), Map.of());
@@ -32,6 +38,10 @@ public class SearchDataProvider {
     // 검색 보조 데이터 로딩 및 인덱스 구축
     @PostConstruct
     public void load() {
+        if (!flywayEnabled) {
+            log.info("개발 환경: 검색 보조 데이터 로딩 생략");
+            return;
+        }
         List<SearchAssistName> data = jdbcTemplate.query("""
                 SELECT target_type,
                        original_name,

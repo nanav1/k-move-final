@@ -8,9 +8,9 @@ import {
 } from "../../api/concertApi";
 
 
-
+// ========================================
 // SCR-007 공연 상세 화면 테스트 데이터
-
+// ========================================
 
 const previewConcert = {
     concertId: "preview",
@@ -100,9 +100,9 @@ const previewSetlist = [
 ];
 
 
-
+// ========================================
 // 예매 유형 표시명
-
+// ========================================
 
 const ticketTypes = {
     PRESALE: "선예매",
@@ -111,9 +111,9 @@ const ticketTypes = {
 };
 
 
-
+// ========================================
 // 공연 상세 조회
-
+// ========================================
 
 export async function getConcertDetail(
     concertId,
@@ -121,7 +121,10 @@ export async function getConcertDetail(
 ) {
 
     // 개발 환경의 화면 확인용 데이터
-    if (import.meta.env.DEV && concertId === "preview") {
+    if (
+        import.meta.env.DEV &&
+        concertId === "preview"
+    ) {
 
         return {
             preview: true,
@@ -143,6 +146,7 @@ export async function getConcertDetail(
 
     // API 응답 실패 처리
     if (!response.success) {
+
         throw new Error(
             response.message ||
             "공연 상세 조회에 실패했습니다."
@@ -159,15 +163,16 @@ export async function getConcertDetail(
         !Array.isArray(data.ticketSchedules) ||
         !Array.isArray(data.ticketPrices)
     ) {
+
         throw new Error(
             "공연 정보 형식이 올바르지 않습니다."
         );
     }
 
 
-    
+    // ========================================
     // 공연 회차 데이터 변환
-    
+    // ========================================
 
     const sessions = data.sessions.map(session => ({
 
@@ -187,9 +192,9 @@ export async function getConcertDetail(
     }));
 
 
-    
+    // ========================================
     // 공연 기본 정보 변환
-    
+    // ========================================
 
     const concert = {
 
@@ -237,9 +242,9 @@ export async function getConcertDetail(
     };
 
 
-    
+    // ========================================
     // 예매 일정 데이터 변환
-    
+    // ========================================
 
     const tickets = data.ticketSchedules.map(ticket => ({
 
@@ -270,11 +275,12 @@ export async function getConcertDetail(
     }));
 
 
-    
+    // ========================================
     // Controller에 데이터 반환
-    
+    // ========================================
 
     return {
+
         preview: false,
         pending: false,
 
@@ -294,15 +300,17 @@ export async function getConcertDetail(
 }
 
 
-
+// ========================================
 // 세트리스트 응답 데이터 변환
+// 관리자 화면에서도 재사용
+// ========================================
 
-
-function normalizeSetlist(data) {
+export function normalizeSetlist(data) {
 
     if (!data) return [];
 
     if (!Array.isArray(data.items)) {
+
         throw new Error(
             "세트리스트 형식이 올바르지 않습니다."
         );
@@ -323,23 +331,26 @@ function normalizeSetlist(data) {
 }
 
 
-
+// ========================================
 // 공연 회차별 세트리스트 API 조회
-
+// ========================================
 
 export async function getApiSessionSetlist(
     concertId,
-    sessionId
+    sessionId,
+    config = {}
 ) {
 
     const response = await fetchSessionSetlist(
         concertId,
-        sessionId
+        sessionId,
+        config
     );
 
 
     // API 응답 실패 처리
     if (!response.success) {
+
         throw new Error(
             response.message ||
             "세트리스트 조회에 실패했습니다."
@@ -349,6 +360,7 @@ export async function getApiSessionSetlist(
 
     // 세트리스트 조회 실패
     if (response.data?.availability === "UNAVAILABLE") {
+
         throw new Error(
             "세트리스트를 불러올 수 없습니다."
         );
@@ -357,12 +369,14 @@ export async function getApiSessionSetlist(
 
     // 등록된 세트리스트 없음
     if (response.data?.availability === "NOT_FOUND") {
+
         return [];
     }
 
 
     // 응답 데이터 구조 확인
     if (!Array.isArray(response.data?.items)) {
+
         throw new Error(
             "세트리스트 형식이 올바르지 않습니다."
         );
@@ -372,20 +386,25 @@ export async function getApiSessionSetlist(
 }
 
 
-
+// ========================================
 // 선택한 회차의 세트리스트 추출
+// ========================================
 
-
-export function getSessionSetlist(setlist, sessionId) {
+export function getSessionSetlist(
+    setlist,
+    sessionId
+) {
 
     const results = [];
 
     for (let i = 0; i < setlist.length; i++) {
 
         if (setlist[i].sessionId === sessionId) {
+
             results.push(setlist[i]);
         }
     }
+
 
     // 연주 순서 오름차순 정렬
     results.sort((a, b) => a.order - b.order);
@@ -394,33 +413,73 @@ export function getSessionSetlist(setlist, sessionId) {
 }
 
 
-
+// ========================================
 // 후기 작성 가능 회차 확인
-
+// ========================================
 
 export function canWriteReview(session) {
 
-    return session != null;
+    return session?.confirmed === true &&
+        session?.status === "ENDED";
 }
 
 
+// ========================================
+// 공연 후기 응답 데이터 변환
+// 기존 DTO와 sessions 배열 형식 모두 지원
+// ========================================
 
-// 공연 후기 목록 조회
+export function normalizeConcertReview(review) {
+
+    const sessions = Array.isArray(review.sessions)
+        ? review.sessions
+        : [];
+
+    return {
+
+        ...review,
+
+        // 서버가 직접 반환한 회차 날짜 우선 사용
+        // 명시적으로 null인 경우에도 그대로 보존
+        sessionDate: Object.hasOwn(review, "sessionDate")
+            ? review.sessionDate
+            : sessions
+                .map(session => session.concertDate)
+                .filter(Boolean)
+                .join(", "),
+
+        // 서버가 직접 반환한 회차 번호 우선 사용
+        sessionNumber: Object.hasOwn(review, "sessionNumber")
+            ? review.sessionNumber
+            : sessions.length === 1
+                ? sessions[0].sessionNumber ?? null
+                : null
+
+    };
+}
 
 
-export async function getApiConcertReviews(
+// ========================================
+// 공연 후기 목록 상세 응답 조회
+// partial 정보가 필요한 관리자 화면에서도 재사용
+// ========================================
+
+export async function getConcertReviewData(
     concertId,
-    scope = "others"
+    scope = "others",
+    config = {}
 ) {
 
     const response = await fetchConcertReviews(
         concertId,
-        scope
+        scope,
+        config
     );
 
 
     // API 응답 실패 처리
     if (!response.success) {
+
         throw new Error(
             response.message ||
             "공연 후기 조회에 실패했습니다."
@@ -430,35 +489,49 @@ export async function getApiConcertReviews(
 
     // 응답 데이터 구조 확인
     if (!Array.isArray(response.data?.items)) {
+
         throw new Error(
             "공연 후기 형식이 올바르지 않습니다."
         );
     }
 
 
-    // 기존 후기 카드에서 사용하는 데이터 형식으로 변환
-    return response.data.items.map(review => ({
+    return {
 
-        ...review,
+        items: response.data.items.map(
+            normalizeConcertReview
+        ),
 
-        // 관람 회차 날짜
-        sessionDate: (review.sessions ?? [])
-            .map(session => session.concertDate)
-            .filter(Boolean)
-            .join(", "),
+        partial: response.data.partial === true
 
-        // 단일 회차 후기의 회차 번호
-        sessionNumber: review.sessions?.length === 1
-            ? review.sessions[0].sessionNumber
-            : null
-
-    }));
+    };
 }
 
 
+// ========================================
+// 공연 후기 목록 조회
+// 기존 사용자 화면의 배열 반환 형식 유지
+// ========================================
 
+export async function getApiConcertReviews(
+    concertId,
+    scope = "others",
+    config = {}
+) {
+
+    const data = await getConcertReviewData(
+        concertId,
+        scope,
+        config
+    );
+
+    return data.items;
+}
+
+
+// ========================================
 // SCR-024 아티스트별 공연 목록 조회
-
+// ========================================
 
 export async function getArtistConcerts(
     artistId,
@@ -478,6 +551,7 @@ export async function getArtistConcerts(
 
     // API 응답 실패 처리
     if (!response.success) {
+
         throw new Error(
             response.message ||
             "공연 목록 조회에 실패했습니다."
@@ -487,6 +561,7 @@ export async function getArtistConcerts(
 
     // 응답 데이터 구조 확인
     if (!Array.isArray(response.data?.items)) {
+
         throw new Error(
             "공연 목록 형식이 올바르지 않습니다."
         );
@@ -494,6 +569,7 @@ export async function getArtistConcerts(
 
 
     return {
+
         pending: false,
 
         // 국내 및 외부 공연 목록
@@ -501,13 +577,14 @@ export async function getArtistConcerts(
 
         // 다음 페이지 존재 여부
         hasMore: response.data.hasMore === true
+
     };
 }
 
 
-
+// ========================================
 // 공연 목록 정렬
-
+// ========================================
 
 export function sortConcerts(concerts, type) {
 
@@ -518,18 +595,25 @@ export function sortConcerts(concerts, type) {
         const dateA = a.concertDate ?? "";
         const dateB = b.concertDate ?? "";
 
+
         // 날짜 미확인 공연은 마지막에 표시
         if (!dateA && !dateB) return 0;
         if (!dateA) return 1;
         if (!dateB) return -1;
 
-        const scheduleA = `${dateA} ${a.startTime ?? ""}`;
-        const scheduleB = `${dateB} ${b.startTime ?? ""}`;
+        const scheduleA =
+            `${dateA} ${a.startTime ?? ""}`;
+
+        const scheduleB =
+            `${dateB} ${b.startTime ?? ""}`;
+
 
         // 다가오는 공연: 오름차순
         if (type === "upcoming") {
+
             return scheduleA.localeCompare(scheduleB);
         }
+
 
         // 지난 공연: 내림차순
         return scheduleB.localeCompare(scheduleA);
@@ -539,8 +623,9 @@ export function sortConcerts(concerts, type) {
 }
 
 
-
+// ========================================
 // SCR-003 아티스트별 예정 및 지난 공연 조회
+// ========================================
 
 export async function getApiArtistConcerts(
     artistId,
@@ -560,6 +645,7 @@ export async function getApiArtistConcerts(
 
     // 응답 실패 처리
     if (!response.success) {
+
         throw new Error(
             response.message ||
             "공연 목록 조회에 실패했습니다."
@@ -569,6 +655,7 @@ export async function getApiArtistConcerts(
 
     // 응답 데이터 구조 확인
     if (!Array.isArray(response.data?.items)) {
+
         throw new Error(
             "공연 목록 형식이 올바르지 않습니다."
         );

@@ -3,6 +3,7 @@ import { Routes, Route } from "react-router-dom";
 // 공통 레이아웃
 import MainLayout from "../layouts/MainLayout";
 import AdminLayout from "../layouts/AdminLayout";
+import AdminActionLogsPage from "../pages/admin/AdminActionLogsPage";
 
 
 // SCR-001 메인 화면
@@ -115,6 +116,7 @@ export default function AppRoutes() {
                 <Route path="users" element={<AdminUsersPage />} />
                 {/* SCR-019 관리자 게시글 관리 화면 */}
                 <Route path="reviews" element={<AdminReviewsPage />} />
+                <Route path="action-logs" element={<AdminActionLogsPage />} />
                 {/* SCR-020 관리자 공연 관리 화면 */}
                 <Route path="concerts" element={<AdminConcertsPage />} />
                 {/* SCR-020 공연 등록, 수정은 SCR-007 공연상세 재사용 */}
