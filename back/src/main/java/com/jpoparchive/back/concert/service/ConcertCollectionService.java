@@ -15,6 +15,10 @@ import com.jpoparchive.back.external.ticketlink.TicketlinkTicketParser;
 import com.jpoparchive.back.external.ticketlink.dto.TicketlinkNoticeDto;
 import com.jpoparchive.back.external.ticketlink.dto.TicketlinkNoticeDetailDto;
 
+import com.jpoparchive.back.external.nol.NolRscParser;
+import com.jpoparchive.back.external.nol.NolConcertMapper;
+import com.jpoparchive.back.external.nol.dto.NolNoticeDto;
+
 import java.util.List;
 
 @Slf4j
@@ -29,6 +33,9 @@ public class ConcertCollectionService {
     private final TicketlinkTicketCrawler ticketlinkCrawler;
     private final TicketlinkTicketParser ticketlinkParser;
     private final TicketlinkConcertMapper ticketlinkMapper;
+
+    private final NolRscParser nolParser;
+    private final NolConcertMapper nolMapper;
 
     public void collectMelon(int pageCount) {
 
@@ -131,6 +138,52 @@ public class ConcertCollectionService {
 
         log.info(
                 "티켓링크 수집 종료: 전체={}, 성공={}, 실패={}",
+                notices.size(), successCount, failCount
+        );
+    }
+
+    public void collectNol(String html) {
+
+        int successCount = 0;
+        int failCount = 0;
+
+        // 1. 공연 공지 추출
+        List<NolNoticeDto> notices =
+                nolParser.parseNoticeList(html);
+
+        log.info("NOL 공지 수집: {}건", notices.size());
+
+        for (NolNoticeDto notice : notices) {
+
+            try {
+
+                // 2. 공통 DTO 변환
+                ConcertCollectionDto dto =
+                        nolMapper.toCollectionDto(notice);
+
+                // 3. DB 저장
+                Integer concertId = saveService.save(dto);
+
+                successCount++;
+
+                log.info(
+                        "NOL 공연 처리 성공: id={}, title={}",
+                        concertId, dto.title()
+                );
+
+            } catch (Exception e) {
+
+                failCount++;
+
+                log.error(
+                        "NOL 공연 처리 실패: noticeId={}",
+                        notice.id(), e
+                );
+            }
+        }
+
+        log.info(
+                "NOL 수집 종료: 전체={}, 성공={}, 실패={}",
                 notices.size(), successCount, failCount
         );
     }

@@ -11,6 +11,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import com.jpoparchive.back.concert.client.SetlistClient;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
@@ -20,7 +26,8 @@ import static org.junit.jupiter.api.Assertions.*;
         matches = "true"
 )
 class ConcertSaveServiceTest {
-
+    @MockitoBean
+    private SetlistClient setlistClient;
     @Autowired
     private MelonTicketCrawler crawler;
 
@@ -70,5 +77,15 @@ class ConcertSaveServiceTest {
     void collectTicketlinkTest() {
 
         collectionService.collectTicketlink(1);
+    }
+
+    @Test
+    void collectNolTest() throws Exception {
+
+        String html = Files.readString(
+                Path.of("nol-upcoming.html")
+        );
+
+        collectionService.collectNol(html);
     }
 }
