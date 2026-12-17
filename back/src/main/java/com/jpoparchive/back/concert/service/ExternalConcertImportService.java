@@ -17,10 +17,12 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import lombok.extern.slf4j.Slf4j;
 import java.util.Optional;
 
 
 // 외부 공연 데이터 확보 및 DB 등록
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ExternalConcertImportService {
@@ -33,9 +35,10 @@ public class ExternalConcertImportService {
 
     private final TransactionTemplate transactionTemplate;
 
+    private final SetlistSongLinkService setlistSongLinkService;
 
     // 외부 공연 DB 등록
-    public ExternalConcertImportResponse importConcert(
+    private ExternalConcertImportResponse importConcertData(
             String setlistId
     ) {
 
@@ -194,5 +197,38 @@ public class ExternalConcertImportService {
                     .findImportedConcert(setlistId)
                     .orElseThrow(() -> e);
         }
+    }
+
+
+    // 외부 공연 DB 등록 및 세트리스트 곡 연결
+    public ExternalConcertImportResponse importConcert(
+            String setlistId
+    ) {
+
+        // 1. 공연 및 세트리스트 원본 저장
+        ExternalConcertImportResponse result =
+                importConcertData(setlistId);
+
+
+        // 2. 공연 저장 완료 후 Recording MBID 연결
+        try {
+
+            setlistSongLinkService.linkUnmatchedTracks(
+                    result.setlistId()
+            );
+
+        } catch (RuntimeException e) {
+
+            // 곡 매칭에 실패하더라도 공연 등록 결과 유지
+            log.warn(
+                    "세트리스트 곡 매칭 실패: {}",
+                    result.setlistId(),
+                    e
+            );
+        }
+
+
+        // 3. 공연 등록 결과 반환
+        return result;
     }
 }

@@ -36,7 +36,17 @@ public record RelatedReviewResponse(
 
         Long likeCount,
 
-        Long commentCount
+        Long commentCount,
+
+        // 연계 앨범 정보
+        String albumId,
+
+        String albumTitle,
+
+        // 연계 공연 정보
+        Integer concertId,
+
+        String concertTitle
 
 ) {
 

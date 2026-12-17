@@ -115,7 +115,11 @@ export default function Header() {
                 <div className="header-member">
 
                     {/* 로그인 회원 알림 */}
-                    {!loading && isLoggedIn && <NotificationDropdown />}
+                    {!loading && isLoggedIn && (
+
+                        <NotificationDropdown key={user.id} />
+
+                    )}
 
                     {loading ? (
                         <div className="header-member-loading" />

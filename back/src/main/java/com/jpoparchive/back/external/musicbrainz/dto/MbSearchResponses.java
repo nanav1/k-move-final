@@ -36,7 +36,22 @@ public final class MbSearchResponses {
     ) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Artist(String id, String name) {}
+    public record Artist(
+            String id,
+            String name,
+            List<Alias> aliases
+    ) {
+
+        // 기존 생성자 호환
+        public Artist(String id, String name) {
+            this(id, name, List.of());
+        }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Alias(
+            String name
+    ) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record ArtistCredit(Artist artist) {}

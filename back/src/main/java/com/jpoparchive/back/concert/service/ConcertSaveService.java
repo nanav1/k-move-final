@@ -16,6 +16,11 @@ import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
 
+import com.jpoparchive.back.notification.service.NotificationService;
+import com.jpoparchive.back.notification.entity.PendingNotificationEvent.Kind;
+
+import java.util.UUID;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -26,6 +31,9 @@ public class ConcertSaveService {
     private final ConcertSessionRepository sessionRepository;
     private final ConcertSourceRepository sourceRepository;
     private final TicketSaleRepository ticketSaleRepository;
+    private final ConcertArtistMatchingService artistMatchingService;
+
+    private final NotificationService notificationService;
 
     @Transactional
     public Integer save(ConcertCollectionDto dto) {
@@ -55,6 +63,19 @@ public class ConcertSaveService {
         // 예매 정보 저장
         saveTicketSales(concert, dto);
 
+        // 신규 예정 공연 알림 예약
+        if (isUpcomingConcert(concert)) {
+
+            queueNotification(
+
+                    Kind.NEW_CONCERT,
+
+                    concert.getConcertId(),
+
+                    null
+            );
+        }
+
         log.info("공연 저장 완료: id={}, title={}",
                 concert.getConcertId(), concert.getName());
 
@@ -69,8 +90,12 @@ public class ConcertSaveService {
 
         Concert concert = source.getConcert();
 
-        List<String> protectedFields =
-                concert.getProtectedFields();
+        // 변경 전 공연 일정 보관
+        LocalDate previousStart = concert.getPeriodStart();
+
+        LocalDate previousEnd = concert.getPeriodEnd();
+
+        List<String> protectedFields = concert.getProtectedFields();
 
         // 공연명 갱신
         if (!protectedFields.contains("name")) {
@@ -98,6 +123,34 @@ public class ConcertSaveService {
 
         // 기존 예매 정보 보완
         updateTicketSales(concert, dto);
+
+        // 공연 일정 변경 여부 확인
+        boolean scheduleChanged =
+
+                !Objects.equals(
+                        previousStart,
+                        concert.getPeriodStart()
+                )
+
+                        || !Objects.equals(
+                        previousEnd,
+                        concert.getPeriodEnd()
+                );
+
+
+        // 실제 일정 변경 시에만 알림 예약
+                if (scheduleChanged
+                        && isUpcomingConcert(concert)) {
+
+                    queueNotification(
+
+                            Kind.CONCERT_CHANGED,
+
+                            concert.getConcertId(),
+
+                            null
+                    );
+                }
 
         // 마지막 수집 시간 갱신
         source.setLastCollectedAt(
@@ -222,17 +275,35 @@ public class ConcertSaveService {
     ) {
 
         for (String artistName : dto.artists().stream()
-                .filter(name -> name != null && !name.isBlank())
+                .filter(name ->
+                        name != null && !name.isBlank()
+                )
                 .map(String::trim)
                 .distinct()
                 .toList()) {
 
+
+            // 아티스트 MBID 매칭
+            String artistId =
+                    artistMatchingService
+                            .findArtistId(artistName)
+                            .orElse(null);
+
+
             ConcertArtist artist = new ConcertArtist();
 
             artist.setConcert(concert);
+
             artist.setArtistName(artistName);
-            artist.setArtistId(null);
-            artist.setLinkStatus("UNLINKED");
+
+            artist.setArtistId(artistId);
+
+            artist.setLinkStatus(
+                    artistId == null
+                            ? "UNLINKED"
+                            : "LINKED"
+            );
+
 
             artistRepository.save(artist);
         }
@@ -253,6 +324,15 @@ public class ConcertSaveService {
             session.setConcertDate(sessionDto.concertDate());
             session.setStartTime(sessionDto.startTime());
             session.setVenueName(dto.venueName());
+
+            // 국내 예매처에서 수집한 공연
+            if ("MELON".equals(dto.sourceName())
+                    || "TICKETLINK".equals(dto.sourceName())
+                    || "NOL".equals(dto.sourceName())) {
+
+                session.setCountry("KR");
+            }
+
             session.setStatus("UNKNOWN");
 
             sessionRepository.save(session);
@@ -395,6 +475,13 @@ public class ConcertSaveService {
 
             TicketSale sale = matches.get(0);
 
+            // 변경 전 예매 일정 보관
+            LocalDateTime previousStart =
+                    sale.getStartAt();
+
+            LocalDateTime previousEnd =
+                    sale.getEndAt();
+
             List<String> protectedFields =
                     sale.getProtectedFields();
 
@@ -421,6 +508,110 @@ public class ConcertSaveService {
             }
 
             ticketSaleRepository.save(sale);
+
+            // 예매 일정 변경 여부
+            boolean ticketScheduleChanged =
+
+                    !Objects.equals(
+                            previousStart,
+                            sale.getStartAt()
+                    )
+
+                            || !Objects.equals(
+                            previousEnd,
+                            sale.getEndAt()
+                    );
+
+
+            // 실제 예매 일정 변경 시 알림 예약
+            if (ticketScheduleChanged
+                    && isUpcomingConcert(concert)) {
+
+                queueNotification(
+
+                        Kind.TICKET_CHANGED,
+
+                        concert.getConcertId(),
+
+                        sale.getTicketSaleId()
+                );
+            }
         }
+    }
+
+    // 현재 한국 시간
+    private LocalDateTime now() {
+
+        return LocalDateTime.now(
+                ZoneId.of("Asia/Seoul")
+        );
+    }
+
+    // 알림 대상 공연 확인
+    private boolean isUpcomingConcert(
+            Concert concert
+    ) {
+
+        String status = concert.getStatus();
+
+        if ("CANCELED".equals(status)
+                || "CANCELLED".equals(status)
+                || "POSTPONED".equals(status)
+                || "ENDED".equals(status)) {
+
+            return false;
+        }
+
+        LocalDate today = now().toLocalDate();
+
+        LocalDate endDate =
+                concert.getPeriodEnd() != null
+                        ? concert.getPeriodEnd()
+                        : concert.getPeriodStart();
+
+        return endDate != null
+                && !endDate.isBefore(today);
+    }
+
+    // 공연 관련 알림 이벤트 예약
+    private void queueNotification(
+
+            Kind kind,
+
+            Integer concertId,
+
+            Integer ticketSaleId
+
+    ) {
+
+        String eventKey;
+
+        if (kind == Kind.NEW_CONCERT) {
+
+            // 신규 공연 알림은 공연당 한 번만 생성
+            eventKey = "new-concert:" + concertId;
+
+        } else {
+
+            // 실제 데이터 변경마다 별도 이벤트 생성
+            eventKey =
+                    kind.name()
+                            + ":"
+                            + UUID.randomUUID();
+        }
+
+
+        notificationService.queueConcertEvent(
+
+                eventKey,
+
+                kind,
+
+                concertId,
+
+                ticketSaleId,
+
+                now()
+        );
     }
 }

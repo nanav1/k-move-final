@@ -8,6 +8,7 @@ public record ConcertSessionResponse(
         Long sessionId,
         String sessionKey,
         int sessionNumber,
+        boolean confirmed,
         LocalDate concertDate,
         LocalTime startTime,
         String status

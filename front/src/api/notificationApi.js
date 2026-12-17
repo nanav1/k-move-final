@@ -2,10 +2,16 @@ import api from "./client";
 
 
 // 알림 목록 조회
-export async function getNotifications() {
+export async function getNotifications(
+    page = 0,
+    size = 20
+) {
 
     const response = await api.get(
-        "/notifications"
+        "/notifications",
+        {
+            params: { page, size }
+        }
     );
 
     return response.data;

@@ -84,6 +84,8 @@ public class ReviewSongReviewRepository {
                     ON st.setlist_id = s.setlist_id
                 WHERE s.session_id = :sessionId
                   AND st.setlist_track_id = :setlistTrackId
+                  
+                FOR UPDATE
                 """;
 
         MapSqlParameterSource params =

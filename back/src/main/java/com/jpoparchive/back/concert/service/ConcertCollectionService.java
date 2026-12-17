@@ -39,6 +39,8 @@ public class ConcertCollectionService {
     private final NolRscParser nolParser;
     private final NolConcertMapper nolMapper;
 
+    private final ConcertArtistLinkService artistLinkService;
+
     public void collectMelon(int pageCount) {
 
         if (pageCount < 1) {
@@ -71,6 +73,9 @@ public class ConcertCollectionService {
 
                 // 4. DB 저장
                 Integer concertId = saveService.save(dto);
+
+                // 미연결 공연 아티스트 MBID 매칭
+                artistLinkService.linkUnmatchedArtists(concertId);
 
                 successCount++;
 
@@ -124,6 +129,9 @@ public class ConcertCollectionService {
                 // 4. DB 저장
                 Integer concertId = saveService.save(dto);
 
+                // 미연결 공연 아티스트 MBID 매칭
+                artistLinkService.linkUnmatchedArtists(concertId);
+
                 successCount++;
 
                 log.info("티켓링크 공연 처리 성공: id={}, title={}",
@@ -172,6 +180,9 @@ public class ConcertCollectionService {
 
                 // 3. DB 저장
                 Integer concertId = saveService.save(dto);
+
+                // 미연결 공연 아티스트 MBID 매칭
+                artistLinkService.linkUnmatchedArtists(concertId);
 
                 successCount++;
 

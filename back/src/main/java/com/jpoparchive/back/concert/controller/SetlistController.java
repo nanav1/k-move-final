@@ -3,7 +3,7 @@ package com.jpoparchive.back.concert.controller;
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
 import com.jpoparchive.back.common.response.ApiResponse;
-import com.jpoparchive.back.concert.dto.ConcertDetailResponse;
+import com.jpoparchive.back.concert.dto.response.ConcertDetailResponse;
 import com.jpoparchive.back.concert.dto.ConcertListResponse;
 import com.jpoparchive.back.concert.service.SetlistService;
 
@@ -22,6 +22,8 @@ import com.jpoparchive.back.member.security.MemberPrincipal;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.jpoparchive.back.concert.service.StoredConcertService;
 
+import com.jpoparchive.back.concert.service.ConcertQueryService;
+
 import com.jpoparchive.back.concert.dto.ConcertSetlistResponse;
 
 
@@ -33,6 +35,7 @@ public class SetlistController {
     private final SetlistService setlistService;
     private final ExternalConcertImportService externalConcertImportService;
     private final StoredConcertService storedConcertService;
+    private final ConcertQueryService concertQueryService;
 
     private static final Set<String> PERIODS =
             Set.of("upcoming", "past");
@@ -67,14 +70,15 @@ public class SetlistController {
             throw new BusinessException(ErrorCode.BAD_REQUEST);
         }
 
-        // TODO 국내 예정 공연 DB 조회 연동 해야함
+        // 국내 예정 공연 DB 조회
         if ("upcoming".equals(period)) {
+
             return ApiResponse.success(
-                    new ConcertListResponse(
-                            List.of(),
+                    concertQueryService.getUpcomingArtistConcerts(
+                            artistId,
                             page,
-                            0,
-                            false
+                            limit,
+                            country
                     )
             );
         }
@@ -123,18 +127,6 @@ public class SetlistController {
         );
     }
 
-    // DB 공연 상세 조회
-    @GetMapping("/concerts/{concertId:[0-9]+}")
-    public ApiResponse<ConcertDetailResponse> getConcertDetail(
-            @PathVariable Long concertId
-    ) {
-
-        return ApiResponse.success(
-                storedConcertService.getConcertDetail(
-                        concertId
-                )
-        );
-    }
 
     // DB 공연 회차별 세트리스트 조회
     @GetMapping(

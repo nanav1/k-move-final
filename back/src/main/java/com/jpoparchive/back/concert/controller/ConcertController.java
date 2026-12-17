@@ -79,7 +79,7 @@ public class ConcertController {
     }
 
     // 공연 상세 조회
-    @GetMapping("/{concertId}")
+    @GetMapping("/{concertId:[0-9]+}")
     public ApiResponse<ConcertDetailResponse> getConcertDetail(
             @PathVariable Integer concertId
     ) {

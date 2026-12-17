@@ -15,6 +15,7 @@ import com.jpoparchive.back.concert.dto.ConcertResponse;
 import org.springframework.jdbc.core.PreparedStatementSetter;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.jdbc.support.KeyHolder;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Date;
 import java.sql.PreparedStatement;
@@ -115,7 +116,7 @@ public class ExternalConcertImportRepository {
                 status,
                 protected_fields
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, '{}')
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, '[]')
             """,
 
                 ps -> {
@@ -155,7 +156,7 @@ public class ExternalConcertImportRepository {
                 status,
                 protected_fields
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, '{}')
+            VALUES (?, ?, ?, ?, ?, ?, ?, '[]')
             """,
 
                 ps -> {
@@ -316,5 +317,140 @@ public class ExternalConcertImportRepository {
 
             sectionOrder++;
         }
+    }
+
+    // -------------------------------------------------------------------
+
+
+    // 미연결 곡이 존재하는 세트리스트 목록 조회
+    public List<String> findUnmatchedSetlistIds() {
+
+        return jdbc.queryForList("""
+            SELECT DISTINCT setlist_id
+
+            FROM setlist_tracks
+
+            WHERE song_id IS NULL
+
+              AND original_artist IS NULL
+
+            ORDER BY setlist_id
+            """,
+
+                String.class
+        );
+    }
+
+    // 미연결 세트리스트 곡 정보
+    public record UnmatchedTrack(
+
+            Integer trackId,
+
+            String title,
+
+            String artistId,
+
+            String artistName
+
+    ) {}
+
+    // Recording MBID가 연결되지 않은 곡 조회
+    public List<UnmatchedTrack> findUnmatchedTracks(
+            String setlistId
+    ) {
+
+        return jdbc.query("""
+            SELECT
+                st.setlist_track_id,
+                st.original_title,
+                s.artist_id,
+                a.name AS artist_name
+
+            FROM setlist_tracks st
+
+            JOIN setlists s
+                ON st.setlist_id = s.setlist_id
+
+            JOIN artists a
+                ON s.artist_id = a.artist_id
+
+            WHERE st.setlist_id = ?
+
+              AND st.song_id IS NULL
+
+              AND st.original_artist IS NULL
+
+            ORDER BY st.play_order
+            """,
+
+                (rs, rowNum) ->
+                        new UnmatchedTrack(
+
+                                rs.getInt("setlist_track_id"),
+
+                                rs.getString("original_title"),
+
+                                rs.getString("artist_id"),
+
+                                rs.getString("artist_name")
+                        ),
+
+                setlistId
+        );
+    }
+
+    // 세트리스트 곡 연결 및 기존 곡별 감상 동기화
+    @Transactional
+    public int linkSetlistTrack(
+
+            Integer trackId,
+
+            String songId,
+
+            String artistId
+
+    ) {
+
+        // 1. 세트리스트 곡 MBID 연결
+        int updated = jdbc.update("""
+            UPDATE setlist_tracks
+
+            SET song_id = ?,
+                matching_artist_id = ?
+
+            WHERE setlist_track_id = ?
+
+              AND song_id IS NULL
+            """,
+
+                songId,
+
+                artistId,
+
+                trackId
+        );
+
+
+        // 2. 실제로 연결된 경우 기존 곡별 감상도 갱신
+        if (updated > 0) {
+
+            jdbc.update("""
+                UPDATE review_song_reviews
+
+                SET song_id = ?
+
+                WHERE setlist_track_id = ?
+
+                  AND song_id IS NULL
+                """,
+
+                    songId,
+
+                    trackId
+            );
+        }
+
+
+        return updated;
     }
 }

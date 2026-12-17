@@ -16,6 +16,12 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 
+import com.jpoparchive.back.concert.dto.ConcertResponse;
+
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
 import com.jpoparchive.back.concert.util.TicketTypeResolver;
@@ -147,50 +153,122 @@ public class ConcertQueryService {
     }
 
     // 공연 상세 조회
-    public ConcertDetailResponse getConcertDetail(Integer concertId) {
+    public ConcertDetailResponse getConcertDetail(
+            Integer concertId
+    ) {
 
-        Concert concert = concertRepository.findById(concertId)
-                .orElseThrow(() ->
-                        new BusinessException(ErrorCode.NOT_FOUND)
-                );
+        Concert concert =
+                concertRepository.findById(concertId)
+                        .orElseThrow(() ->
+                                new BusinessException(
+                                        ErrorCode.NOT_FOUND
+                                )
+                        );
 
-        List<ConcertArtistResponse> artists = getArtists(concertId);
 
-        List<ConcertSourceResponse> sources = sourceRepository
-                .findByConcert_ConcertId(concertId)
-                .stream()
-                .map(source -> new ConcertSourceResponse(
-                        source.getSourceName(),
-                        source.getOriginalUrl()
-                ))
-                .toList();
+        // 참여 아티스트 조회
+        List<ConcertArtistResponse> artists =
+                getArtists(concertId);
+
+
+        // 공연 정보 출처 조회
+        List<ConcertSource> sourceEntities =
+                sourceRepository
+                        .findByConcert_ConcertId(concertId);
+
+        List<ConcertSourceResponse> sources =
+                sourceEntities.stream()
+                        .map(source -> new ConcertSourceResponse(
+                                source.getSourceName(),
+                                source.getOriginalUrl()
+                        ))
+                        .toList();
+
 
         ConcertSourceResponse primarySource =
-                sources.isEmpty() ? null : sources.get(0);
+                sources.isEmpty()
+                        ? null
+                        : sources.get(0);
 
-        ConcertInfoResponse concertInfo = new ConcertInfoResponse(
-                concert.getConcertId(),
-                "db:" + concert.getConcertId(),
-                concert.getName(),
-                artists,
-                concert.getVenueName(),
-                concert.getImageUrl(),
-                ConcertStatusResolver.resolveConcert(
-                        concert.getStatus(),
-                        concert.getPeriodStart(),
-                        concert.getPeriodEnd()
-                ),
-                primarySource == null ? null : primarySource.source(),
-                primarySource == null ? null : primarySource.sourceUrl(),
-                concert.getPeriodStart(),
-                concert.getPeriodEnd()
-        );
 
+        // 외부 세트리스트 식별자 조회
+        String setlistId = sourceEntities.stream()
+                .filter(source ->
+                        "setlist.fm".equalsIgnoreCase(
+                                source.getSourceName()
+                        )
+                )
+                .map(ConcertSource::getExternalNoticeId)
+                .filter(java.util.Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+
+
+        // 공연 회차 조회
         List<ConcertSessionResponse> sessions =
                 getSessions(concertId);
 
+
+        // 대표 회차 정보 조회
+        ConcertSession firstSession =
+                sessions.isEmpty()
+                        ? null
+                        : sessionRepository
+                        .findById(
+                                sessions.get(0).sessionId()
+                        )
+                        .orElse(null);
+
+
+        // 공연 기본 정보
+        ConcertInfoResponse concertInfo =
+                new ConcertInfoResponse(
+
+                        concert.getConcertId(),
+                        "db:" + concert.getConcertId(),
+                        concert.getName(),
+
+                        artists,
+
+                        concert.getVenueName(),
+                        concert.getImageUrl(),
+
+                        ConcertStatusResolver.resolveConcert(
+                                concert.getStatus(),
+                                concert.getPeriodStart(),
+                                concert.getPeriodEnd()
+                        ),
+
+                        primarySource == null
+                                ? null
+                                : primarySource.source(),
+
+                        primarySource == null
+                                ? null
+                                : primarySource.sourceUrl(),
+
+                        concert.getPeriodStart(),
+                        concert.getPeriodEnd(),
+
+                        setlistId,
+
+                        firstSession == null
+                                ? concert.getRegion()
+                                : firstSession.getRegion(),
+
+                        firstSession == null
+                                ? null
+                                : firstSession.getCountry(),
+
+                        null
+                );
+
+
+        // 예매 정보 조회
         List<TicketSale> ticketSales =
-                ticketSaleRepository.findByConcert_ConcertId(concertId);
+                ticketSaleRepository
+                        .findByConcert_ConcertId(concertId);
+
 
         List<TicketScheduleResponse> ticketSchedules =
                 getTicketSchedules(ticketSales);
@@ -198,12 +276,18 @@ public class ConcertQueryService {
         List<TicketPriceResponse> ticketPrices =
                 getTicketPrices(ticketSales);
 
+
+        // 공연 상세 응답
         return new ConcertDetailResponse(
+
                 concertInfo,
                 sessions,
                 ticketPrices,
                 ticketSchedules,
-                sources
+                sources,
+
+                // DB 공연의 셋리스트는 회차별 API로 조회
+                null
         );
     }
 
@@ -309,5 +393,154 @@ public class ConcertQueryService {
         }
 
         return dateTime.atOffset(ZoneOffset.ofHours(9));
+    }
+
+    // 아티스트별 예정 공연 조회
+    public com.jpoparchive.back.concert.dto.ConcertListResponse
+    getUpcomingArtistConcerts(
+
+            String artistId,
+            int page,
+            int limit,
+            String countryCode
+
+    ) {
+
+        LocalDate today =
+                LocalDate.now(
+                        ZoneId.of("Asia/Seoul")
+                );
+
+
+        // 예정 공연 회차 조회
+        List<ConcertSession> sessions =
+                sessionRepository.findUpcomingByArtistId(
+                        artistId,
+                        today,
+                        countryCode
+                );
+
+
+        // 동일 공연의 여러 회차를 하나의 공연으로 통합
+        Map<Integer, ConcertSession> uniqueConcerts =
+                new LinkedHashMap<>();
+
+        for (ConcertSession session : sessions) {
+
+            uniqueConcerts.putIfAbsent(
+                    session.getConcert().getConcertId(),
+                    session
+            );
+        }
+
+
+        // 페이지 계산
+        int total = uniqueConcerts.size();
+
+        long offset = (long) (page - 1) * limit;
+
+
+        // 공연 목록 DTO 변환
+        List<ConcertResponse> items =
+                uniqueConcerts.values()
+                        .stream()
+                        .skip(offset)
+                        .limit(limit)
+                        .map(session ->
+                                toUpcomingConcert(
+                                        session,
+                                        artistId
+                                )
+                        )
+                        .toList();
+
+
+        return new
+                com.jpoparchive.back.concert.dto.ConcertListResponse(
+
+                items,
+                page,
+                total,
+                offset + items.size() < total
+        );
+    }
+
+    // 예정 공연을 아티스트별 공연 목록 DTO로 변환
+    private ConcertResponse toUpcomingConcert(
+
+            ConcertSession session,
+            String artistId
+
+    ) {
+
+        Concert concert = session.getConcert();
+
+
+        // 참여 아티스트 조회
+        List<ConcertArtistResponse> artists =
+                getArtists(concert.getConcertId());
+
+
+        ConcertArtistResponse mainArtist =
+                artists.stream()
+                        .filter(artist ->
+                                artistId.equals(
+                                        artist.artistId()
+                                )
+                        )
+                        .findFirst()
+                        .orElse(null);
+
+
+        // 아티스트 목록 DTO 변환
+        List<ConcertResponse.ArtistSummary> artistSummaries =
+                artists.stream()
+                        .map(artist ->
+                                new ConcertResponse.ArtistSummary(
+                                        artist.artistId(),
+                                        artist.name()
+                                )
+                        )
+                        .toList();
+
+
+        return new ConcertResponse(
+
+                concert.getConcertId().longValue(),
+
+                null,
+
+                concert.getName(),
+
+                artistId,
+
+                mainArtist == null
+                        ? null
+                        : mainArtist.name(),
+
+                session.getConcertDate(),
+
+                session.getVenueName(),
+
+                session.getRegion(),
+
+                session.getCountry(),
+
+                null,
+
+                concert.getImageUrl(),
+
+                null,
+
+                null,
+
+                ConcertStatusResolver.resolveConcert(
+                        session.getStatus(),
+                        session.getConcertDate(),
+                        session.getConcertDate()
+                ),
+
+                artistSummaries
+        );
     }
 }

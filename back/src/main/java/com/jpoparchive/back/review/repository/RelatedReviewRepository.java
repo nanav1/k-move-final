@@ -25,9 +25,15 @@ public class RelatedReviewRepository {
 
     // 관련 후기 검색 결과
     public record Hit(
+
             Integer reviewId,
             String blockId,
-            String blockContent
+            String blockContent,
+            String albumId,
+            String albumTitle,
+            Integer concertId,
+            String concertTitle
+
     ) {}
 
 
@@ -61,7 +67,11 @@ public class RelatedReviewRepository {
                 SELECT DISTINCT
                        r.review_id,
                        NULL AS block_id,
-                       NULL AS block_content
+                       NULL AS block_content,
+                       NULL AS album_id,
+                       NULL AS album_title,
+                       NULL AS concert_id,
+                       NULL AS concert_title
                 FROM reviews r
                 JOIN review_sessions rs
                     ON r.review_id = rs.review_id
@@ -75,7 +85,11 @@ public class RelatedReviewRepository {
             case ALBUM -> """
                 SELECT r.review_id,
                        NULL AS block_id,
-                       NULL AS block_content
+                       NULL AS block_content,
+                       NULL AS album_id,
+                       NULL AS album_title,
+                       NULL AS concert_id,
+                       NULL AS concert_title
                 FROM reviews r
                 WHERE r.album_id = :targetId
                   AND r.review_type = 'ALBUM'
@@ -85,7 +99,11 @@ public class RelatedReviewRepository {
             case SONG -> """
                 SELECT r.review_id,
                        NULL AS block_id,
-                       NULL AS block_content
+                       NULL AS block_content,
+                       NULL AS album_id,
+                       NULL AS album_title,
+                       NULL AS concert_id,
+                       NULL AS concert_title
                 FROM reviews r
                 WHERE r.song_id = :targetId
                   AND r.review_type = 'SONG'
@@ -102,13 +120,39 @@ public class RelatedReviewRepository {
                 && includeSongBlocks) {
 
             String blockSql = """
-                SELECT r.review_id,
-                       sr.block_id,
-                       sr.content AS block_content
+                SELECT
+                    r.review_id,
+                    sr.block_id,
+                    sr.content AS block_content,
+        
+                    r.album_id,
+                    a.name AS album_title,
+        
+                    c.concert_id,
+                    c.name AS concert_title
+        
                 FROM review_song_reviews sr
+        
                 JOIN reviews r
                     ON sr.review_id = r.review_id
+        
+                LEFT JOIN albums a
+                    ON r.album_id = a.album_id
+        
+                LEFT JOIN setlist_tracks st
+                    ON sr.setlist_track_id = st.setlist_track_id
+        
+                LEFT JOIN setlists s
+                    ON st.setlist_id = s.setlist_id
+        
+                LEFT JOIN concert_sessions cs
+                    ON s.session_id = cs.session_id
+        
+                LEFT JOIN concerts c
+                    ON cs.concert_id = c.concert_id
+        
                 WHERE sr.song_id = :targetId
+        
                   AND r.review_type IN ('CONCERT', 'ALBUM')
                 """;
 
@@ -126,17 +170,37 @@ public class RelatedReviewRepository {
 
     // SQL 결과를 Java 객체로 변환
     private List<Hit> queryHits(
+
             String sql,
+
             MapSqlParameterSource params
+
     ) {
 
         return jdbc.query(
+
                 sql,
+
                 params,
+
                 (rs, n) -> new Hit(
+
                         rs.getInt("review_id"),
+
                         rs.getString("block_id"),
-                        rs.getString("block_content")
+
+                        rs.getString("block_content"),
+
+                        rs.getString("album_id"),
+
+                        rs.getString("album_title"),
+
+                        rs.getObject(
+                                "concert_id",
+                                Integer.class
+                        ),
+
+                        rs.getString("concert_title")
                 )
         );
     }
