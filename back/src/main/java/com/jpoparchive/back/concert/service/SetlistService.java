@@ -27,10 +27,23 @@ public class SetlistService {
     public ConcertListResponse getArtistConcerts(
             String mbid,
             int page,
-            int limit
+            int limit,
+            String countryCode
     ) {
+        // 국가 코드 유무에 따라 조회 방식 선택
         SetlistResponse response =
-                setlistClient.getArtistSetlists(mbid, page);
+                countryCode == null || countryCode.isBlank()
+
+                        ? setlistClient.getArtistSetlists(
+                        mbid, page
+                )
+
+                        : setlistClient.searchSetlists(
+                        mbid,
+                        countryCode,
+                        null,
+                        page
+                );
 
         List<ConcertResponse> items = new ArrayList<>();
 

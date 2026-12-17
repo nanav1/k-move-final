@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Set;
 
+import java.util.Locale;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api")
@@ -29,17 +31,31 @@ public class SetlistController {
             @PathVariable String artistId,
             @RequestParam(defaultValue = "past") String period,
             @RequestParam(defaultValue = "20") int limit,
-            @RequestParam(defaultValue = "1") int page
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(required = false) String countryCode
     ) {
+
+        // 국가 코드 정규화
+        String country = countryCode == null
+                ? null
+                : countryCode.strip().toUpperCase(Locale.ROOT);
+
+        if (country != null && country.isBlank()) {
+            country = null;
+        }
+
+        // 조회 조건 검증
         if (!PERIODS.contains(period)
                 || limit < 1
                 || limit > 20
-                || page < 1) {
+                || page < 1
+                || (country != null
+                && !country.matches("[A-Z]{2}"))) {
 
             throw new BusinessException(ErrorCode.BAD_REQUEST);
         }
 
-        // TODO: 국내 예정 공연 DB 조회 연동
+        // TODO 국내 예정 공연 DB 조회 연동 해야함
         if ("upcoming".equals(period)) {
             return ApiResponse.success(
                     new ConcertListResponse(
@@ -55,7 +71,8 @@ public class SetlistController {
                 setlistService.getArtistConcerts(
                         artistId,
                         page,
-                        limit
+                        limit,
+                        country
                 )
         );
     }
