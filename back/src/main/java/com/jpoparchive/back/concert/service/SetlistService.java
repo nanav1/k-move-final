@@ -5,6 +5,10 @@ import com.jpoparchive.back.concert.dto.*;
 
 import org.springframework.stereotype.Service;
 
+import com.jpoparchive.back.concert.repository.ExternalConcertImportRepository;
+
+import java.util.Optional;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -14,12 +18,21 @@ import java.util.List;
 public class SetlistService {
 
     private final SetlistClient setlistClient;
+    private final ExternalConcertImportRepository importRepository;
+    private final StoredConcertService storedConcertService;
 
     private static final DateTimeFormatter DATE_FORMATTER =
             DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
-    public SetlistService(SetlistClient setlistClient) {
+    public SetlistService(
+            SetlistClient setlistClient,
+            ExternalConcertImportRepository importRepository,
+            StoredConcertService storedConcertService
+    ) {
+
         this.setlistClient = setlistClient;
+        this.importRepository = importRepository;
+        this.storedConcertService = storedConcertService;
     }
 
 
@@ -79,10 +92,32 @@ public class SetlistService {
     public ConcertDetailResponse getExternalConcertDetail(
             String setlistId
     ) {
+
+        // 1. 기존 DB 등록 여부 확인
+        Optional<ExternalConcertImportResponse> imported =
+                importRepository.findImportedConcert(
+                        setlistId
+                );
+
+
+        // 2. 등록된 공연은 DB에서 조회
+        if (imported.isPresent()) {
+
+            return storedConcertService.getConcertDetail(
+                    imported.get()
+                            .concertId()
+                            .longValue()
+            );
+        }
+
+
+        // 3. 미등록 공연은 외부 API 조회
         SetlistResponse.Setlist setlist =
                 setlistClient.getSetlist(setlistId);
 
+
         ConcertResponse concert = toConcert(setlist);
+
 
         // 외부 공연은 setlistId를 회차 식별자로 사용
         ConcertSessionResponse session =
@@ -95,9 +130,11 @@ public class SetlistService {
                         concert.status()
                 );
 
+
         // 세트리스트 연주곡 변환
         List<SetlistSongResponse> songs =
                 toSongs(setlist);
+
 
         ConcertSetlistResponse concertSetlist =
                 new ConcertSetlistResponse(
@@ -108,6 +145,7 @@ public class SetlistService {
                                 : "AVAILABLE",
                         songs
                 );
+
 
         return new ConcertDetailResponse(
                 concert,
@@ -121,7 +159,7 @@ public class SetlistService {
 
 
     // 외부 공연 정보를 내부 응답 DTO로 변환
-    private ConcertResponse toConcert(
+    ConcertResponse toConcert(
             SetlistResponse.Setlist setlist
     ) {
         String artistId = setlist.artist().mbid();
@@ -206,8 +244,9 @@ public class SetlistService {
 
                 songs.add(
                         new SetlistSongResponse(
+                                null,       // DB 세트리스트 곡 ID
                                 position++,
-                                null,
+                                null,       // MusicBrainz Recording MBID
                                 song.name(),
                                 song.info(),
                                 concertSet.encore(),

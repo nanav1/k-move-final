@@ -118,3 +118,16 @@ export async function getArtistConcerts(
 
     return response.data;
 }
+
+
+// 외부 공연 DB 등록
+export async function importExternalConcert(setlistId) {
+
+    const response = await api.post(
+
+        `/concerts/external/${encodeURIComponent(setlistId)}/import`
+
+    );
+
+    return response.data;
+}

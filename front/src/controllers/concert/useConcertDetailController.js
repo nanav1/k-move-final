@@ -1,6 +1,10 @@
 
-import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import {
+    useParams,
+    useNavigate,
+    useLocation
+} from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 
 import {
@@ -8,7 +12,8 @@ import {
     getSessionSetlist,
     getApiSessionSetlist,
     getApiConcertReviews,
-    canWriteReview
+    canWriteReview,
+    importExternalConcert
 } from "../../models/concert/concertModel";
 
 
@@ -18,6 +23,10 @@ const SETLIST_SIZE = 5;
 
 // SCR-007 공연 상세 화면 Controller
 export function useConcertDetailController() {
+
+
+    const navigate = useNavigate();
+    const location = useLocation();
 
     // URL에서 공연 ID 및 외부 세트리스트 ID 가져오기
     const { concertId, setlistId } = useParams();
@@ -86,6 +95,12 @@ export function useConcertDetailController() {
         isLoggedIn ? "mine" : "others"
     );
 
+        // 외부 공연 등록 상태
+    const [importing, setImporting] = useState(false);
+    const [importError, setImportError] = useState("");
+
+    const importRequestRef = useRef(null);
+
 
     
     // 테스트 및 API 연동 상태
@@ -117,6 +132,19 @@ export function useConcertDetailController() {
         setReviews([]);
     }
 
+
+    // 다른 공연으로 이동하거나 회원이 변경되면
+    // 이전 공연 등록 요청의 화면 처리 무효화
+    useEffect(() => {
+
+        setImporting(false);
+        setImportError("");
+
+        return () => {
+            importRequestRef.current = null;
+        };
+
+    }, [detailId, memberId]);
 
     
     // 공연 상세 정보 조회
@@ -491,18 +519,134 @@ export function useConcertDetailController() {
     }
 
 
-    
-    // 공연 후기 작성 가능 여부
-    
+    // 내부 DB 공연 여부
+    const storedConcert =
+        dbConcertId != null &&
+        dbSessionId != null;
 
+
+    // 등록 가능한 외부 공연 여부
+    const importableConcert =
+        external &&
+        !!setlistId &&
+        selectedSession?.status === "ENDED";
+
+
+    // 공연 후기 작성 가능 여부
     const reviewAvailable =
         !preview &&
         !pending &&
         !loading &&
-        dbConcertId != null &&
-        dbSessionId != null &&
-        canWriteReview(selectedSession);
+        !error &&
+        canWriteReview(selectedSession) &&
+        (
+            storedConcert ||
+            importableConcert
+        );
 
+
+    // 공연 후기 작성 화면 이동
+    async function writeReview() {
+
+        // 후기 작성 가능 여부 확인
+        if (!reviewAvailable || authLoading) {
+            return;
+        }
+
+
+        // 중복 요청 방지
+        if (importRequestRef.current != null) {
+            return;
+        }
+
+
+        // 비회원은 로그인 화면으로 이동
+        if (!isLoggedIn) {
+
+            navigate("/login", {
+                state: {
+                    from: location
+                }
+            });
+
+            return;
+        }
+
+
+        // 기존 등록 오류 초기화
+        setImportError("");
+
+
+        // 1. 이미 DB에 등록된 공연
+        if (storedConcert) {
+
+            navigate(
+                `/reviews/concert/write` +
+                `?concertId=${dbConcertId}` +
+                `&sessionId=${dbSessionId}`
+            );
+
+            return;
+        }
+
+
+        // 2. 아직 등록되지 않은 외부 공연
+        if (!importableConcert) {
+            return;
+        }
+
+
+        // 현재 등록 요청 식별
+        const request = {};
+
+        importRequestRef.current = request;
+
+        setImporting(true);
+
+
+        try {
+
+            // 외부 공연 DB 등록
+            const result =
+                await importExternalConcert(setlistId);
+
+
+            // 페이지 이동 등으로 무효화된 요청
+            if (importRequestRef.current !== request) {
+                return;
+            }
+
+
+            // 등록된 내부 식별자로 후기 작성 화면 이동
+            navigate(
+                `/reviews/concert/write` +
+                `?concertId=${result.concertId}` +
+                `&sessionId=${result.sessionId}`
+            );
+
+
+        } catch (err) {
+
+            if (importRequestRef.current === request) {
+
+                setImportError(
+                    err.response?.data?.message ||
+                    err.message ||
+                    "공연 정보를 등록하지 못했습니다."
+                );
+            }
+
+
+        } finally {
+
+            if (importRequestRef.current === request) {
+
+                importRequestRef.current = null;
+
+                setImporting(false);
+            }
+        }
+    }
 
     // 종료된 공연 또는 종료된 회차 존재 여부
     const hasEndedSession = sessions.some(session =>
@@ -662,6 +806,11 @@ export function useConcertDetailController() {
         setTab,
         reviewAvailable,
         endedConcert,
+
+        // 외부 공연 등록 및 후기 작성
+        importing,
+        importError,
+        writeReview,
 
         // 회원 정보
         isLoggedIn,

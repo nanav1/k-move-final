@@ -1,7 +1,8 @@
 
 import "./Concert.css";
 
-import { useConcertDetailController } from "../../controllers/concert/useConcertDetailController";
+import { useConcertDetailController } from
+    "../../controllers/concert/useConcertDetailController";
 
 import ConcertCard from "../../components/music/ConcertCard";
 import TicketCard from "../../components/concert/TicketCard";
@@ -26,17 +27,13 @@ export default function ConcertDetailPage({
                 message="관리자 공연 관리 기능을 준비 중입니다."
             />
         );
-
     }
 
     return <ConcertDetailView />;
 }
 
 
-
 // 공연 상세 화면
-
-
 function ConcertDetailView() {
 
     const {
@@ -55,12 +52,8 @@ function ConcertDetailView() {
         selectedSessionId,
         changeSession,
 
-        // 국내 및 외부 공연 식별자
-        dbConcertId,
-        dbSessionId,
-        sessionKey,
+        // 외부 공연 여부
         external,
-        setlistId,
 
         // 세트리스트
         setlist,
@@ -79,6 +72,11 @@ function ConcertDetailView() {
         reviewAvailable,
         endedConcert,
 
+        // 외부 공연 등록 및 후기 작성
+        importing,
+        importError,
+        writeReview,
+
         // 회원 정보
         isLoggedIn,
         authLoading,
@@ -93,10 +91,7 @@ function ConcertDetailView() {
     } = useConcertDetailController();
 
 
-    
     // 공연 상세 조회 상태
-    
-
     const detailLoading =
         authLoading || loading;
 
@@ -123,19 +118,21 @@ function ConcertDetailView() {
             )}
 
 
-            {/* ========================================
-                1. 공연 기본 정보
-                API 조회 여부와 관계없이 표시
-                ======================================== */}
+            {/* 1. 공연 기본 정보 */}
 
             <ConcertCard
                 concert={detailReady ? concert : null}
                 detail={true}
             />
 
+
             {/* 외부 공연 정보 출처 */}
-            {detailReady && external && concert.sourceUrl && (
+            {detailReady &&
+                external &&
+                concert.sourceUrl && (
+
                 <div className="concert-source">
+
                     <a
                         href={concert.sourceUrl}
                         target="_blank"
@@ -143,7 +140,9 @@ function ConcertDetailView() {
                     >
                         공연 및 세트리스트 정보 제공: setlist.fm
                     </a>
+
                 </div>
+
             )}
 
 
@@ -168,10 +167,7 @@ function ConcertDetailView() {
             )}
 
 
-            {/* ========================================
-                2. 예매 정보
-                API 조회 여부와 관계없이 표시
-                ======================================== */}
+            {/* 2. 예매 정보 */}
 
             <section className="concert-ticket-section">
 
@@ -191,7 +187,6 @@ function ConcertDetailView() {
                             </tr>
 
                         </thead>
-
 
                         <tbody>
 
@@ -253,10 +248,7 @@ function ConcertDetailView() {
             </section>
 
 
-            {/* ========================================
-                3. 세트리스트
-                API 조회 여부와 관계없이 표시
-                ======================================== */}
+            {/* 3. 세트리스트 */}
 
             <SetlistSection
 
@@ -294,25 +286,9 @@ function ConcertDetailView() {
             />
 
 
-            {/* ========================================
-                4. 공연 후기
-                API 조회 여부와 관계없이 표시
-                ======================================== */}
+            {/* 4. 공연 후기 */}
 
             <ConcertReviewSection
-
-                // 실제 DB 식별자
-                concertId={
-                    detailReady ? dbConcertId : null
-                }
-                selectedSessionId={
-                    detailReady ? dbSessionId : null
-                }
-
-                // 외부 공연 식별자
-                external={external}
-                setlistId={setlistId}
-                sessionKey={sessionKey}
 
                 // 공연 후기 목록
                 reviews={detailReady ? reviews : []}
@@ -345,6 +321,11 @@ function ConcertDetailView() {
                 reviewAvailable={
                     detailReady && reviewAvailable
                 }
+
+                // 외부 공연 등록 및 후기 작성
+                importing={importing}
+                importError={importError}
+                writeReview={writeReview}
 
                 // 개발 환경 테스트 여부
                 preview={preview}

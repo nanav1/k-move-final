@@ -1,10 +1,10 @@
-
 import {
     getArtistConcerts as fetchArtistConcerts,
     getConcertDetail as fetchConcertDetail,
     getExternalConcertDetail as fetchExternalConcertDetail,
     getSessionSetlist as fetchSessionSetlist,
-    getConcertReviews as fetchConcertReviews
+    getConcertReviews as fetchConcertReviews,
+    importExternalConcert as requestExternalConcertImport
 } from "../../api/concertApi";
 
 
@@ -575,4 +575,64 @@ export async function getApiArtistConcerts(
     }
 
     return response.data.items;
+}
+
+// 외부 공연 DB 등록
+
+export async function importExternalConcert(setlistId) {
+
+    // 외부 공연 식별자 검증
+    if (
+        typeof setlistId !== "string" ||
+        !setlistId.trim() ||
+        setlistId.length > 100
+    ) {
+
+        throw new Error(
+            "올바르지 않은 외부 공연 식별자입니다."
+        );
+    }
+
+
+    // 외부 공연 등록 API 요청
+    const response =
+        await requestExternalConcertImport(setlistId);
+
+
+    // API 응답 실패 처리
+    if (!response.success) {
+
+        throw new Error(
+            response.message ||
+            "공연 정보를 등록하지 못했습니다."
+        );
+    }
+
+
+    const data = response.data;
+
+
+    // 응답 데이터 검증
+    if (
+        !Number.isInteger(data?.concertId) ||
+        data.concertId <= 0 ||
+
+        !Number.isInteger(data?.sessionId) ||
+        data.sessionId <= 0 ||
+
+        data.setlistId !== setlistId
+    ) {
+
+        throw new Error(
+            "공연 등록 정보 형식이 올바르지 않습니다."
+        );
+    }
+
+
+    // 등록된 공연 식별자 반환
+    return {
+        concertId: data.concertId,
+        sessionId: data.sessionId,
+        setlistId: data.setlistId
+    };
 }

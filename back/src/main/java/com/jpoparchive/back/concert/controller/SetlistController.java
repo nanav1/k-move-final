@@ -15,12 +15,24 @@ import java.util.Set;
 
 import java.util.Locale;
 
+import com.jpoparchive.back.concert.dto.ExternalConcertImportResponse;
+import com.jpoparchive.back.concert.service.ExternalConcertImportService;
+
+import com.jpoparchive.back.member.security.MemberPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.jpoparchive.back.concert.service.StoredConcertService;
+
+import com.jpoparchive.back.concert.dto.ConcertSetlistResponse;
+
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api")
 public class SetlistController {
 
     private final SetlistService setlistService;
+    private final ExternalConcertImportService externalConcertImportService;
+    private final StoredConcertService storedConcertService;
 
     private static final Set<String> PERIODS =
             Set.of("upcoming", "past");
@@ -84,6 +96,63 @@ public class SetlistController {
     ) {
         return ApiResponse.success(
                 setlistService.getExternalConcertDetail(setlistId)
+        );
+    }
+
+    // 외부 공연 DB 등록
+    @PostMapping("/concerts/external/{setlistId}/import")
+    public ApiResponse<ExternalConcertImportResponse> importExternalConcert(
+
+            @AuthenticationPrincipal MemberPrincipal principal,
+
+            @PathVariable String setlistId
+    ) {
+
+        // 로그인 회원 확인
+        if (principal == null) {
+
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED
+            );
+        }
+
+        return ApiResponse.success(
+                externalConcertImportService.importConcert(
+                        setlistId
+                )
+        );
+    }
+
+    // DB 공연 상세 조회
+    @GetMapping("/concerts/{concertId:[0-9]+}")
+    public ApiResponse<ConcertDetailResponse> getConcertDetail(
+            @PathVariable Long concertId
+    ) {
+
+        return ApiResponse.success(
+                storedConcertService.getConcertDetail(
+                        concertId
+                )
+        );
+    }
+
+    // DB 공연 회차별 세트리스트 조회
+    @GetMapping(
+            "/concerts/{concertId:[0-9]+}"
+                    + "/sessions/{sessionId:[0-9]+}/setlist"
+    )
+    public ApiResponse<ConcertSetlistResponse> getSessionSetlist(
+
+            @PathVariable Long concertId,
+
+            @PathVariable Long sessionId
+    ) {
+
+        return ApiResponse.success(
+                storedConcertService.getSessionSetlist(
+                        concertId,
+                        sessionId
+                )
         );
     }
 }

@@ -69,4 +69,61 @@ public class LuceneQueryBuilder {
         return keyword.replace("\\", "\\\\")
                 .replace("\"", "\\\"");
     }
+
+    // 아티스트 MBID 기반 여러 곡 일괄 검색
+    public String buildRecordingBatchQuery(
+            Set<String> titles,
+            String artistId
+    ) {
+
+        if (titles == null
+                || titles.isEmpty()
+                || artistId == null
+                || artistId.isBlank()) {
+
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST
+            );
+        }
+
+
+        Set<String> conditions =
+                new TreeSet<>();
+
+
+        // 곡 제목별 검색 조건 생성
+        for (String title : titles) {
+
+            if (title == null || title.isBlank()) {
+
+                continue;
+            }
+
+            conditions.add(
+                    "recording:\""
+                            + escape(title)
+                            + "\""
+            );
+        }
+
+
+        if (conditions.isEmpty()) {
+
+            throw new BusinessException(
+                    ErrorCode.BAD_REQUEST
+            );
+        }
+
+
+        // 모든 곡명 OR 검색 및 아티스트 MBID 조건
+        return "("
+
+                + String.join(" OR ", conditions)
+
+                + ") AND arid:\""
+
+                + escape(artistId)
+
+                + "\"";
+    }
 }
