@@ -67,6 +67,7 @@ export default function ReviewDetailPage() {
 
         // 좋아요
         likeLoading,
+        likeError,
         handleToggleLike,
 
         moveToEdit,
@@ -346,6 +347,16 @@ export default function ReviewDetailPage() {
                     </span>
 
                 </div>
+
+                {/* 좋아요 처리 오류 */}
+                {likeError && (
+                    <p
+                        className="review-detail-error"
+                        role="alert"
+                    >
+                        {likeError}
+                    </p>
+                )}
 
             </article>
 

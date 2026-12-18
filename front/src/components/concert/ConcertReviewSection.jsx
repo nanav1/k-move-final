@@ -1,6 +1,4 @@
 
-import { Link, useLocation } from "react-router-dom";
-
 import ReviewCard from "../music/ReviewCard";
 import EmptyState from "../EmptyState";
 import Loading from "../Loading";
@@ -9,13 +7,6 @@ import ErrorMessage from "../ErrorMessage";
 
 // 공연 후기 영역 (SCR-007)
 export default function ConcertReviewSection({
-
-    // 공연 및 회차 식별자
-    concertId,
-    selectedSessionId,
-
-    // 외부 공연 여부
-    external = false,
 
     // 공연 후기 목록
     reviews = [],
@@ -32,6 +23,11 @@ export default function ConcertReviewSection({
     endedConcert = false,
     reviewAvailable,
 
+    // 외부 공연 등록 및 후기 작성
+    importing = false,
+    importError = "",
+    writeReview,
+
     // 조회 상태
     loading = false,
     error = "",
@@ -46,93 +42,65 @@ export default function ConcertReviewSection({
 
 }) {
 
-    const location = useLocation();
 
-
-    
-    // 후기 작성 화면 경로
-    
-
-    const writePath =
-        `/reviews/concert/write?concertId=${concertId}&sessionId=${selectedSessionId}`;
-
-
-    
-    // 후기 작성 가능 여부
-    
-
+    // 후기 작성 버튼 활성화 여부
     const canWrite =
-        concertId != null &&
-        selectedSessionId != null &&
         reviewAvailable &&
         !authLoading &&
         !preview &&
         !pending &&
-        !detailUnavailable;
+        !detailUnavailable &&
+        !importing &&
+        typeof writeReview === "function";
 
 
     return (
 
         <section className="concert-review-section">
 
-            {/* ========================================
-                1. 제목 및 후기 작성 버튼
-                항상 표시
-                ======================================== */}
+            {/* 1. 제목 및 후기 작성 버튼 */}
 
             <div className="review-section-header">
 
                 <h3>공연 후기</h3>
 
-                {canWrite ? (
+                <button
 
-                    <Link
+                    type="button"
 
-                        to={
-                            isLoggedIn
-                                ? writePath
-                                : "/login"
-                        }
+                    className="review-write-button"
 
-                        state={
-                            isLoggedIn
-                                ? undefined
-                                : { from: location }
-                        }
+                    disabled={!canWrite}
 
-                        className="review-write-button"
+                    aria-busy={importing}
 
-                    >
+                    onClick={writeReview}
 
-                        + 후기 작성
+                >
 
-                    </Link>
+                    + 후기 작성
 
-                ) : (
-
-                    <button
-
-                        type="button"
-
-                        className="review-write-button"
-
-                        disabled
-
-                    >
-
-                        + 후기 작성
-
-                    </button>
-
-                )}
+                </button>
 
             </div>
 
 
-            {/* ========================================
-                2. 후기 조회 탭
-                항상 표시
-                ======================================== */}
+            {/* 외부 공연 등록 실패 안내 */}
+            {importError && (
+
+                <p
+                    className="concert-import-error"
+                    role="alert"
+                >
+
+                    {importError}
+
+                </p>
+
+            )}
+
+
+            {/* 2. 후기 조회 탭 */}
 
             <div className="review-tabs">
 
@@ -178,10 +146,7 @@ export default function ConcertReviewSection({
             </div>
 
 
-            {/* ========================================
-                3. 후기 작성 제한 안내
-                공연 정보 확인 후 표시
-                ======================================== */}
+            {/* 3. 후기 작성 제한 안내 */}
 
             {!authLoading &&
                 !loading &&
@@ -192,21 +157,14 @@ export default function ConcertReviewSection({
 
                 <p className="concert-review-notice">
 
-                    {external && concertId == null
-
-                        ? "외부 공연의 후기 작성 기능은 준비 중입니다."
-
-                        : "후기를 작성할 수 있는 공연 회차가 없습니다."}
+                    후기를 작성할 수 있는 공연 회차가 없습니다.
 
                 </p>
 
             )}
 
 
-            {/* ========================================
-                4. 후기 목록
-                UI 유지 및 내부 데이터만 변경
-                ======================================== */}
+            {/* 4. 후기 목록 */}
 
             <div className="review-list">
 
@@ -228,11 +186,8 @@ export default function ConcertReviewSection({
 
                     // 공연 상세 API 조회 실패
                     <ErrorMessage
-
                         message="후기 정보를 불러올 수 없습니다."
-
                         onRetry={retry}
-
                     />
 
                 ) : pending ? (
@@ -253,11 +208,8 @@ export default function ConcertReviewSection({
 
                     // 후기 API 조회 실패
                     <ErrorMessage
-
                         message={error}
-
                         onRetry={retry}
-
                     />
 
                 ) : preview ? (

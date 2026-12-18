@@ -3,6 +3,9 @@ package com.jpoparchive.back.review.repository;
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
 
+import com.jpoparchive.back.concert.util.ConcertStatusResolver;
+import java.time.LocalDate;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -126,14 +129,20 @@ public class ReviewTargetRepository {
     ) {
 
         return jdbc.query("""
-                SELECT session_id, concert_date,
-                       start_time, status
-                FROM concert_sessions
-                WHERE concert_id = ?
-                ORDER BY concert_date,
-                         start_time, session_id
-                """,
+            SELECT session_id, concert_date,
+                   start_time, status
+            FROM concert_sessions
+            WHERE concert_id = ?
+            ORDER BY concert_date,
+                     start_time, session_id
+            """,
                 (rs, n) -> {
+
+                    LocalDate concertDate =
+                            rs.getObject(
+                                    "concert_date",
+                                    LocalDate.class
+                            );
 
                     String date =
                             rs.getString("concert_date");
@@ -141,13 +150,20 @@ public class ReviewTargetRepository {
                     String time =
                             rs.getString("start_time");
 
+                    String status =
+                            ConcertStatusResolver.resolveConcert(
+                                    rs.getString("status"),
+                                    concertDate,
+                                    concertDate
+                            );
+
                     return new SessionInfo(
                             rs.getInt("session_id"),
                             time == null
                                     ? date
                                     : date + "T" + time,
                             n + 1,
-                            rs.getString("status"),
+                            status,
                             true
                     );
                 },

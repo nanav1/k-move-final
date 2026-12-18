@@ -26,4 +26,38 @@ public class AsyncConfig {
 
         return executor;
     }
+
+    // 세트리스트 곡 매칭 전용 실행기
+    @Bean("setlistMatchingExecutor")
+    public Executor setlistMatchingExecutor() {
+
+        ThreadPoolTaskExecutor executor =
+                new ThreadPoolTaskExecutor();
+
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setQueueCapacity(20);
+        executor.setThreadNamePrefix("setlist-matching-");
+
+        executor.initialize();
+
+        return executor;
+    }
+
+    // 공연 크롤링 전용 실행기
+    @Bean("concertCollectionExecutor")
+    public Executor concertCollectionExecutor() {
+
+        ThreadPoolTaskExecutor executor =
+                new ThreadPoolTaskExecutor();
+
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(1);
+        executor.setQueueCapacity(0);
+        executor.setThreadNamePrefix("concert-collection-");
+
+        executor.initialize();
+
+        return executor;
+    }
 }

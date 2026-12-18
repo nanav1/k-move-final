@@ -10,6 +10,7 @@ import com.jpoparchive.back.member.security.MemberPrincipal;
 
 import com.jpoparchive.back.review.dto.ReviewRequest;
 import com.jpoparchive.back.review.dto.ReviewResponse;
+import com.jpoparchive.back.review.dto.CommunityResponse;
 
 import com.jpoparchive.back.review.entity.Review;
 import com.jpoparchive.back.review.entity.ReviewType;
@@ -17,13 +18,13 @@ import com.jpoparchive.back.review.entity.ReviewType;
 import com.jpoparchive.back.review.repository.ReviewRepository;
 import com.jpoparchive.back.review.repository.ReviewTargetRepository;
 
+import com.jpoparchive.back.music.service.AlbumService;
+import com.jpoparchive.back.music.service.SongService;
+
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import com.jpoparchive.back.music.service.AlbumService;
-import com.jpoparchive.back.music.service.SongService;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
@@ -32,7 +33,6 @@ import java.util.Set;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 
-import com.jpoparchive.back.review.dto.CommunityResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +44,7 @@ public class ReviewService {
     private final CommunityService communityService;
 
     private final ReviewPhotoService reviewPhotoService;
+    private final ReviewSongReviewService reviewSongReviewService;
 
     private final AlbumService albumService;
     private final SongService songService;
@@ -91,8 +92,11 @@ public class ReviewService {
                     sessions
             );
 
-            // DB 저장
-            reviewRepository.save(review);
+            // 후기 저장 및 식별자 확보
+            reviewRepository.saveAndFlush(review);
+
+            // 곡별 감상 동기화
+            reviewSongReviewService.sync(review);
 
             // 이미지 정보 동기화
             reviewPhotoService.sync(review);
@@ -197,10 +201,13 @@ public class ReviewService {
                 sessions
         );
 
-        // DB 저장
-        reviewRepository.save(review);
+        // 후기 저장
+        reviewRepository.saveAndFlush(review);
 
-        // 이미지정보 동기화
+        // 곡별 감상 동기화
+        reviewSongReviewService.sync(review);
+
+        // 이미지 정보 동기화
         reviewPhotoService.sync(review);
 
         return toResponse(review, principal);
@@ -223,12 +230,16 @@ public class ReviewService {
         // 작성자 본인 확인
         requireOwner(review, principal);
 
+        // 곡별 감상 삭제
+        reviewSongReviewService.deleteAll(review);
+
         // 첨부 이미지 삭제 예약
         reviewPhotoService.deleteAll(review);
 
         // 후기 삭제
         reviewRepository.delete(review);
     }
+
 
     // 후기 작성 대상 음악 데이터 확보
     private void ensureMusicTarget(ReviewRequest request) {
@@ -280,6 +291,7 @@ public class ReviewService {
         }
     }
 
+
     // 기록 유형별 대상 검증
     private Set<Integer> validateTarget(
             ReviewRequest request,
@@ -321,14 +333,16 @@ public class ReviewService {
                         targetRepository.getSessions(
                                 request.concertId());
 
-                // 동일 공연에 속한 회차만 허용
+                // 동일 공연에 속한 종료 회차만 허용
                 for (Integer sessionId : sessions) {
 
                     boolean valid = availableSessions
                             .stream()
                             .anyMatch(session ->
                                     session.sessionId()
-                                            .equals(sessionId));
+                                            .equals(sessionId)
+                                            && "ENDED".equals(
+                                            session.status()));
 
                     if (!valid) {
                         throw new BusinessException(
@@ -438,20 +452,15 @@ public class ReviewService {
         // 댓글 및 좋아요 정보 조회
         CommunityResponse.Engagement engagement =
                 communityService.getEngagement(
-
                         review,
-
                         principal
                 );
 
         return new ReviewResponse(
 
                 ReviewResponse.ReviewInfo.from(
-
                         review,
-
                         isOwner(review, principal),
-
                         engagement
                 ),
 
@@ -501,6 +510,17 @@ public class ReviewService {
                     ErrorCode.BAD_REQUEST);
         }
 
+        // 곡별 감상 블록 기본 구조 검증
+        if ("trackReview".equals(type)) {
+
+            if (!(node.get("attrs") instanceof Map<?, ?>)
+                    || !(node.get("content") instanceof List<?>)) {
+
+                throw new BusinessException(
+                        ErrorCode.BAD_REQUEST);
+            }
+        }
+
         boolean hasContent =
                 ("text".equals(type)
                         && node.get("text") instanceof String text
@@ -512,6 +532,7 @@ public class ReviewService {
         if (content != null) {
 
             if (!(content instanceof List<?> children)) {
+
                 throw new BusinessException(
                         ErrorCode.BAD_REQUEST);
             }
@@ -569,9 +590,13 @@ public class ReviewService {
 
 
     // 로그인 및 회원 상태 확인
-    private Member requireMember(MemberPrincipal principal) {
+    private Member requireMember(
+            MemberPrincipal principal
+    ) {
+
         return requireMember(principal, true);
     }
+
 
     // 회원 잠금 여부에 따른 로그인 및 회원 상태 확인
     private Member requireMember(
@@ -580,6 +605,7 @@ public class ReviewService {
     ) {
 
         if (principal == null) {
+
             throw new BusinessException(
                     ErrorCode.UNAUTHORIZED);
         }

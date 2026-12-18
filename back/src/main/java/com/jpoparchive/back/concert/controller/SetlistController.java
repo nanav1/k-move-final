@@ -3,17 +3,31 @@ package com.jpoparchive.back.concert.controller;
 import com.jpoparchive.back.common.exception.BusinessException;
 import com.jpoparchive.back.common.exception.ErrorCode;
 import com.jpoparchive.back.common.response.ApiResponse;
-import com.jpoparchive.back.concert.dto.ConcertDetailResponse;
+import com.jpoparchive.back.concert.dto.response.ConcertDetailResponse;
 import com.jpoparchive.back.concert.dto.ConcertListResponse;
 import com.jpoparchive.back.concert.service.SetlistService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import com.jpoparchive.back.concert.service.SetlistSongLinkService;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
 import java.util.Locale;
+
+import com.jpoparchive.back.concert.dto.ExternalConcertImportResponse;
+import com.jpoparchive.back.concert.service.ExternalConcertImportService;
+
+import com.jpoparchive.back.member.security.MemberPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import com.jpoparchive.back.concert.service.StoredConcertService;
+
+import com.jpoparchive.back.concert.service.ConcertQueryService;
+
+import com.jpoparchive.back.concert.dto.ConcertSetlistResponse;
+
 
 @RestController
 @RequiredArgsConstructor
@@ -21,6 +35,11 @@ import java.util.Locale;
 public class SetlistController {
 
     private final SetlistService setlistService;
+    private final ExternalConcertImportService externalConcertImportService;
+    private final StoredConcertService storedConcertService;
+    private final ConcertQueryService concertQueryService;
+
+    private final SetlistSongLinkService setlistSongLinkService;
 
     private static final Set<String> PERIODS =
             Set.of("upcoming", "past");
@@ -55,14 +74,15 @@ public class SetlistController {
             throw new BusinessException(ErrorCode.BAD_REQUEST);
         }
 
-        // TODO 국내 예정 공연 DB 조회 연동 해야함
+        // 국내 예정 공연 DB 조회
         if ("upcoming".equals(period)) {
+
             return ApiResponse.success(
-                    new ConcertListResponse(
-                            List.of(),
+                    concertQueryService.getUpcomingArtistConcerts(
+                            artistId,
                             page,
-                            0,
-                            false
+                            limit,
+                            country
                     )
             );
         }
@@ -84,6 +104,85 @@ public class SetlistController {
     ) {
         return ApiResponse.success(
                 setlistService.getExternalConcertDetail(setlistId)
+        );
+    }
+
+    // 외부 공연 DB 등록
+    @PostMapping("/concerts/external/{setlistId}/import")
+    public ApiResponse<ExternalConcertImportResponse> importExternalConcert(
+
+            @AuthenticationPrincipal MemberPrincipal principal,
+
+            @PathVariable String setlistId
+    ) {
+
+        // 로그인 회원 확인
+        if (principal == null) {
+
+            throw new BusinessException(
+                    ErrorCode.UNAUTHORIZED
+            );
+        }
+
+        return ApiResponse.success(
+                externalConcertImportService.importConcert(
+                        setlistId
+                )
+        );
+    }
+
+
+    // DB 공연 회차별 세트리스트 조회
+    @GetMapping(
+            "/concerts/{concertId:[0-9]+}"
+                    + "/sessions/{sessionId:[0-9]+}/setlist"
+    )
+    public ApiResponse<ConcertSetlistResponse> getSessionSetlist(
+
+            @PathVariable Long concertId,
+
+            @PathVariable Long sessionId
+    ) {
+
+        return ApiResponse.success(
+                storedConcertService.getSessionSetlist(
+                        concertId,
+                        sessionId
+                )
+        );
+    }
+
+    // 세트리스트 개별 곡 MBID 조회
+    @GetMapping("/concerts/songs/resolve")
+    public ApiResponse<Map<String, String>> resolveSong(
+
+            @RequestParam String title,
+            @RequestParam String artistId,
+            @RequestParam String artistName
+
+    ) {
+
+        if (title.isBlank()
+                || title.length() > 500
+                || artistName.isBlank()
+                || artistName.length() > 200
+                || !artistId.matches(
+                "(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+        )) {
+
+            throw new BusinessException(ErrorCode.BAD_REQUEST);
+        }
+
+        String songId = setlistSongLinkService.resolveSong(
+                title,
+                artistId.toLowerCase(Locale.ROOT),
+                artistName
+        );
+
+        return ApiResponse.success(
+                songId == null
+                        ? Map.of()
+                        : Map.of("songId", songId)
         );
     }
 }

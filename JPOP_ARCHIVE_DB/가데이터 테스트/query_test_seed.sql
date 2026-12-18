@@ -27,35 +27,35 @@ INSERT INTO album_releases (release_id,album_id,release_date,release_country) VA
 INSERT INTO album_tracks (track_id,release_id,song_id,title,disc_no,track_position,track_number,duration_ms) VALUES ('T001','R001','S001','Lemon',1,1,'1',240000),('T002','R001',NULL,'미매칭 수록곡',1,2,'2',200000);
 INSERT INTO search_assist_names (target_type,original_name,korean_name,search_name,alias_name) VALUES ('ARTIST','YOASOBI','요아소비','요아소비','ヨアソビ');
 INSERT INTO concerts (concert_id,name,period_start,period_end,venue_name,status,protected_fields) VALUES
-(5,'종료 공연',@d-INTERVAL 10 DAY,@d-INTERVAL 9 DAY,'테스트홀','COMPLETED',JSON_OBJECT()),
-(10,'관심 아티스트 공연',@d+INTERVAL 2 DAY,@d+INTERVAL 2 DAY,'테스트홀','SCHEDULED',JSON_OBJECT()),
-(11,'다른 아티스트 공연',@d+INTERVAL 3 DAY,@d+INTERVAL 3 DAY,'테스트홀','SCHEDULED',JSON_OBJECT()),
-(12,'가장 가까운 비관심 공연',@d+INTERVAL 1 DAY,@d+INTERVAL 1 DAY,'테스트홀','SCHEDULED',JSON_OBJECT()),
-(13,'취소 공연',@d+INTERVAL 4 DAY,@d+INTERVAL 4 DAY,'테스트홀','CANCELLED',JSON_OBJECT()),
-(14,'미연계 공연',@d+INTERVAL 5 DAY,@d+INTERVAL 5 DAY,'테스트홀','SCHEDULED',JSON_OBJECT()),
-(15,'다른 아티스트 종료 공연',@d-INTERVAL 5 DAY,@d-INTERVAL 5 DAY,'테스트홀','COMPLETED',JSON_OBJECT()),
-(16,'부분 연계 공연',@d+INTERVAL 6 DAY,@d+INTERVAL 6 DAY,'테스트홀','SCHEDULED',JSON_OBJECT());
+(5,'종료 공연',@d-INTERVAL 10 DAY,@d-INTERVAL 9 DAY,'테스트홀','COMPLETED',JSON_ARRAY()),
+(10,'관심 아티스트 공연',@d+INTERVAL 2 DAY,@d+INTERVAL 2 DAY,'테스트홀','SCHEDULED',JSON_ARRAY()),
+(11,'다른 아티스트 공연',@d+INTERVAL 3 DAY,@d+INTERVAL 3 DAY,'테스트홀','SCHEDULED',JSON_ARRAY()),
+(12,'가장 가까운 비관심 공연',@d+INTERVAL 1 DAY,@d+INTERVAL 1 DAY,'테스트홀','SCHEDULED',JSON_ARRAY()),
+(13,'취소 공연',@d+INTERVAL 4 DAY,@d+INTERVAL 4 DAY,'테스트홀','CANCELLED',JSON_ARRAY()),
+(14,'미연계 공연',@d+INTERVAL 5 DAY,@d+INTERVAL 5 DAY,'테스트홀','SCHEDULED',JSON_ARRAY()),
+(15,'다른 아티스트 종료 공연',@d-INTERVAL 5 DAY,@d-INTERVAL 5 DAY,'테스트홀','COMPLETED',JSON_ARRAY()),
+(16,'부분 연계 공연',@d+INTERVAL 6 DAY,@d+INTERVAL 6 DAY,'테스트홀','SCHEDULED',JSON_ARRAY());
 INSERT INTO concert_artists (concert_id,artist_id,artist_name,link_status) VALUES
 (5,'A001','Ado','LINKED'),(10,'A001','Ado','LINKED'),(11,'A02401','YOASOBI','LINKED'),(12,'A02501','Test Artist','LINKED'),(13,'A001','Ado','LINKED'),(14,NULL,'미등록 아티스트','UNLINKED'),(15,'A02401','YOASOBI','LINKED'),(16,'A001','Ado','LINKED'),(16,NULL,'미등록 게스트','UNLINKED');
 INSERT INTO concert_sessions (session_id,concert_id,concert_date,start_time,end_at,status,protected_fields) VALUES
-(5,5,@d-INTERVAL 10 DAY,'18:00:00',TIMESTAMP(@d-INTERVAL 10 DAY,'21:00:00'),'COMPLETED',JSON_OBJECT()),
-(6,5,@d-INTERVAL 9 DAY,'18:00:00',TIMESTAMP(@d-INTERVAL 9 DAY,'21:00:00'),'COMPLETED',JSON_OBJECT()),
-(10,10,@d+INTERVAL 2 DAY,'18:00:00',NULL,'SCHEDULED',JSON_OBJECT()),
-(11,11,@d+INTERVAL 3 DAY,'18:00:00',NULL,'SCHEDULED',JSON_OBJECT()),
-(12,12,@d+INTERVAL 1 DAY,'18:00:00',NULL,'SCHEDULED',JSON_OBJECT()),
-(13,13,@d+INTERVAL 4 DAY,'18:00:00',NULL,'CANCELLED',JSON_OBJECT()),
-(14,14,@d+INTERVAL 5 DAY,'18:00:00',NULL,'SCHEDULED',JSON_OBJECT()),
-(15,15,@d-INTERVAL 5 DAY,'18:00:00',TIMESTAMP(@d-INTERVAL 5 DAY,'21:00:00'),'COMPLETED',JSON_OBJECT()),
-(16,16,@d+INTERVAL 6 DAY,'18:00:00',NULL,'SCHEDULED',JSON_OBJECT());
+(5,5,@d-INTERVAL 10 DAY,'18:00:00',TIMESTAMP(@d-INTERVAL 10 DAY,'21:00:00'),'COMPLETED',JSON_ARRAY()),
+(6,5,@d-INTERVAL 9 DAY,'18:00:00',TIMESTAMP(@d-INTERVAL 9 DAY,'21:00:00'),'COMPLETED',JSON_ARRAY()),
+(10,10,@d+INTERVAL 2 DAY,'18:00:00',NULL,'SCHEDULED',JSON_ARRAY()),
+(11,11,@d+INTERVAL 3 DAY,'18:00:00',NULL,'SCHEDULED',JSON_ARRAY()),
+(12,12,@d+INTERVAL 1 DAY,'18:00:00',NULL,'SCHEDULED',JSON_ARRAY()),
+(13,13,@d+INTERVAL 4 DAY,'18:00:00',NULL,'CANCELLED',JSON_ARRAY()),
+(14,14,@d+INTERVAL 5 DAY,'18:00:00',NULL,'SCHEDULED',JSON_ARRAY()),
+(15,15,@d-INTERVAL 5 DAY,'18:00:00',TIMESTAMP(@d-INTERVAL 5 DAY,'21:00:00'),'COMPLETED',JSON_ARRAY()),
+(16,16,@d+INTERVAL 6 DAY,'18:00:00',NULL,'SCHEDULED',JSON_ARRAY());
 INSERT INTO concert_sources (concert_id,source_name,external_notice_id,original_url,first_collected_at,last_collected_at) VALUES (5,'TEST','TEST-5','https://example.invalid/concert/5',NOW(),NOW());
 INSERT INTO ticket_sales (ticket_sale_id,concert_id,session_id,sale_type,start_at,end_at,vendor,sale_url,status,prices,protected_fields) VALUES
-(5,5,5,'GENERAL',NOW()-INTERVAL 20 DAY,NOW()-INTERVAL 15 DAY,'TEST','https://example.invalid/ticket/5','COMPLETED',JSON_ARRAY(JSON_OBJECT('seat','A','price',100000)),JSON_OBJECT()),
-(10,10,10,'GENERAL',NOW()+INTERVAL 1 DAY,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_OBJECT()),
-(11,11,11,'GENERAL',NOW()+INTERVAL 2 DAY,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_OBJECT()),
-(12,12,12,'GENERAL',NOW()+INTERVAL 1 HOUR,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_OBJECT()),
-(13,13,13,'GENERAL',NOW()+INTERVAL 3 DAY,NULL,'TEST',NULL,'CANCELLED',JSON_ARRAY(),JSON_OBJECT()),
-(14,14,14,'GENERAL',NOW()+INTERVAL 4 DAY,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_OBJECT()),
-(16,16,NULL,'GENERAL',NOW()+INTERVAL 5 DAY,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_OBJECT());
+(5,5,5,'GENERAL',NOW()-INTERVAL 20 DAY,NOW()-INTERVAL 15 DAY,'TEST','https://example.invalid/ticket/5','COMPLETED',JSON_ARRAY(JSON_OBJECT('seat','A','price',100000)),JSON_ARRAY()),
+(10,10,10,'GENERAL',NOW()+INTERVAL 1 DAY,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_ARRAY()),
+(11,11,11,'GENERAL',NOW()+INTERVAL 2 DAY,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_ARRAY()),
+(12,12,12,'GENERAL',NOW()+INTERVAL 1 HOUR,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_ARRAY()),
+(13,13,13,'GENERAL',NOW()+INTERVAL 3 DAY,NULL,'TEST',NULL,'CANCELLED',JSON_ARRAY(),JSON_ARRAY()),
+(14,14,14,'GENERAL',NOW()+INTERVAL 4 DAY,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_ARRAY()),
+(16,16,NULL,'GENERAL',NOW()+INTERVAL 5 DAY,NULL,'TEST',NULL,'SCHEDULED',JSON_ARRAY(),JSON_ARRAY());
 INSERT INTO setlists (setlist_id,session_id,artist_id,version_id,source_url,sections) VALUES ('SL005',5,'A001','V1','https://example.invalid/setlist/5',JSON_ARRAY(JSON_OBJECT('name','Main')));
 INSERT INTO setlist_tracks (setlist_track_id,setlist_id,section_order,play_order,original_title,song_id,matching_artist_id) VALUES (51,'SL005',1,1,'Lemon','S001','A001'),(52,'SL005',1,2,'미매칭 연주곡',NULL,NULL);
 INSERT INTO reviews (review_id,member_id,review_type,album_id,release_id,song_id,title,body_json,is_public,created_at,updated_at) VALUES

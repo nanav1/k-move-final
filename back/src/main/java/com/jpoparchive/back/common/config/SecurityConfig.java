@@ -77,7 +77,10 @@ public class SecurityConfig {
 
             auth.requestMatchers(
                     HttpMethod.GET,
-                    "/api/users/profile-images/*"
+                    "/api/users/profile-images/*",
+                    "/api/concerts",
+                    "/api/concerts/{concertId:[0-9]+}",
+                    "/api/home/summary"
             ).permitAll();
 
             // 비회원도 공개 후기 조회 가능
@@ -116,11 +119,15 @@ public class SecurityConfig {
                     "/api/auth/verification-status",
                     "/api/search",
                     "/api/detail",
+                    "/api/music/image",
                     "/api/artists/*",
                     "/api/artists/*/albums",
                     "/api/artists/*/albums/recent",
                     "/api/artists/*/concerts",
-                    "/api/concerts/external/*"
+                    "/api/concerts/external/*",
+                    "/api/concerts/{concertId:[0-9]+}",
+                    "/api/concerts/songs/resolve",
+                    "/api/concerts/{concertId:[0-9]+}/sessions/{sessionId:[0-9]+}/setlist"
             ).permitAll();
 
             auth.requestMatchers(

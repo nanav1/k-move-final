@@ -1,3 +1,4 @@
+
 /* =================================
    SCR-007 공연 상세 화면
    ================================= */
@@ -56,6 +57,7 @@
     gap: 16px;
     margin-bottom: auto;
 }
+
 .concert-detail-header h2 {
     margin: 0;
     font-size: 35px;
@@ -262,11 +264,31 @@
     color: #64748b;
 }
 
+/* 후기 작성 버튼 */
+.concert-review-section button.review-write-button {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+}
+
 /* 후기 작성 버튼 비활성화 */
 .concert-review-section .review-write-button:disabled {
     border: none;
     background-color: #cbd5e1;
     cursor: not-allowed;
+}
+
+/* 외부 공연 등록 진행 중 */
+.concert-review-section .review-write-button[aria-busy="true"] {
+    cursor: wait;
+}
+
+/* 외부 공연 등록 오류 */
+.concert-import-error {
+    margin: 12px 0;
+    font-size: 13px;
+    color: #dc2626;
+    overflow-wrap: anywhere;
 }
 
 /* 관람 회차 */
@@ -324,6 +346,7 @@
         border: 1px solid #e2e8f0;
         border-radius: 8px;
     }
+
     .concert-detail-card .concert-card-image {
         width: 100px;
         height: 140px;
@@ -350,8 +373,6 @@
         min-width: 480px;
     }
 }
-
-
 
 
 /* =================================
@@ -541,7 +562,6 @@
 }
 
 
-
 /* 날짜 및 회차 선택창 비활성화 */
 .setlist-filters select:disabled {
     background-color: #f8fafc;
@@ -549,6 +569,10 @@
     cursor: not-allowed;
 }
 
+
+/* =================================
+   외부 공연 정보 출처
+   ================================= */
 
 .concert-source {
     display: flex;
@@ -567,7 +591,11 @@
     text-decoration: underline;
 }
 
-/* 공연 조회 조건 */
+
+/* =================================
+   공연 조회 조건 및 국가 필터
+   ================================= */
+
 .concert-toolbar {
     display: flex;
     align-items: center;
@@ -602,4 +630,26 @@
 .concert-country-select:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+}
+
+.setlist-song-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: #1e293b;
+    text-align: left;
+    cursor: pointer;
+}
+
+.setlist-song-link:hover {
+    color: #3565a8;
+}
+
+.setlist-song-link:disabled {
+    cursor: wait;
 }

@@ -185,3 +185,27 @@
     color: var(--color-text-secondary);
     font-size: 14px;
 }
+
+/* 알림 더보기 */
+.notification-more {
+    display: flex;
+    justify-content: center;
+    padding: 12px;
+}
+
+.notification-more button,
+.notification-empty button {
+    padding: 8px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-surface);
+    color: var(--color-primary);
+    cursor: pointer;
+}
+
+.notification-more button:disabled,
+.notification-empty button:disabled,
+.notification-item:disabled {
+    cursor: default;
+    opacity: 0.6;
+}

@@ -134,3 +134,37 @@ export async function getArtistConcerts(
 
     return response.data;
 }
+
+
+// 외부 공연 DB 등록
+export async function importExternalConcert(setlistId) {
+
+    const response = await api.post(
+
+        `/concerts/external/${encodeURIComponent(setlistId)}/import`
+
+    );
+
+    return response.data;
+}
+
+// 세트리스트 개별 곡 MBID 조회
+export async function resolveSetlistSong(
+    title,
+    artistId,
+    artistName
+) {
+
+    const response = await api.get(
+        "/concerts/songs/resolve",
+        {
+            params: {
+                title,
+                artistId,
+                artistName
+            }
+        }
+    );
+
+    return response.data;
+}

@@ -13,14 +13,25 @@ export function useMusicSearchController() {
     const [query, setQuery] = useState("");
 
 
-    // 검색 결과 페이지를 벗어나면 검색어 초기화
+    // 페이지 이동 시 검색 상태 초기화
     useEffect(() => {
 
-        if (location.pathname !== "/search") {
+        if (location.pathname === "/search") {
+
+            const params = new URLSearchParams(
+                location.search
+            );
+
+            setType(params.get("type") || "artist");
+            setQuery(params.get("query") || "");
+
+        } else {
+
+            setType("artist");
             setQuery("");
         }
 
-    }, [location.pathname]);
+    }, [location.pathname, location.search]);
 
 
     // 검색

@@ -1,6 +1,10 @@
 import { Link } from "react-router-dom";
-import { Disc3, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+
+import MusicImage from "./MusicImage";
+
 import "./MusicCard.css";
+
 
 // 앨범 공통 컴포넌트
 export default function AlbumCard({
@@ -18,18 +22,13 @@ export default function AlbumCard({
 
     // 앨범 커버 이미지
     const coverImage = (
-        <div className="music-search-image">
-
-            {album?.imageUrl ? (
-                <img
-                    src={album.imageUrl}
-                    alt={album.title}
-                />
-            ) : (
-                !grid && <Disc3 />
-            )}
-
-        </div>
+        <MusicImage
+            type="release-group"
+            mbid={album?.albumId}
+            imageUrl={album?.imageUrl}
+            alt={album?.title ?? ""}
+            enabled={!detail && !grid}
+        />
     );
 
 

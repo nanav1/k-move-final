@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
-import { UserRound, ChevronRight, Heart } from "lucide-react";
+import { ChevronRight, Heart } from "lucide-react";
+
 import FavoriteButton from "./FavoriteButton";
+import MusicImage from "./MusicImage";
+
 import "./MusicCard.css";
 
 
@@ -22,30 +25,22 @@ export default function ArtistCard({ artist, detail = false }) {
             )
     )].slice(0, 5);
 
+
     // 프로필 이미지 공통 영역
     const profileImage = (
-        <div className="music-search-image">
-
-            {artist?.imageUrl ? (
-
-                <img
-                    src={artist.imageUrl}
-                    alt={artist.name}
-                />
-
-            ) : (
-
-                <UserRound />
-
-            )}
-
-        </div>
+        <MusicImage
+            type="artist"
+            mbid={artist?.artistId}
+            imageUrl={artist?.imageUrl}
+            alt={artist?.name ?? ""}
+            enabled={!detail}
+        />
     );
 
 
-    
+    // ========================================
     // 상세 화면 모드 (SCR-003)
-    
+    // ========================================
 
     if (detail) {
         return (
@@ -68,6 +63,7 @@ export default function ArtistCard({ artist, detail = false }) {
                             {aliases.join(" · ")}
                         </span>
                     )}
+
 
                     {/* 국가 및 연도 */}
                     {(artist?.country || artist?.startYear) && (
@@ -113,9 +109,9 @@ export default function ArtistCard({ artist, detail = false }) {
     }
 
 
-    
+    // ========================================
     // 검색 결과 모드 (SCR-002)
-    
+    // ========================================
 
     return (
         <div className="music-search-row">

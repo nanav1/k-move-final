@@ -31,7 +31,12 @@ export default function SetlistSection({
     // 더보기
     showAll,
     hasMore,
-    toggleSetlist
+    toggleSetlist,
+
+    canResolveSongs = false,
+    openSetlistSong,
+    resolvingSong = null,
+    songResolveError = ""
 
 }) {
 
@@ -250,26 +255,31 @@ export default function SetlistSection({
                             {/* 연결된 곡 상세 화면 이동 */}
                             {song.songId ? (
 
-                                <Link
-                                    to={`/songs/${song.songId}`}
-                                >
-
-                                    <span>
-                                        {song.title ?? "-"}
-                                    </span>
-
+                                <Link to={`/songs/${song.songId}`}>
+                                    <span>{song.title ?? "-"}</span>
                                     <ChevronRight size={16} />
-
                                 </Link>
+
+                            ) : canResolveSongs && !song.coverArtist && song.title ? (
+
+                                <button
+                                    type="button"
+                                    className="setlist-song-link"
+                                    disabled={resolvingSong != null}
+                                    onClick={() => openSetlistSong(song)}
+                                >
+                                    <span>{song.title}</span>
+
+                                    {/* {resolvingSong === song.order
+                                        ? <span>조회 중...</span>
+                                        : <ChevronRight size={16} />
+                                    } */}
+                                    <ChevronRight size={16} />
+                                </button>
 
                             ) : (
 
-                                // 곡 정보 미연결
-                                <span>
-
-                                    {song.title ?? "-"}
-
-                                </span>
+                                <span>{song.title ?? "-"}</span>
 
                             )}
 
@@ -310,6 +320,9 @@ export default function SetlistSection({
 
                 </button>
 
+                {songResolveError && (
+                    <p role="alert">{songResolveError}</p>
+                )}
             </div>
 
         </section>

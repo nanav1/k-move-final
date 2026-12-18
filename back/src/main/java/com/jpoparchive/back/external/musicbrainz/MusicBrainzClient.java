@@ -161,4 +161,56 @@ public class MusicBrainzClient {
     private <T> T request(Class<T> responseType, String uri, Object... variables) {
         return requestExecutor.getWithRetry(client, responseType, rateLimiter, uri, variables);
     }
+
+//    // 세트리스트 곡 매칭 전용 검색
+//    public MbSearchResponses.RecordingSearch
+//    searchRecordingsForMatching(String query) {
+//
+//        return cacheManager.get(
+//
+//                CacheType.SHORT,
+//
+//                cacheKey("recording-matching", query),
+//
+//                MbSearchResponses.RecordingSearch.class,
+//
+//                () -> request(
+//                        MbSearchResponses.RecordingSearch.class,
+//                        "/recording?query={query}&limit=100&fmt=json",
+//                        query
+//                ),
+//
+//                result -> result.recordings() != null
+//                        && !result.recordings().isEmpty()
+//        );
+//    }
+
+    public MbSearchResponses.RecordingSearch searchRecordingsForMatching(
+            String query
+    ) {
+        return searchRecordingsForMatching(query, 0);
+    }
+
+    // 페이지별 곡 검색
+    public MbSearchResponses.RecordingSearch searchRecordingsForMatching(
+            String query,
+            int offset
+    ) {
+        return cacheManager.get(
+                CacheType.SHORT,
+                cacheKey(
+                        "recording-matching",
+                        query + ":offset=" + offset
+                ),
+                MbSearchResponses.RecordingSearch.class,
+                () -> request(
+                        MbSearchResponses.RecordingSearch.class,
+                        "/recording?query={query}&limit=100&offset={offset}&fmt=json",
+                        query,
+                        offset
+                ),
+                result -> result.recordings() != null
+                        && !result.recordings().isEmpty()
+        );
+    }
 }
