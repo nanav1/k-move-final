@@ -26,6 +26,9 @@ public class NolConcertMapper {
     private static final String NOTICE_LIST_URL =
             "https://nol.yanolja.com/ticket/display/upcoming";
 
+    private static final String PRODUCT_URL =
+            "https://tickets.interpark.com/goods/";
+
     public ConcertCollectionDto toCollectionDto(
             NolNoticeDto notice
     ) {
@@ -36,11 +39,17 @@ public class NolConcertMapper {
         String priceInfo =
                 detailParser.extractPriceInfo(notice.goodsInfo());
 
+        String originalUrl =
+                notice.goodsCode() == null
+                        || notice.goodsCode().isBlank()
+                        ? NOTICE_LIST_URL
+                        : PRODUCT_URL + notice.goodsCode();
+
         return new ConcertCollectionDto(
                 SOURCE_NAME,
                 String.valueOf(notice.id()),
                 notice.goodsCode(),
-                NOTICE_LIST_URL,
+                resolveOriginalUrl(notice),
                 notice.title(),
                 notice.venueName(),
                 notice.goodsPosterImageUrl(),
@@ -59,6 +68,17 @@ public class NolConcertMapper {
 
                 priceParser.parseSeatPrices(priceInfo)
         );
+    }
+
+    private String resolveOriginalUrl(NolNoticeDto notice) {
+
+        String goodsCode = notice.goodsCode();
+
+        if (goodsCode == null || goodsCode.isBlank()) {
+            return NOTICE_LIST_URL;
+        }
+
+        return PRODUCT_URL + goodsCode;
     }
 
     private List<TicketScheduleDto> parseTicketSchedules(
