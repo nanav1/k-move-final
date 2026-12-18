@@ -146,13 +146,13 @@ export default function TicketCard({
                 {/* 아티스트 프로필 이미지 */}
                 <div className="home-card-image">
 
-                    {ticket.artistImageUrl && (
+                    {ticket.imageUrl && (
 
                         <img
 
-                            key={ticket.artistImageUrl}
+                            key={ticket.imageUrl}
 
-                            src={ticket.artistImageUrl}
+                            src={ticket.imageUrl}
 
                             alt={ticket.artistName ?? ""}
 
@@ -179,11 +179,9 @@ export default function TicketCard({
                     </span>
 
 
-                    {/* 아티스트명 */}
+                    {/* 공연명 */}
                     <strong>
-
-                        {ticket.artistName || "-"}
-
+                        {ticket.title || ticket.artistName || "-"}
                     </strong>
 
 

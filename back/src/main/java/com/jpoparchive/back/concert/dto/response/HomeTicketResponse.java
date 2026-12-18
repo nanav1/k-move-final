@@ -7,7 +7,7 @@ public record HomeTicketResponse(
         Integer concertId,
         String title,
         String artistName,
-        String artistImageUrl,
+        String imageUrl,
         String type,
         OffsetDateTime startDate,
         OffsetDateTime endDate,

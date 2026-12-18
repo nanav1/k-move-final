@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 
 @Slf4j
 @Component
@@ -23,6 +25,7 @@ public class ConcertCollectionScheduler {
 
     // 공연 및 예매 정보 자동 수집
     @Async("concertCollectionExecutor")
+//    @EventListener(ApplicationReadyEvent.class) 서버 실행시 크롤링 시작
     @Scheduled(
             cron = "${crawler.collection.cron:-}",
             zone = "Asia/Seoul"

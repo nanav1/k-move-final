@@ -7,7 +7,7 @@ public record HomeConcertResponse(
         Integer concertId,
         String title,
         String artistName,
-        String artistImageUrl,
+        String imageUrl,
         LocalDate concertDate,
         LocalTime startTime,
         String venue,

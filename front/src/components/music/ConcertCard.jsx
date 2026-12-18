@@ -135,11 +135,11 @@ export default function ConcertCard({
                 {/* 아티스트 프로필 이미지 */}
                 <div className="home-card-image">
 
-                    {concert.artistImageUrl && (
+                    {concert.imageUrl && (
 
                         <img
-                            key={concert.artistImageUrl}
-                            src={concert.artistImageUrl}
+                            key={concert.imageUrl}
+                            src={concert.imageUrl}
                             alt={concert.artistName ?? ""}
                             onError={e => {
                                 e.currentTarget.style.display =
@@ -393,7 +393,7 @@ export default function ConcertCard({
                 {/* 공연명 */}
                 <strong>
 
-                    {concert.title ?? "-"}
+                    {concert.title || concert.artistName || "-"}
 
                 </strong>
 
