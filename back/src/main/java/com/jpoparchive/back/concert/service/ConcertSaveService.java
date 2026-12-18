@@ -12,6 +12,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import com.jpoparchive.back.concert.dto.collection.SeatPriceDto;
+
 
 import java.util.HashSet;
 import java.util.Locale;
