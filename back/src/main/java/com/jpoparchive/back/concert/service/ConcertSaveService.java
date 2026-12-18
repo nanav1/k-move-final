@@ -1,12 +1,14 @@
 package com.jpoparchive.back.concert.service;
 
-import com.jpoparchive.back.concert.dto.collection.*;
+import com.jpoparchive.back.concert.dto.collection.ConcertCollectionDto;
+import com.jpoparchive.back.concert.dto.collection.ConcertSessionDto;
+import com.jpoparchive.back.concert.dto.collection.TicketScheduleDto;
 import com.jpoparchive.back.concert.entity.*;
 import com.jpoparchive.back.concert.repository.*;
-
+import com.jpoparchive.back.notification.entity.PendingNotificationEvent.Kind;
+import com.jpoparchive.back.notification.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,10 +17,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Objects;
-
-import com.jpoparchive.back.notification.service.NotificationService;
-import com.jpoparchive.back.notification.entity.PendingNotificationEvent.Kind;
-
 import java.util.UUID;
 
 @Slf4j
@@ -151,6 +149,9 @@ public class ConcertSaveService {
                             null
                     );
                 }
+
+        // 공연 출처 URL 갱신
+        source.setOriginalUrl(dto.originalUrl());
 
         // 마지막 수집 시간 갱신
         source.setLastCollectedAt(
