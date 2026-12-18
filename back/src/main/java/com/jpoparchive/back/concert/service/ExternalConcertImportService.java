@@ -13,6 +13,9 @@ import com.jpoparchive.back.music.service.ArtistService;
 
 import lombok.RequiredArgsConstructor;
 
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -36,6 +39,9 @@ public class ExternalConcertImportService {
     private final TransactionTemplate transactionTemplate;
 
     private final SetlistSongLinkService setlistSongLinkService;
+
+    // 동일 세트리스트의 중복 매칭 요청 방지
+    private final Set<String> pendingSetlists = ConcurrentHashMap.newKeySet();
 
     // 외부 공연 DB 등록
     private ExternalConcertImportResponse importConcertData(
@@ -200,35 +206,49 @@ public class ExternalConcertImportService {
     }
 
 
-    // 외부 공연 DB 등록 및 세트리스트 곡 연결
+    // 외부 공연 DB 등록 및 비동기 곡 매칭
     public ExternalConcertImportResponse importConcert(
             String setlistId
     ) {
-
-        // 1. 공연 및 세트리스트 원본 저장
+        // 공연 및 세트리스트 원본 저장
         ExternalConcertImportResponse result =
                 importConcertData(setlistId);
 
+        String importedSetlistId = result.setlistId();
 
-        // 2. 공연 저장 완료 후 Recording MBID 연결
-        try {
+        // 이미 매칭 중인 공연의 중복 요청 방지
+        if (pendingSetlists.add(importedSetlistId)) {
 
-            setlistSongLinkService.linkUnmatchedTracks(
-                    result.setlistId()
-            );
+            try {
 
-        } catch (RuntimeException e) {
+                setlistSongLinkService
+                        .linkUnmatchedTracksAsync(importedSetlistId)
+                        .whenComplete((unused, error) -> {
 
-            // 곡 매칭에 실패하더라도 공연 등록 결과 유지
-            log.warn(
-                    "세트리스트 곡 매칭 실패: {}",
-                    result.setlistId(),
-                    e
-            );
+                            pendingSetlists.remove(importedSetlistId);
+
+                            if (error != null) {
+                                log.warn(
+                                        "세트리스트 곡 매칭 실패: {}",
+                                        importedSetlistId,
+                                        error
+                                );
+                            }
+                        });
+
+            } catch (RuntimeException e) {
+
+                pendingSetlists.remove(importedSetlistId);
+
+                log.warn(
+                        "세트리스트 매칭 요청 실패: {}",
+                        importedSetlistId,
+                        e
+                );
+            }
         }
 
-
-        // 3. 공연 등록 결과 반환
+        // 곡 매칭 완료를 기다리지 않고 반환
         return result;
     }
 }

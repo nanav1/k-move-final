@@ -147,3 +147,24 @@ export async function importExternalConcert(setlistId) {
 
     return response.data;
 }
+
+// 세트리스트 개별 곡 MBID 조회
+export async function resolveSetlistSong(
+    title,
+    artistId,
+    artistName
+) {
+
+    const response = await api.get(
+        "/concerts/songs/resolve",
+        {
+            params: {
+                title,
+                artistId,
+                artistName
+            }
+        }
+    );
+
+    return response.data;
+}

@@ -13,6 +13,8 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import java.util.Collection;
 
+import com.jpoparchive.back.review.entity.ReviewType;
+
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.Query;
@@ -34,6 +36,11 @@ public interface ReviewRepository
     @EntityGraph(attributePaths = "member")
     List<Review> findAllByReviewIdIn(
             Collection<Integer> reviewIds
+    );
+
+    List<Review> findTop3ByMember_IdAndReviewTypeOrderByCreatedAtDescReviewIdDesc(
+            Long memberId,
+            ReviewType reviewType
     );
 
     // 다른 사용자의 공개 기록을 최신순으로 조회

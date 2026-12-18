@@ -86,26 +86,25 @@ public class LuceneQueryBuilder {
             );
         }
 
+        Set<String> conditions = new TreeSet<>();
 
-        Set<String> conditions =
-                new TreeSet<>();
-
-
-        // 곡 제목별 검색 조건 생성
+        // 곡명 및 별칭 검색 조건 생성
         for (String title : titles) {
 
             if (title == null || title.isBlank()) {
-
                 continue;
             }
 
+            String escaped = escape(title);
+
             conditions.add(
-                    "recording:\""
-                            + escape(title)
-                            + "\""
+                    "recording:\"" + escaped + "\""
+            );
+
+            conditions.add(
+                    "alias:\"" + escaped + "\""
             );
         }
-
 
         if (conditions.isEmpty()) {
 
@@ -114,16 +113,11 @@ public class LuceneQueryBuilder {
             );
         }
 
-
-        // 모든 곡명 OR 검색 및 아티스트 MBID 조건
+        // 곡명·별칭 OR 검색 및 아티스트 MBID 조건
         return "("
-
                 + String.join(" OR ", conditions)
-
                 + ") AND arid:\""
-
                 + escape(artistId)
-
                 + "\"";
     }
 }

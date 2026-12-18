@@ -4,7 +4,8 @@ import {
     getExternalConcertDetail as fetchExternalConcertDetail,
     getSessionSetlist as fetchSessionSetlist,
     getConcertReviews as fetchConcertReviews,
-    importExternalConcert as requestExternalConcertImport
+    importExternalConcert as requestExternalConcertImport,
+    resolveSetlistSong as fetchResolvedSetlistSong
 } from "../../api/concertApi";
 
 
@@ -722,4 +723,25 @@ export async function importExternalConcert(setlistId) {
         sessionId: data.sessionId,
         setlistId: data.setlistId
     };
+}
+
+export async function resolveSetlistSong(
+    title,
+    artistId,
+    artistName
+) {
+
+    const response = await fetchResolvedSetlistSong(
+        title,
+        artistId,
+        artistName
+    );
+
+    if (!response.success) {
+        throw new Error(
+            response.message || "곡 조회에 실패했습니다."
+        );
+    }
+
+    return response.data?.songId ?? null;
 }

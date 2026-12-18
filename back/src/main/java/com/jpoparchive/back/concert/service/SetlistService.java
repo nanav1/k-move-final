@@ -21,6 +21,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.util.Map;
+import java.util.Objects;
+
 @Service
 public class SetlistService {
 
@@ -31,15 +34,18 @@ public class SetlistService {
     private static final DateTimeFormatter DATE_FORMATTER =
             DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
+    private final SetlistSongLinkService setlistSongLinkService;
+
     public SetlistService(
             SetlistClient setlistClient,
             ExternalConcertImportRepository importRepository,
-            ConcertQueryService concertQueryService
+            ConcertQueryService concertQueryService,
+            SetlistSongLinkService setlistSongLinkService
     ) {
-
         this.setlistClient = setlistClient;
         this.importRepository = importRepository;
         this.concertQueryService = concertQueryService;
+        this.setlistSongLinkService = setlistSongLinkService;
     }
 
 
@@ -284,6 +290,25 @@ public class SetlistService {
             return songs;
         }
 
+        // 커버곡을 제외한 세트리스트 곡명 추출
+        List<String> titles = setlist.sets().set().stream()
+                .filter(Objects::nonNull)
+                .filter(section -> section.song() != null)
+                .flatMap(section -> section.song().stream())
+                .filter(Objects::nonNull)
+                .filter(song -> song.cover() == null)
+                .map(SetlistResponse.Song::name)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+
+        // 기존 DB 매칭 결과 재사용
+        Map<String, String> storedSongs =
+                setlistSongLinkService.resolveStoredSongs(
+                        titles,
+                        setlist.artist().mbid()
+                );
+
         int position = 1;
 
         for (SetlistResponse.ConcertSet concertSet
@@ -298,9 +323,11 @@ public class SetlistService {
 
                 songs.add(
                         new SetlistSongResponse(
-                                null,       // DB 세트리스트 곡 ID
+                                null,
                                 position++,
-                                null,       // MusicBrainz Recording MBID
+                                song.cover() == null
+                                        ? storedSongs.get(song.name())
+                                        : null,
                                 song.name(),
                                 song.info(),
                                 concertSet.encore(),

@@ -453,4 +453,37 @@ public class ExternalConcertImportRepository {
 
         return updated;
     }
+
+    // 기존 세트리스트 곡 매칭 정보
+    public record LinkedTrack(
+            String title,
+            String songId
+    ) {}
+
+    // 동일 아티스트의 기존 곡 매칭 결과 조회
+    public List<LinkedTrack> findLinkedTracks(
+            String artistId
+    ) {
+        return jdbc.query("""
+        SELECT DISTINCT
+            st.original_title,
+            st.song_id
+        FROM setlist_tracks st
+        JOIN setlists s
+            ON st.setlist_id = s.setlist_id
+        WHERE s.artist_id = ?
+          AND st.matching_artist_id = ?
+          AND st.song_id IS NOT NULL
+          AND st.original_artist IS NULL
+        """,
+
+                (rs, rowNum) -> new LinkedTrack(
+                        rs.getString("original_title"),
+                        rs.getString("song_id")
+                ),
+
+                artistId,
+                artistId
+        );
+    }
 }

@@ -10,6 +10,8 @@ import com.jpoparchive.back.concert.service.SetlistService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import com.jpoparchive.back.concert.service.SetlistSongLinkService;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 
@@ -36,6 +38,8 @@ public class SetlistController {
     private final ExternalConcertImportService externalConcertImportService;
     private final StoredConcertService storedConcertService;
     private final ConcertQueryService concertQueryService;
+
+    private final SetlistSongLinkService setlistSongLinkService;
 
     private static final Set<String> PERIODS =
             Set.of("upcoming", "past");
@@ -145,6 +149,40 @@ public class SetlistController {
                         concertId,
                         sessionId
                 )
+        );
+    }
+
+    // 세트리스트 개별 곡 MBID 조회
+    @GetMapping("/concerts/songs/resolve")
+    public ApiResponse<Map<String, String>> resolveSong(
+
+            @RequestParam String title,
+            @RequestParam String artistId,
+            @RequestParam String artistName
+
+    ) {
+
+        if (title.isBlank()
+                || title.length() > 500
+                || artistName.isBlank()
+                || artistName.length() > 200
+                || !artistId.matches(
+                "(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+        )) {
+
+            throw new BusinessException(ErrorCode.BAD_REQUEST);
+        }
+
+        String songId = setlistSongLinkService.resolveSong(
+                title,
+                artistId.toLowerCase(Locale.ROOT),
+                artistName
+        );
+
+        return ApiResponse.success(
+                songId == null
+                        ? Map.of()
+                        : Map.of("songId", songId)
         );
     }
 }

@@ -84,7 +84,12 @@ function ConcertDetailView() {
         pending,
         loading,
         error,
-        retry
+        retry,
+
+        canResolveSongs,
+        openSetlistSong,
+        resolvingSong,
+        songResolveError
 
     } = useConcertDetailController();
 
@@ -280,6 +285,12 @@ function ConcertDetailView() {
                 showAll={detailReady && showAll}
                 hasMore={detailReady && hasMore}
                 toggleSetlist={toggleSetlist}
+
+                canResolveSongs={canResolveSongs}
+                openSetlistSong={openSetlistSong}
+                resolvingSong={resolvingSong}
+                songResolveError={songResolveError}
+
 
             />
 

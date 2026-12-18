@@ -78,9 +78,7 @@ export default function ConcertReviewSection({
 
                 >
 
-                    {importing
-                        ? "공연 정보 등록 중..."
-                        : "+ 후기 작성"}
+                    + 후기 작성
 
                 </button>
 

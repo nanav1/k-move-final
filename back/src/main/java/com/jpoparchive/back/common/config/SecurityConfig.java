@@ -126,6 +126,7 @@ public class SecurityConfig {
                     "/api/artists/*/concerts",
                     "/api/concerts/external/*",
                     "/api/concerts/{concertId:[0-9]+}",
+                    "/api/concerts/songs/resolve",
                     "/api/concerts/{concertId:[0-9]+}/sessions/{sessionId:[0-9]+}/setlist"
             ).permitAll();
 

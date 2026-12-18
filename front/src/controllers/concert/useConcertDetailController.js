@@ -13,7 +13,8 @@ import {
     getApiSessionSetlist,
     getApiConcertReviews,
     canWriteReview,
-    importExternalConcert
+    importExternalConcert,
+    resolveSetlistSong
 } from "../../models/concert/concertModel";
 
 
@@ -73,7 +74,94 @@ export function useConcertDetailController() {
     const [selectedSessionId, setSelectedSessionId] = useState(null);
 
 
-    
+    const [resolvingSong, setResolvingSong] = useState(null);
+    const [songResolveError, setSongResolveError] = useState("");
+
+    const songResolveRequest = useRef(null);
+
+    useEffect(() => {
+
+        setResolvingSong(null);
+        setSongResolveError("");
+
+        return () => {
+            songResolveRequest.current = null;
+        };
+
+    }, [detailId, selectedSessionId]);
+        
+
+    const canResolveSongs =
+    concert?.artists?.length === 1 &&
+    !!concert.artists[0]?.artistId &&
+    !!concert.artists[0]?.name;
+
+    async function openSetlistSong(song) {
+
+        if (song.songId) {
+            navigate(`/songs/${song.songId}`);
+            return;
+        }
+
+        if (!canResolveSongs ||
+            song.coverArtist ||
+            !song.title ||
+            songResolveRequest.current != null) {
+            return;
+        }
+
+        const artist = concert.artists[0];
+        const request = {};
+
+        songResolveRequest.current = request;
+
+        setResolvingSong(song.order);
+        setSongResolveError("");
+
+        try {
+
+            const songId = await resolveSetlistSong(
+                song.title,
+                artist.artistId,
+                artist.name
+            );
+
+            if (songResolveRequest.current !== request) {
+                return;
+            }
+
+            if (songId) {
+
+                navigate(`/songs/${songId}`);
+
+            } else {
+
+                // 자동 매칭 실패 시 일반 곡 검색 화면
+                navigate(
+                    `/search?type=song&query=${
+                        encodeURIComponent(song.title)
+                    }`
+                );
+            }
+
+        } catch (error) {
+
+            if (songResolveRequest.current === request) {
+                setSongResolveError(
+                    "곡 정보를 불러오지 못했습니다."
+                );
+            }
+
+        } finally {
+
+            if (songResolveRequest.current === request) {
+
+                songResolveRequest.current = null;
+                setResolvingSong(null);
+            }
+        }
+    }
+
     // 세트리스트 상태
     
 
@@ -821,7 +909,12 @@ export function useConcertDetailController() {
         pending,
         loading,
         error,
-        retry
+        retry,
+
+        canResolveSongs,
+        openSetlistSong,
+        resolvingSong,
+        songResolveError
 
     };
 }

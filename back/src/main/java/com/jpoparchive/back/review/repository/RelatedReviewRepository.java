@@ -151,9 +151,11 @@ public class RelatedReviewRepository {
                 LEFT JOIN concerts c
                     ON cs.concert_id = c.concert_id
         
-                WHERE sr.song_id = :targetId
-        
-                  AND r.review_type IN ('CONCERT', 'ALBUM')
+                    WHERE (
+                        (r.review_type = 'CONCERT' AND st.song_id = :targetId)
+                        OR
+                        (r.review_type = 'ALBUM' AND sr.song_id = :targetId)
+                    )
                 """;
 
             result.addAll(

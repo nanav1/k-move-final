@@ -8,6 +8,8 @@ import com.jpoparchive.back.concert.util.TicketTypeResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.jpoparchive.back.review.entity.ReviewType;
+import com.jpoparchive.back.review.repository.ReviewRepository;
 
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -27,9 +29,10 @@ public class HomeSummaryService {
     private final TicketSaleRepository ticketSaleRepository;
     private final ConcertSessionRepository sessionRepository;
     private final ConcertArtistRepository artistRepository;
+    private final ReviewRepository reviewRepository;
 
     // 메인 화면 요약 조회
-    public HomeSummaryResponse getHomeSummary() {
+    public HomeSummaryResponse getHomeSummary(Long memberId) {
 
         LocalDateTime now =
                 LocalDateTime.now(ZoneId.of("Asia/Seoul"));
@@ -37,8 +40,47 @@ public class HomeSummaryService {
         return new HomeSummaryResponse(
                 getUpcomingTickets(now),
                 getUpcomingConcerts(now),
-                List.of()
+                getRecentReviews(memberId)
         );
+    }
+
+    private List<HomeReviewResponse> getRecentReviews(
+            Long memberId
+    ) {
+
+        if (memberId == null) {
+            return List.of();
+        }
+
+        return reviewRepository
+                .findTop3ByMember_IdAndReviewTypeOrderByCreatedAtDescReviewIdDesc(
+                        memberId,
+                        ReviewType.CONCERT
+                )
+                .stream()
+                .map(review -> {
+
+                    String artistName = sessionRepository
+                            .findAllById(review.getSessionIds())
+                            .stream()
+                            .map(session ->
+                                    session.getConcert().getConcertId()
+                            )
+                            .distinct()
+                            .map(this::getArtistName)
+                            .filter(name -> !name.isBlank())
+                            .distinct()
+                            .collect(Collectors.joining(", "));
+
+                    return new HomeReviewResponse(
+                            review.getReviewId(),
+                            review.getTitle(),
+                            artistName,
+                            null,
+                            review.getCreatedAt()
+                    );
+                })
+                .toList();
     }
 
     // 다가오는 예매 조회

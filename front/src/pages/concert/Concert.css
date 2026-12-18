@@ -631,3 +631,25 @@
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
 }
+
+.setlist-song-link {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
+    color: #1e293b;
+    text-align: left;
+    cursor: pointer;
+}
+
+.setlist-song-link:hover {
+    color: #3565a8;
+}
+
+.setlist-song-link:disabled {
+    cursor: wait;
+}
