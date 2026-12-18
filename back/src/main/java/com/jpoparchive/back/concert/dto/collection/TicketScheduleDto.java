@@ -7,6 +7,13 @@ public record TicketScheduleDto(
         LocalDateTime startAt,
         LocalDateTime endAt,
         String saleUrl,
-        String conditions
+        String conditions,
+        String externalScheduleId
 ) {
+    public TicketScheduleDto(
+            String saleType, LocalDateTime startAt, LocalDateTime endAt,
+            String saleUrl, String conditions
+    ) {
+        this(saleType, startAt, endAt, saleUrl, conditions, null);
+    }
 }

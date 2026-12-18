@@ -1,12 +1,9 @@
-
 import {
     createAdminConcert,
+    getAdminConcertDetail,
     updateAdminConcert
 } from "../../api/adminApi";
 
-import {
-    getConcertDetail
-} from "../../api/concertApi";
 
 import {
     searchMusic
@@ -231,10 +228,7 @@ export async function getAdminConcert(id) {
         );
     }
 
-    const response =
-        await getConcertDetail(concertId);
-
-    const data = unwrapResponse(response);
+    const data = await getAdminConcertDetail(concertId);
 
 
     // 관리자 확장 응답 확인

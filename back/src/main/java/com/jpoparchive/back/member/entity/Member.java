@@ -90,4 +90,8 @@ public class Member {
     public void changeProfileImage(String imageUrl) {
         this.profileImageUrl = imageUrl;
     }
+
+    public void changeStatus(MemberStatus status) {
+        this.status = status;
+    }
 }

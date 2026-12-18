@@ -91,6 +91,9 @@ public class HomeSummaryService {
         return ticketSaleRepository
                 .findByStartAtGreaterThanEqualOrderByStartAtAsc(now)
                 .stream()
+                .filter(ticket -> !isExcludedStatus(ticket.getConcert().getStatus()))
+                .filter(ticket -> ticket.getSession() == null
+                        || !isExcludedStatus(ticket.getSession().getStatus()))
                 .filter(ticket -> "UPCOMING".equals(
                         ConcertStatusResolver.resolveTicket(
                                 ticket.getStatus(),

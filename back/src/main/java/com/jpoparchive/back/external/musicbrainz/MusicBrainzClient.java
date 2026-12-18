@@ -159,7 +159,9 @@ public class MusicBrainzClient {
     }
 
     private <T> T request(Class<T> responseType, String uri, Object... variables) {
-        return requestExecutor.getWithRetry(client, responseType, rateLimiter, uri, variables);
+        return requestExecutor.getWithRetry(
+                "MusicBrainz", client, responseType, rateLimiter, uri, variables
+        );
     }
 
 //    // 세트리스트 곡 매칭 전용 검색

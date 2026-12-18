@@ -142,7 +142,8 @@ public class TicketlinkTicketParser {
                 startAt,
                 null,
                 saleUrl,
-                null
+                null,
+                notice.noticeId() == null ? null : "notice:" + notice.noticeId()
         ));
     }
 }

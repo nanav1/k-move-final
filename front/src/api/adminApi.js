@@ -167,3 +167,12 @@ export async function getAdminActionLogs(
 
     return unwrapResponse(response);
 }
+
+export async function getAdminConcertDetail(concertId, config = {}) {
+    const response = await api.get(
+        `/admin/concerts/${concertId}`,
+        config
+    );
+
+    return unwrapResponse(response);
+}

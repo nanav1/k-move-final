@@ -1,0 +1,191 @@
+package com.jpoparchive.back.admin.service;
+
+import com.jpoparchive.back.admin.entity.CollectionLog;
+import com.jpoparchive.back.admin.repository.CollectionLogRepository;
+import com.jpoparchive.back.common.exception.BusinessException;
+import com.jpoparchive.back.common.exception.ErrorCode;
+import com.jpoparchive.back.concert.service.ConcertCollectionService;
+import com.jpoparchive.back.member.security.MemberPrincipal;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executor;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+@Slf4j
+@Service
+public class AdminCollectionService {
+
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+    private final AtomicBoolean running = new AtomicBoolean();
+
+    private final ConcertCollectionService collector;
+    private final CollectionLogRepository logs;
+    private final AdminActionService actions;
+    private final TransactionTemplate transactions;
+    private final Executor executor;
+    private final int pages;
+    private final boolean nolEnabled;
+
+    public AdminCollectionService(
+            ConcertCollectionService collector,
+            CollectionLogRepository logs,
+            AdminActionService actions,
+            TransactionTemplate transactions,
+            @Qualifier("concertCollectionExecutor") Executor executor,
+            @Value("${crawler.collection.pages:1}") int pages,
+            @Value("${crawler.nol.enabled:false}") boolean nolEnabled
+    ) {
+        this.collector = collector;
+        this.logs = logs;
+        this.actions = actions;
+        this.transactions = transactions;
+        this.executor = executor;
+        this.pages = pages;
+        this.nolEnabled = nolEnabled;
+    }
+
+    public void startManual(MemberPrincipal principal, String source) {
+        actions.requireAdminAccess(principal);
+        List<String> sources = selectSources(source);
+
+        if (!submit(sources, "MANUAL",
+                () -> transactions.executeWithoutResult(ignored ->
+                        actions.recordManualCollection(principal, source)))) {
+            throw new BusinessException(ErrorCode.CONFLICT);
+        }
+    }
+
+    public void startAutomatic() {
+        if (!submit(selectSources("ALL"), "AUTO", () -> {})) {
+            log.info("다른 공연 수집이 실행 중이어서 이번 정기 수집을 건너뜁니다.");
+        }
+    }
+
+    public History getHistory(int page, int limit) {
+        if (page < 1 || limit < 1 || limit > 100) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST);
+        }
+
+        boolean runningAtStart = running.get();
+        var slice = logs.findAllByOrderByStartedAtDescCollectionIdDesc(
+                PageRequest.of(page - 1, limit)
+        );
+        List<Item> items = slice.getContent().stream().map(Item::from).toList();
+        return new History(items, slice.hasNext(), runningAtStart || running.get());
+    }
+
+    private boolean submit(List<String> sources, String runType, Runnable recordAcceptance) {
+        if (!running.compareAndSet(false, true)) {
+            return false;
+        }
+
+        CompletableFuture<Boolean> accepted = new CompletableFuture<>();
+        try {
+            executor.execute(() -> {
+                try {
+                    if (accepted.join()) {
+                        for (String source : sources) {
+                            collect(source, runType);
+                        }
+                    }
+                } finally {
+                    running.set(false);
+                }
+            });
+        } catch (RejectedExecutionException e) {
+            running.set(false);
+            throw new BusinessException(ErrorCode.SERVICE_UNAVAILABLE);
+        }
+
+        try {
+            recordAcceptance.run();
+            accepted.complete(true);
+            return true;
+        } catch (RuntimeException | Error e) {
+            accepted.complete(false);
+            throw e;
+        }
+    }
+
+    private void collect(String source, String runType) {
+        LocalDateTime startedAt = LocalDateTime.now(KST);
+        CollectionLog entry;
+
+        try {
+            var result = switch (source) {
+                case "MELON" -> collector.collectMelon(pages);
+                case "TICKETLINK" -> collector.collectTicketlink(pages);
+                case "NOL" -> collector.collectNol();
+                default -> throw new IllegalStateException("Unsupported collection source");
+            };
+
+            String status = result.failedCount() == 0 ? "SUCCESS"
+                    : result.failedCount() == result.collectedCount() ? "FAILED" : "PARTIAL";
+            String summary = result.failedCount() == 0
+                    ? null
+                    : "공연 저장 실패 " + result.failedCount() + "건. 서버 로그를 확인하세요.";
+
+            entry = new CollectionLog(
+                    source, runType, startedAt, LocalDateTime.now(KST),
+                    result.collectedCount(), result.insertedCount(), result.updatedCount(),
+                    status, summary
+            );
+        } catch (RuntimeException e) {
+            log.error("공연 공지 목록 수집 실패: source={}", source, e);
+            entry = new CollectionLog(
+                    source, runType, startedAt, LocalDateTime.now(KST),
+                    0, 0, 0, "FAILED", "공지 목록을 수집하지 못했습니다. 서버 로그를 확인하세요."
+            );
+        }
+
+        try {
+            logs.save(entry);
+        } catch (RuntimeException e) {
+            log.error("공연 수집 이력 저장 실패: source={}", source, e);
+        }
+    }
+
+    private List<String> selectSources(String source) {
+        if ("ALL".equals(source)) {
+            return nolEnabled ? List.of("MELON", "TICKETLINK", "NOL")
+                    : List.of("MELON", "TICKETLINK");
+        }
+        if ("MELON".equals(source) || "TICKETLINK".equals(source)
+                || (nolEnabled && "NOL".equals(source))) {
+            return List.of(source);
+        }
+        throw new BusinessException(ErrorCode.BAD_REQUEST);
+    }
+
+    public record History(List<Item> items, boolean hasMore, boolean running) {}
+
+    public record Item(
+            Integer collectionId, String entryType, String sourceName, String collectionTarget,
+            String runType, String startedAt, String endedAt, int collectedCount,
+            int insertedCount, int updatedCount, String result, String errorSummary
+    ) {
+        private static Item from(CollectionLog log) {
+            return new Item(
+                    log.getCollectionId(), "RUN", log.getSourceName(), log.getCollectionTarget(),
+                    log.getRunType(), kst(log.getStartedAt()), kst(log.getEndedAt()),
+                    log.getCollectedCount(), log.getInsertedCount(), log.getUpdatedCount(),
+                    log.getResult(), log.getErrorSummary()
+            );
+        }
+
+        private static String kst(LocalDateTime value) {
+            return value == null ? null : value.atOffset(ZoneOffset.ofHours(9)).toString();
+        }
+    }
+}

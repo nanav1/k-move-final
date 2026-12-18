@@ -52,7 +52,7 @@ public class ConcertStatusResolver {
 
         if ("CANCELED".equals(status)
                 || "CANCELLED".equals(status)) {
-            return "CANCELLED";
+            return "CANCELED";
         }
 
         if ("ENDED".equals(status)) {

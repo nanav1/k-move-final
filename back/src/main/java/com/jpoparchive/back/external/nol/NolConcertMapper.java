@@ -112,7 +112,8 @@ public class NolConcertMapper {
                                 startAt,
                                 null,
                                 null,
-                                ticketDate.ticketOtherOpenName()
+                                ticketDate.ticketOtherOpenName(),
+                                ticketDate.ticketDateId() == null ? null : "date:" + ticketDate.ticketDateId()
                         )
                 );
 

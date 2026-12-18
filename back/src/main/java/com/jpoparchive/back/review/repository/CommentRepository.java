@@ -4,9 +4,12 @@ import com.jpoparchive.back.review.entity.Comment;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 
 import java.util.List;
 import java.util.Optional;
+
 
 public interface CommentRepository
         extends JpaRepository<Comment, Integer> {
@@ -28,5 +31,10 @@ public interface CommentRepository
     // 댓글 개수
     long countByReview_ReviewId(
             Integer reviewId
+    );
+
+    @EntityGraph(attributePaths = "member")
+    Slice<Comment> findByReview_ReviewIdAndReview_PublicVisibleTrue(
+            Integer reviewId, Pageable pageable
     );
 }

@@ -191,6 +191,7 @@ public class SetlistClient {
             Object... variables
     ) {
         return requestExecutor.getWithRetry(
+                "setlist.fm",
                 restClient,
                 responseType,
                 rateLimiter,

@@ -10,6 +10,8 @@ import java.util.List;
 
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.Optional;
 
@@ -45,4 +47,9 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
     );
     // 등록된 프로필 이미지인지 확인
     boolean existsByProfileImageUrl(String profileImageUrl);
+
+    Page<Member> findByEmailContainingIgnoreCaseOrNicknameContainingIgnoreCase(
+            String email, String nickname, Pageable pageable
+    );
+
 }

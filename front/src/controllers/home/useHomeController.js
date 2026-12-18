@@ -232,17 +232,6 @@ export function useHomeController() {
 
 
     
-    // 로그인 상태에 따른 즐겨찾기 필터 기본값 설정
-    useEffect(() => {
-
-        if (authLoading) return;
-
-        setFavoriteOnly(isLoggedIn);
-
-    }, [isLoggedIn, authLoading]);
-
-
-    
     // 캘린더 검색 및 필터링
     
 

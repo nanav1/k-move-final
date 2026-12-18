@@ -13,7 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "ticket_sales")
+@Table(name = "ticket_sales", uniqueConstraints = @UniqueConstraint(
+        name = "uq_ticket_sale_source_schedule",
+        columnNames = {"concert_id", "vendor", "external_schedule_id"}
+))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -43,6 +46,9 @@ public class TicketSale {
 
     @Column(length = 100)
     private String vendor;
+
+    @Column(name = "external_schedule_id", length = 100)
+    private String externalScheduleId;
 
     @Column(name = "sale_url", columnDefinition = "TEXT")
     private String saleUrl;

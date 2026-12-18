@@ -300,6 +300,9 @@ public class AdminActionService {
         }
     }
 
+    void requireAdminAccess(MemberPrincipal principal) {
+        requireAdmin(principal);
+    }
 
     // 7. 관리자 인증 및 권한 검사
     private Member requireAdmin(

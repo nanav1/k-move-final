@@ -11,6 +11,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,8 +38,15 @@ public class ConcertSaveService {
 
     private final NotificationService notificationService;
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Integer save(ConcertCollectionDto dto) {
+        return saveWithResult(dto).concertId();
+    }
+
+    public record SaveResult(Integer concertId, boolean inserted) {}
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public SaveResult saveWithResult(ConcertCollectionDto dto) {
 
         validate(dto);
 
@@ -42,8 +54,7 @@ public class ConcertSaveService {
         ConcertSource existingSource = findExistingSource(dto);
 
         if (existingSource != null) {
-
-            return updateConcert(existingSource, dto);
+            return new SaveResult(updateConcert(existingSource, dto), false);
         }
 
         // 공연 정보 저장
@@ -77,7 +88,7 @@ public class ConcertSaveService {
         log.info("공연 저장 완료: id={}, title={}",
                 concert.getConcertId(), concert.getName());
 
-        return concert.getConcertId();
+        return new SaveResult(concert.getConcertId(), true);
     }
 
     // 기존 공연 기본 정보 갱신
@@ -86,7 +97,8 @@ public class ConcertSaveService {
             ConcertCollectionDto dto
     ) {
 
-        Concert concert = source.getConcert();
+        Concert concert = concertRepository.findByIdForUpdate(source.getConcert().getConcertId())
+                .orElseThrow();
 
         // 변경 전 공연 일정 보관
         LocalDate previousStart = concert.getPeriodStart();
@@ -116,25 +128,18 @@ public class ConcertSaveService {
             concert.setImageUrl(dto.imageUrl());
         }
 
-        // 누락된 공연 회차 추가
-        updateSessions(concert, dto);
+        boolean sameNotice = hasText(dto.externalNoticeId())
+                && Objects.equals(source.getExternalNoticeId(), dto.externalNoticeId());
 
-        // 기존 예매 정보 보완
-        updateTicketSales(concert, dto);
+        boolean sessionChanged = false;
+        if (!isClosed(concert.getStatus())) {
+            sessionChanged = updateSessions(concert, dto, sameNotice);
+            updateTicketSales(concert, dto, sameNotice);
+        }
 
-        // 공연 일정 변경 여부 확인
-        boolean scheduleChanged =
-
-                !Objects.equals(
-                        previousStart,
-                        concert.getPeriodStart()
-                )
-
-                        || !Objects.equals(
-                        previousEnd,
-                        concert.getPeriodEnd()
-                );
-
+        boolean scheduleChanged = sessionChanged
+                || !Objects.equals(previousStart, concert.getPeriodStart())
+                || !Objects.equals(previousEnd, concert.getPeriodEnd());
 
         // 실제 일정 변경 시에만 알림 예약
                 if (scheduleChanged
@@ -382,6 +387,7 @@ public class ConcertSaveService {
             ticketSale.setSaleUrl(schedule.saleUrl());
             ticketSale.setConditions(schedule.conditions());
             ticketSale.setVendor(dto.sourceName());
+            ticketSale.setExternalScheduleId(schedule.externalScheduleId());
             ticketSale.setStatus("UNKNOWN");
             ticketSale.setPrices(dto.seatPrices());
 
@@ -389,155 +395,217 @@ public class ConcertSaveService {
         }
     }
 
-    // 누락된 공연 회차 추가 및 공연 기간 보완
-    private void updateSessions(
-            Concert concert,
-            ConcertCollectionDto dto
+    // 식별 가능한 기존 회차만 변경하고 회차 ID를 유지한다.
+    private boolean updateSessions(
+            Concert concert, ConcertCollectionDto dto, boolean sameNotice
     ) {
+        List<ConcertSession> existing = sessionRepository
+                .findByConcert_ConcertId(concert.getConcertId());
+        List<ConcertSessionDto> incoming = dto.sessions().stream().distinct().toList();
+        boolean changed = false;
 
-        List<ConcertSession> existingSessions =
-                sessionRepository.findByConcert_ConcertId(
-                        concert.getConcertId()
-                );
-
-        // 기존 회차가 없는 공연만 신규 회차 추가
-        if (existingSessions.isEmpty()
-                && !dto.sessions().isEmpty()) {
-
+        if (existing.isEmpty() && !incoming.isEmpty()) {
             saveSessions(concert, dto);
-
-            existingSessions =
-                    sessionRepository.findByConcert_ConcertId(
-                            concert.getConcertId()
-                    );
+            existing = sessionRepository.findByConcert_ConcertId(concert.getConcertId());
+            changed = !existing.isEmpty();
+        } else if (sameNotice && existing.size() == 1 && incoming.size() == 1) {
+            changed = updateSingleSession(existing.get(0), incoming.get(0));
         }
 
-        if (existingSessions.isEmpty()) {
-            return;
+        if (!existing.isEmpty()) {
+            var protectedFields = concert.getProtectedFields();
+
+            if (!protectedFields.contains("period_start")) {
+                concert.setPeriodStart(existing.stream()
+                        .map(ConcertSession::getConcertDate)
+                        .min(LocalDate::compareTo)
+                        .orElseThrow());
+            }
+
+            if (!protectedFields.contains("period_end")) {
+                concert.setPeriodEnd(existing.stream()
+                        .map(ConcertSession::getConcertDate)
+                        .max(LocalDate::compareTo)
+                        .orElseThrow());
+            }
         }
 
-        LocalDate periodStart = existingSessions.stream()
-                .map(ConcertSession::getConcertDate)
-                .min(LocalDate::compareTo)
-                .orElse(null);
-
-        LocalDate periodEnd = existingSessions.stream()
-                .map(ConcertSession::getConcertDate)
-                .max(LocalDate::compareTo)
-                .orElse(null);
-
-        List<String> protectedFields =
-                concert.getProtectedFields();
-
-        if (!protectedFields.contains("period_start")) {
-            concert.setPeriodStart(periodStart);
-        }
-
-        if (!protectedFields.contains("period_end")) {
-            concert.setPeriodEnd(periodEnd);
-        }
+        return changed;
     }
 
-    // 기존 예매 정보 보완
+    private boolean updateSingleSession(ConcertSession session, ConcertSessionDto incoming) {
+        if (incoming.concertDate() == null || isClosed(session.getStatus())) {
+            return false;
+        }
+
+        var oldDate = session.getConcertDate();
+        var oldTime = session.getStartTime();
+        var newDate = incoming.concertDate();
+        var newTime = incoming.startTime() == null ? oldTime : incoming.startTime();
+
+        var current = now();
+        if (oldDate.isBefore(current.toLocalDate())
+                || oldDate.equals(current.toLocalDate()) && oldTime != null
+                && oldTime.isBefore(current.toLocalTime())) {
+            return false;
+        }
+
+        boolean dateChanged = !Objects.equals(oldDate, newDate);
+        boolean timeChanged = !Objects.equals(oldTime, newTime);
+        var locked = session.getProtectedFields();
+
+        if ((dateChanged && locked.contains("concert_date"))
+                || (timeChanged && locked.contains("start_time"))
+                || (!dateChanged && !timeChanged)) {
+            return false;
+        }
+
+        if (session.getEndAt() != null
+                && (dateChanged || newTime != null
+                && newDate.atTime(newTime).isAfter(session.getEndAt()))) {
+            return false;
+        }
+
+        session.setConcertDate(newDate);
+        session.setStartTime(newTime);
+        sessionRepository.save(session);
+        return true;
+    }
+
     private void updateTicketSales(
-            Concert concert,
-            ConcertCollectionDto dto
+            Concert concert, ConcertCollectionDto dto, boolean sameNotice
     ) {
+        List<TicketSale> existing = ticketSaleRepository
+                .findByConcert_ConcertId(concert.getConcertId()).stream()
+                .filter(ticket -> Objects.equals(ticket.getVendor(), dto.sourceName()))
+                .toList();
 
-        List<TicketSale> existingSales =
-                ticketSaleRepository.findByConcert_ConcertId(
-                        concert.getConcertId()
-                );
+        List<TicketScheduleDto> incoming = dto.ticketSchedules().stream().distinct().toList();
+        Set<Integer> usedTicketIds = new HashSet<>();
+        Set<TicketScheduleDto> matched = new HashSet<>();
 
-        for (TicketScheduleDto schedule
-                : dto.ticketSchedules().stream()
-                .distinct().toList()) {
-
-            List<TicketSale> matches = existingSales.stream()
-                    .filter(sale ->
-                            Objects.equals(
-                                    sale.getVendor(),
-                                    dto.sourceName()
-                            )
-                                    && Objects.equals(
-                                    sale.getSaleType(),
-                                    schedule.saleType()
-                            )
-                                    && Objects.equals(
-                                    sale.getStartAt(),
-                                    schedule.startAt()
-                            )
-                    )
-                    .toList();
-
-            if (matches.size() != 1) {
+        // 원본 ID가 이미 연결된 예매를 먼저 처리한다.
+        for (TicketScheduleDto schedule : incoming) {
+            String externalId = schedule.externalScheduleId();
+            if (!hasText(externalId) || incoming.stream()
+                    .filter(item -> externalId.equals(item.externalScheduleId())).count() != 1) {
                 continue;
             }
 
-            TicketSale sale = matches.get(0);
+            var matches = existing.stream()
+                    .filter(ticket -> externalId.equals(ticket.getExternalScheduleId()))
+                    .toList();
 
-            // 변경 전 예매 일정 보관
-            LocalDateTime previousStart =
-                    sale.getStartAt();
-
-            LocalDateTime previousEnd =
-                    sale.getEndAt();
-
-            List<String> protectedFields =
-                    sale.getProtectedFields();
-
-            // 좌석 가격 갱신
-            if (!protectedFields.contains("prices")
-                    && !dto.seatPrices().isEmpty()) {
-
-                sale.setPrices(dto.seatPrices());
-            }
-
-            // 예매 URL 갱신
-            if (!protectedFields.contains("sale_url")
-                    && schedule.saleUrl() != null
-                    && !schedule.saleUrl().isBlank()) {
-
-                sale.setSaleUrl(schedule.saleUrl());
-            }
-
-            // 예매 종료 시간 갱신
-            if (!protectedFields.contains("end_at")
-                    && schedule.endAt() != null) {
-
-                sale.setEndAt(schedule.endAt());
-            }
-
-            ticketSaleRepository.save(sale);
-
-            // 예매 일정 변경 여부
-            boolean ticketScheduleChanged =
-
-                    !Objects.equals(
-                            previousStart,
-                            sale.getStartAt()
-                    )
-
-                            || !Objects.equals(
-                            previousEnd,
-                            sale.getEndAt()
-                    );
-
-
-            // 실제 예매 일정 변경 시 알림 예약
-            if (ticketScheduleChanged
-                    && isUpcomingConcert(concert)) {
-
-                queueNotification(
-
-                        Kind.TICKET_CHANGED,
-
-                        concert.getConcertId(),
-
-                        sale.getTicketSaleId()
-                );
+            if (matches.size() == 1 && usedTicketIds.add(matches.get(0).getTicketSaleId())) {
+                applyTicketUpdate(concert, matches.get(0), schedule, dto.seatPrices());
+                matched.add(schedule);
             }
         }
+
+        if (!sameNotice) {
+            return;
+        }
+
+        for (TicketScheduleDto schedule : incoming) {
+            if (matched.contains(schedule)) continue;
+
+            if (hasText(schedule.externalScheduleId()) && incoming.stream()
+                    .filter(item -> schedule.externalScheduleId().equals(item.externalScheduleId()))
+                    .count() != 1) {
+                continue;
+            }
+
+            var sameType = existing.stream()
+                    .filter(ticket -> saleTypeKey(ticket.getSaleType())
+                            .equals(saleTypeKey(schedule.saleType())))
+                    .toList();
+
+            var unassigned = sameType.stream()
+                    .filter(ticket -> !usedTicketIds.contains(ticket.getTicketSaleId())
+                            && !hasText(ticket.getExternalScheduleId()))
+                    .toList();
+
+            var exact = unassigned.stream()
+                    .filter(ticket -> Objects.equals(ticket.getStartAt(), schedule.startAt()))
+                    .toList();
+
+            TicketSale ticket = null;
+
+            if (exact.size() == 1 && incoming.stream()
+                    .filter(item -> saleTypeKey(item.saleType()).equals(saleTypeKey(schedule.saleType()))
+                            && Objects.equals(item.startAt(), schedule.startAt()))
+                    .count() == 1) {
+                ticket = exact.get(0);
+            } else if (exact.isEmpty() && sameType.size() == 1 && unassigned.size() == 1
+                    && unassigned.get(0).getSession() == null
+                    && incoming.stream()
+                    .filter(item -> saleTypeKey(item.saleType()).equals(saleTypeKey(schedule.saleType())))
+                    .count() == 1) {
+                // 같은 공지와 예매 유형 안에서 후보가 하나인 경우만 연결한다.
+                ticket = unassigned.get(0);
+            }
+
+            if (ticket != null) {
+                usedTicketIds.add(ticket.getTicketSaleId());
+                applyTicketUpdate(concert, ticket, schedule, dto.seatPrices());
+            }
+        }
+    }
+
+    private void applyTicketUpdate(
+            Concert concert, TicketSale ticket, TicketScheduleDto schedule, List<SeatPriceDto> prices
+    ) {
+        if (isClosed(ticket.getStatus())) return;
+
+        var locked = ticket.getProtectedFields();
+        var previousStart = ticket.getStartAt();
+        var previousEnd = ticket.getEndAt();
+
+        var nextStart = !locked.contains("start_at") && schedule.startAt() != null
+                ? schedule.startAt() : previousStart;
+        var nextEnd = !locked.contains("end_at") && schedule.endAt() != null
+                ? schedule.endAt() : previousEnd;
+
+        if (nextStart != null && nextEnd != null && nextEnd.isBefore(nextStart)) {
+            log.warn("예매 시작·종료 시간이 맞지 않아 유지: ticketSaleId={}", ticket.getTicketSaleId());
+            return;
+        }
+
+        if (!hasText(ticket.getExternalScheduleId()) && hasText(schedule.externalScheduleId())) {
+            ticket.setExternalScheduleId(schedule.externalScheduleId());
+        }
+        if (!locked.contains("prices") && !prices.isEmpty()) {
+            ticket.setPrices(prices);
+        }
+        if (!locked.contains("sale_url") && hasText(schedule.saleUrl())) {
+            ticket.setSaleUrl(schedule.saleUrl());
+        }
+
+        ticket.setStartAt(nextStart);
+        ticket.setEndAt(nextEnd);
+        ticketSaleRepository.save(ticket);
+
+        boolean changed = !Objects.equals(previousStart, nextStart)
+                || !Objects.equals(previousEnd, nextEnd);
+
+        if (changed && isUpcomingConcert(concert)) {
+            queueNotification(
+                    Kind.TICKET_CHANGED, concert.getConcertId(), ticket.getTicketSaleId()
+            );
+        }
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    private static String saleTypeKey(String value) {
+        return value == null ? "" : value.replaceAll("\\s+", "").toLowerCase(Locale.ROOT);
+    }
+
+    private static boolean isClosed(String status) {
+        return "CANCELED".equals(status) || "CANCELLED".equals(status)
+                || "POSTPONED".equals(status) || "ENDED".equals(status);
     }
 
     // 현재 한국 시간

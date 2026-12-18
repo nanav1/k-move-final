@@ -36,6 +36,7 @@ public class SpotifyClient {
     // Spotify oEmbed API 호출
     private SpotifyOEmbedResponse requestImage(String url) {
         return requestExecutor.get(
+                "Spotify",
                 client,
                 SpotifyOEmbedResponse.class,
                 "/oembed?url={url}",

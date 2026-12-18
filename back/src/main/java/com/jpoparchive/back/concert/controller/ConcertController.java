@@ -9,6 +9,9 @@ import com.jpoparchive.back.concert.service.ConcertQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import com.jpoparchive.back.member.security.MemberPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -24,6 +27,7 @@ public class ConcertController {
     // 공연 및 예매 일정 조회
     @GetMapping
     public ApiResponse<ConcertListResponse> getConcertList(
+            @AuthenticationPrincipal MemberPrincipal principal,
             @RequestParam(required = false) Integer year,
             @RequestParam(required = false) Integer month,
             @RequestParam(required = false) LocalDate startDate,
@@ -71,9 +75,13 @@ public class ConcertController {
             endDate = currentMonth.plusMonths(1).atDay(1);
         }
 
+        Long memberId = principal == null ? null : principal.id();
+
         return ApiResponse.success(
                 concertQueryService.getConcertList(
-                        startDate, endDate
+                        startDate,
+                        endDate,
+                        principal == null ? null : principal.id()
                 )
         );
     }

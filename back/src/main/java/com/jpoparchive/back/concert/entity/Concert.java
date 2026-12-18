@@ -61,4 +61,7 @@ public class Concert {
             nullable = false,
             columnDefinition = "JSON")
     private List<String> protectedFields = new ArrayList<>();
+
+    @Column(name = "auto_update", nullable = false)
+    private boolean autoUpdate = true;
 }
