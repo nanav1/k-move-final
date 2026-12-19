@@ -19,6 +19,7 @@ import com.jpoparchive.back.member.dto.DeleteMemberRequest;
 import com.jpoparchive.back.member.repository.EmailVerificationTokenRepository;
 import com.jpoparchive.back.member.repository.FavoriteRepository;
 import com.jpoparchive.back.review.repository.ReviewRepository;
+import com.jpoparchive.back.review.service.ReviewPhotoService;
 
 // 회원 정보 관리
 @Service
@@ -31,7 +32,7 @@ public class MemberService {
     private final ProfileImageService profileImageService;
     private final FavoriteRepository favoriteRepository;
     private final ReviewRepository reviewRepository;
-
+    private final ReviewPhotoService reviewPhotoService;
 
     // 현재 로그인 회원 정보 조회
     @Transactional(readOnly = true)
@@ -274,6 +275,7 @@ public class MemberService {
         // 회원의 즐겨찾기 전체 삭제
         favoriteRepository.deleteAllByMemberId(member.getId());
 
+        reviewPhotoService.deleteAllByMemberAfterCommit(member.getId());
         // 회원이 작성한 후기 전체 삭제
         reviewRepository.deleteAll(
                 reviewRepository.findAllByMember_Id(

@@ -246,7 +246,8 @@ public class ConcertQueryService {
         List<TicketSale> ticketSales = ticketSaleRepository
                 .findByConcert_ConcertId(concertId);
 
-        List<TicketScheduleResponse> ticketSchedules = getTicketSchedules(ticketSales);
+        List<TicketScheduleResponse> ticketSchedules =
+                getTicketSchedules(ticketSales, sourceEntities);
         List<TicketPriceResponse> ticketPrices = getTicketPrices(ticketSales);
 
         return new ConcertDetailResponse(
@@ -299,8 +300,10 @@ public class ConcertQueryService {
         return responses;
     }
 
-    // 예매 일정 조회
-    private List<TicketScheduleResponse> getTicketSchedules(List<TicketSale> ticketSales) {
+    private List<TicketScheduleResponse> getTicketSchedules(
+            List<TicketSale> ticketSales,
+            List<ConcertSource> sources
+    ) {
         return ticketSales.stream()
                 .map(ticket -> new TicketScheduleResponse(
                         ticket.getTicketSaleId(),
@@ -316,10 +319,24 @@ public class ConcertQueryService {
                                 ticket.getEndAt()
                         ),
                         ticket.getVendor(),
-                        ticket.getSaleUrl(),
+                        resolveTicketUrl(ticket, sources),
                         ticket.getConditions()
                 ))
                 .toList();
+    }
+
+    private String resolveTicketUrl(TicketSale ticket, List<ConcertSource> sources) {
+        String saleUrl = ticket.getSaleUrl();
+        if (saleUrl != null && !saleUrl.isBlank()) {
+            return saleUrl;
+        }
+
+        return sources.stream()
+                .filter(source -> source.getSourceName().equals(ticket.getVendor()))
+                .map(ConcertSource::getOriginalUrl)
+                .filter(url -> url != null && !url.isBlank())
+                .findFirst()
+                .orElse(null);
     }
 
     // 예매 가격 조회
