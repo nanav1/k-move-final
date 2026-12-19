@@ -67,20 +67,30 @@ public class ConcertCollectionService {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
         var noticeIds = sourceRepository.findUpcomingMelonNoticeIdsWithoutProductId(today);
 
+        int failedLinks = 0;
         for (String noticeId : noticeIds) {
-            var detail = melonCrawler.crawlNoticeDetail(noticeId);
-            String productId = detail.externalProductId();
-            if (productId == null) {
-                throw new IllegalStateException(
-                        "기존 멜론 공지의 상품 번호를 확인할 수 없습니다. noticeId=" + noticeId
-                );
+            try {
+                var detail = melonCrawler.crawlNoticeDetail(noticeId);
+                String productId = detail.externalProductId();
+                if (productId == null) {
+                    throw new IllegalStateException("멜론 공지에 상품 번호가 없습니다.");
+                }
+                saveService.linkExistingMelonProductId(noticeId, productId);
+            } catch (RuntimeException e) {
+                failedLinks++;
+                log.warn("멜론 기존 공지 상품 ID 보완 실패: noticeId={}", noticeId, e);
             }
-            saveService.linkExistingMelonProductId(noticeId, productId);
         }
 
-        log.info("멜론 초기 수집을 위해 기존 공지 상품 ID를 보완했습니다. count={}", noticeIds.size());
-        return collectCatalog("MELON", products, melonMapper::toCollectionDto,
+        log.info("멜론 기존 공지 상품 ID 보완: 완료={}, 실패={}", noticeIds.size() - failedLinks, failedLinks);
+        Result catalogResult = collectCatalog("MELON", products, melonMapper::toCollectionDto,
                 MelonConcertCatalogCrawler.Product::productId);
+        return new Result(
+                catalogResult.collectedCount() + failedLinks,
+                catalogResult.insertedCount(),
+                catalogResult.updatedCount(),
+                catalogResult.failedCount() + failedLinks
+        );
     }
 
     public Result collectYes24Backfill() {
