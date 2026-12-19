@@ -5,6 +5,7 @@ import com.jpoparchive.back.concert.entity.*;
 import com.jpoparchive.back.concert.repository.*;
 import com.jpoparchive.back.concert.util.ConcertStatusResolver;
 import com.jpoparchive.back.concert.util.TicketTypeResolver;
+import com.jpoparchive.back.member.repository.FavoriteRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -30,18 +32,31 @@ public class HomeSummaryService {
     private final ConcertSessionRepository sessionRepository;
     private final ConcertArtistRepository artistRepository;
     private final ReviewRepository reviewRepository;
+    private final FavoriteRepository favoriteRepository;
 
     // 메인 화면 요약 조회
     public HomeSummaryResponse getHomeSummary(Long memberId) {
 
         LocalDateTime now =
                 LocalDateTime.now(ZoneId.of("Asia/Seoul"));
+        Set<Integer> favoriteConcertIds = getFavoriteConcertIds(memberId);
 
         return new HomeSummaryResponse(
-                getUpcomingTickets(now),
-                getUpcomingConcerts(now),
+                getUpcomingTickets(now, favoriteConcertIds),
+                getUpcomingConcerts(now, favoriteConcertIds),
                 getRecentReviews(memberId)
         );
+    }
+
+    private Set<Integer> getFavoriteConcertIds(Long memberId) {
+        if (memberId == null) {
+            return Set.of();
+        }
+
+        List<String> artistIds = favoriteRepository.findArtistIdsByMemberId(memberId);
+        return artistIds.isEmpty()
+                ? Set.of()
+                : Set.copyOf(artistRepository.findConcertIdsByArtistIds(artistIds));
     }
 
     private List<HomeReviewResponse> getRecentReviews(
@@ -85,7 +100,8 @@ public class HomeSummaryService {
 
     // 다가오는 예매 조회
     private List<HomeTicketResponse> getUpcomingTickets(
-            LocalDateTime now
+            LocalDateTime now,
+            Set<Integer> favoriteConcertIds
     ) {
 
         return ticketSaleRepository
@@ -101,14 +117,18 @@ public class HomeSummaryService {
                                 ticket.getEndAt()
                         )
                 ))
+                // 원래 예매 시작 순서를 각 즐겨찾기 그룹 안에서 유지한다.
+                .sorted(Comparator.comparing(ticket ->
+                        !favoriteConcertIds.contains(ticket.getConcert().getConcertId())))
                 .limit(5)
-                .map(this::toHomeTicket)
+                .map(ticket -> toHomeTicket(ticket, favoriteConcertIds))
                 .toList();
     }
 
     // 다가오는 공연 조회
     private List<HomeConcertResponse> getUpcomingConcerts(
-            LocalDateTime now
+            LocalDateTime now,
+            Set<Integer> favoriteConcertIds
     ) {
 
         Set<Integer> concertIds = new HashSet<>();
@@ -124,8 +144,11 @@ public class HomeSummaryService {
                                 session.getConcert().getConcertId()
                         )
                 )
+                // 공연마다 가장 이른 회차를 고른 뒤 즐겨찾기를 우선한다.
+                .sorted(Comparator.comparing(session ->
+                        !favoriteConcertIds.contains(session.getConcert().getConcertId())))
                 .limit(5)
-                .map(this::toHomeConcert)
+                .map(session -> toHomeConcert(session, favoriteConcertIds))
                 .toList();
     }
 
@@ -161,7 +184,7 @@ public class HomeSummaryService {
     }
 
     // 예매 DTO 변환
-    private HomeTicketResponse toHomeTicket(TicketSale ticket) {
+    private HomeTicketResponse toHomeTicket(TicketSale ticket, Set<Integer> favoriteConcertIds) {
 
         Concert concert = ticket.getConcert();
 
@@ -179,13 +202,14 @@ public class HomeSummaryService {
                         ticket.getStartAt(),
                         ticket.getEndAt()
                 ),
-                false
+                favoriteConcertIds.contains(concert.getConcertId())
         );
     }
 
     // 공연 DTO 변환
     private HomeConcertResponse toHomeConcert(
-            ConcertSession session
+            ConcertSession session,
+            Set<Integer> favoriteConcertIds
     ) {
 
         Concert concert = session.getConcert();
@@ -199,7 +223,7 @@ public class HomeSummaryService {
                 session.getStartTime(),
                 session.getVenueName(),
                 "UPCOMING",
-                false
+                favoriteConcertIds.contains(concert.getConcertId())
         );
     }
 
