@@ -139,6 +139,7 @@ export default function ConcertCalendar({
 
         const type = getEventType(event, isLoggedIn);
         const colors = eventColors[type];
+        const favoritePrefix = isLoggedIn && event.isFavorite ? "★ " : "";
 
         // 연기 및 취소 일정은 제목에도 상태 표시
         const statusPrefix =
@@ -152,7 +153,7 @@ export default function ConcertCalendar({
 
             id: String(event.eventId),
 
-            title: `${statusPrefix}${event.title ?? ""}`,
+            title: `${favoritePrefix}${statusPrefix}${event.title ?? ""}`,
 
             start: event.start,
 
@@ -528,6 +529,9 @@ export default function ConcertCalendar({
 
                                             {/* 공연명 */}
                                             <strong>
+                                                {isLoggedIn && event.isFavorite && (
+                                                    <span aria-label="즐겨찾기 아티스트">★ </span>
+                                                )}
                                                 {event.title ?? "-"}
                                             </strong>
 

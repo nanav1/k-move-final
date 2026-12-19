@@ -19,6 +19,13 @@ public interface ConcertArtistRepository
             Integer concertId
     );
 
+    @Query("""
+        SELECT DISTINCT a.concert.concertId
+        FROM ConcertArtist a
+        WHERE a.artistId IN :artistIds
+        """)
+    List<Integer> findConcertIdsByArtistIds(@Param("artistIds") List<String> artistIds);
+
 
     // MBID가 연결되지 않은 아티스트 조회
     List<ConcertArtist>
