@@ -4,14 +4,18 @@ import com.jpoparchive.back.concert.dto.collection.ConcertCollectionDto;
 import com.jpoparchive.back.concert.dto.collection.ConcertSessionDto;
 import com.jpoparchive.back.concert.dto.collection.SeatPriceDto;
 import com.jpoparchive.back.concert.dto.collection.TicketScheduleDto;
+import com.jpoparchive.back.external.melon.parser.MelonDateParser;
 import com.jpoparchive.back.external.yes24.dto.Yes24NoticeDto;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -26,8 +30,11 @@ public class Yes24ConcertMapper {
 
     private final ObjectMapper objectMapper;
 
-    public Yes24ConcertMapper(ObjectMapper objectMapper) {
+    private final MelonDateParser dateParser;
+
+    public Yes24ConcertMapper(ObjectMapper objectMapper, MelonDateParser dateParser) {
         this.objectMapper = objectMapper;
+        this.dateParser = dateParser;
     }
 
     public ConcertCollectionDto toCollectionDto(
@@ -40,7 +47,8 @@ public class Yes24ConcertMapper {
         }
 
         String productUrl = PRODUCT_URL + detail.productId();
-        JsonNode event = readEvent(productHtml);
+        Document document = Jsoup.parse(productHtml, productUrl);
+        JsonNode event = readEvent(document);
         String title = event.path("name").asString(notice.noticeTitle());
         String venue = event.path("location").path("name").asString(detail.venueName());
         String image = detail.imageUrl() == null ? notice.imageUrl() : detail.imageUrl();
@@ -54,7 +62,7 @@ public class Yes24ConcertMapper {
                 venue,
                 image,
                 readArtists(event.path("performer")),
-                readSessions(event, detail),
+                readSessions(document, event, detail),
                 List.of(new TicketScheduleDto(
                         "GENERAL", notice.ticketOpenDate(), null, productUrl, null
                 )),
@@ -62,8 +70,47 @@ public class Yes24ConcertMapper {
         );
     }
 
-    private JsonNode readEvent(String html) {
-        for (var script : Jsoup.parse(html).select("script[type=application/ld+json]")) {
+    public ConcertCollectionDto toCatalogDto(String productId, String html, LocalDate today) {
+        String url = PRODUCT_URL + productId;
+        Document document = Jsoup.parse(html, url);
+        JsonNode event = readEvent(document);
+        if (readEndDate(event).isBefore(today)) {
+            return null;
+        }
+
+        var poster = document.selectFirst("meta[property=og:image]");
+        String image = poster == null ? null : poster.absUrl("content");
+        List<ConcertSessionDto> sessions = readSessions(document, event, null).stream()
+                .filter(session -> !session.concertDate().isBefore(today))
+                .toList();
+        if (sessions.isEmpty()) {
+            return null;
+        }
+
+        String ticketOpen = event.path("offers").path("validFrom").asString("");
+        return new ConcertCollectionDto(
+                "YES24", null, productId, url, event.path("name").asString(""),
+                event.path("location").path("name").asString(null), image,
+                readArtists(event.path("performer")), sessions,
+                readCatalogTicketSchedule(ticketOpen, url), List.of()
+        );
+    }
+
+    private List<TicketScheduleDto> readCatalogTicketSchedule(String ticketOpen, String url) {
+        if (ticketOpen.isBlank()) {
+            return List.of();
+        }
+        try {
+            return List.of(new TicketScheduleDto(
+                    "GENERAL", LocalDateTime.parse(ticketOpen), null, url, null
+            ));
+        } catch (DateTimeParseException e) {
+            return List.of();
+        }
+    }
+
+    private JsonNode readEvent(Document document) {
+        for (var script : document.select("script[type=application/ld+json]")) {
             JsonNode node = objectMapper.readTree(script.data());
             if ("Event".equals(node.path("@type").asString())) {
                 return node;
@@ -87,23 +134,49 @@ public class Yes24ConcertMapper {
     }
 
     private List<ConcertSessionDto> readSessions(
+            Document document,
             JsonNode event,
             Yes24TicketParser.NoticeDetail detail
     ) {
         LocalDate start = LocalDate.parse(event.path("startDate").asString());
-        LocalDate end = LocalDate.parse(event.path("endDate").asString(start.toString()));
-        String timeText = detail.timeText() == null ? detail.dateText() : detail.timeText();
-        var matcher = TIME.matcher(timeText == null ? "" : timeText.strip());
-
-        if (!start.equals(end) || !matcher.matches()) {
-            throw new IllegalArgumentException("YES24 공지에서 단일 공연 회차를 확인할 수 없습니다.");
+        LocalDate end = readEndDate(event);
+        var schedule = document.selectFirst(".rn-product-area3 dt:containsOwn(공연시간 안내) + dd");
+        String text = schedule == null ? "" : schedule.wholeText();
+        List<ConcertSessionDto> sessions = parseExplicitSessions(text, start, end);
+        if (!sessions.isEmpty()) {
+            return sessions;
         }
 
-        LocalTime time = LocalTime.of(
-                Integer.parseInt(matcher.group(1)),
-                Integer.parseInt(matcher.group(2))
-        );
+        if (detail != null && detail.dateText() != null) {
+            sessions = parseExplicitSessions(detail.dateText(), start, end);
+            if (!sessions.isEmpty()) {
+                return sessions;
+            }
+        }
+
+        if (!start.equals(end)) {
+            throw new IllegalArgumentException("YES24 공연의 개별 회차를 확인할 수 없습니다.");
+        }
+
+        String timeText = detail == null ? "" : detail.timeText();
+        var matcher = TIME.matcher(timeText == null ? "" : timeText.strip());
+        LocalTime time = matcher.matches()
+                ? LocalTime.of(Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2)))
+                : null;
         return List.of(new ConcertSessionDto(start, time));
+    }
+
+    private List<ConcertSessionDto> parseExplicitSessions(String text, LocalDate start, LocalDate end) {
+        return dateParser.parseSessions(text).stream()
+                .filter(session -> !session.concertDate().isBefore(start))
+                .filter(session -> !session.concertDate().isAfter(end))
+                .map(session -> new ConcertSessionDto(session.concertDate(), session.startTime()))
+                .distinct()
+                .toList();
+    }
+
+    private LocalDate readEndDate(JsonNode event) {
+        return LocalDate.parse(event.path("endDate").asString(event.path("startDate").asString()));
     }
 
     private List<SeatPriceDto> readPrices(String text) {
