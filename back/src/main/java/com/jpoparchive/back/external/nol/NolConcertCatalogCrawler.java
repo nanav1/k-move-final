@@ -29,17 +29,14 @@ public class NolConcertCatalogCrawler {
 
     private final NolRscParser rscParser;
     private final ObjectMapper objectMapper;
-    private final String catalogFile;
     private final RestClient client;
 
     public NolConcertCatalogCrawler(
             NolRscParser rscParser,
-            ObjectMapper objectMapper,
-            @Value("${crawler.nol.catalog-file:}") String catalogFile
+            ObjectMapper objectMapper
     ) {
         this.rscParser = rscParser;
         this.objectMapper = objectMapper;
-        this.catalogFile = catalogFile;
 
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(5_000);
@@ -48,16 +45,11 @@ public class NolConcertCatalogCrawler {
     }
 
     public List<ConcertCollectionDto> fetchUpcomingProducts(LocalDate today) {
-        String html;
-        if (catalogFile.isBlank()) {
-            html = client.get().uri(CATALOG_URL).retrieve().body(String.class);
-        } else {
-            try {
-                html = Files.readString(Path.of(catalogFile));
-            } catch (IOException e) {
-                throw new IllegalStateException("NOL 콘서트 목록 파일을 읽을 수 없습니다.", e);
-            }
-        }
+        String html = client.get()
+                .uri(CATALOG_URL)
+                .retrieve()
+                .body(String.class);
+
         return parseUpcomingProducts(html, today);
     }
 
