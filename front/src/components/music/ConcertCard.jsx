@@ -126,8 +126,6 @@ export default function ConcertCard({
 
     if (home) {
 
-        if (!concert) return null;
-
         const content = (
 
             <>
@@ -163,11 +161,12 @@ export default function ConcertCard({
                     </span>
 
 
-                    {/* 아티스트명 */}
+                    
+                    {/* 공연명 */}
                     <strong>
-
-                        {concert.artistName || "-"}
-
+                        
+                        {concert.title?.trim() || "-"}
+                    
                     </strong>
 
 

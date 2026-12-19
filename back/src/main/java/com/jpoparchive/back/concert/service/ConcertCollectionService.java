@@ -9,11 +9,17 @@ import com.jpoparchive.back.external.nol.NolRscParser;
 import com.jpoparchive.back.external.nol.NolTicketCrawler;
 import com.jpoparchive.back.external.ticketlink.TicketlinkTicketCrawler;
 import com.jpoparchive.back.external.ticketlink.TicketlinkTicketParser;
+import com.jpoparchive.back.external.yes24.Yes24ConcertMapper;
+import com.jpoparchive.back.external.yes24.Yes24TicketCrawler;
+import com.jpoparchive.back.external.yes24.Yes24TicketParser;
+import com.jpoparchive.back.external.yes24.dto.Yes24NoticeDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Function;
 
 @Slf4j
@@ -31,6 +37,9 @@ public class ConcertCollectionService {
     private final NolRscParser nolParser;
     private final NolConcertMapper nolMapper;
     private final ConcertArtistLinkService artistLinkService;
+    private final Yes24TicketCrawler yes24Crawler;
+    private final Yes24TicketParser yes24Parser;
+    private final Yes24ConcertMapper yes24Mapper;
 
     public Result collectMelon(int pageCount) {
         validatePageCount(pageCount);
@@ -66,6 +75,40 @@ public class ConcertCollectionService {
         );
     }
 
+    public Result collectYes24(int pageCount) {
+        validatePageCount(pageCount);
+        Map<String, Yes24NoticeDto> notices = new LinkedHashMap<>();
+
+        for (int page = 1; page <= pageCount; page++) {
+            String html = yes24Crawler.fetchNoticeList(page);
+            for (Yes24NoticeDto notice : yes24Parser.parseNoticeList(html)) {
+                notices.putIfAbsent(notice.externalNoticeId(), notice);
+            }
+        }
+
+        return collect(
+                "YES24",
+                List.copyOf(notices.values()),
+                notice -> {
+                    String noticeHtml = yes24Crawler.fetchNoticeDetail(notice.externalNoticeId());
+                    var detail = yes24Parser.parseNoticeDetail(noticeHtml);
+                    if (!notice.externalNoticeId().equals(detail.noticeId())) {
+                        throw new IllegalArgumentException("YES24 공지 번호가 일치하지 않습니다.");
+                    }
+
+                    if (detail.productId() == null) {
+                        log.info("상품 링크가 없는 YES24 공지 건너뜀: noticeId={}",
+                                notice.externalNoticeId());
+                        return null;
+                    }
+
+                    String productHtml = yes24Crawler.fetchProductDetail(detail.productId());
+                    return yes24Mapper.toCollectionDto(notice, detail, productHtml);
+                },
+                Yes24NoticeDto::externalNoticeId
+        );
+    }
+
     private <T> Result collect(
             String source, List<T> notices, Function<T, ConcertCollectionDto> mapper,
             Function<T, ?> noticeId
@@ -73,11 +116,17 @@ public class ConcertCollectionService {
         int inserted = 0;
         int updated = 0;
         int failed = 0;
+        int skipped = 0;
 
         for (T notice : notices) {
             ConcertSaveService.SaveResult saved;
             try {
-                saved = saveService.saveWithResult(mapper.apply(notice));
+                ConcertCollectionDto dto = mapper.apply(notice);
+                if (dto == null) {
+                    skipped++;
+                    continue;
+                }
+                saved = saveService.saveWithResult(dto);
             } catch (RuntimeException e) {
                 failed++;
                 log.warn("공연 저장 실패: source={}, noticeId={}", source, noticeId.apply(notice), e);
@@ -97,7 +146,7 @@ public class ConcertCollectionService {
             }
         }
 
-        return new Result(notices.size(), inserted, updated, failed);
+        return new Result(notices.size() - skipped, inserted, updated, failed);
     }
 
     private void validatePageCount(int pageCount) {

@@ -2,94 +2,145 @@ package com.jpoparchive.back.external.yes24;
 
 import com.jpoparchive.back.external.yes24.dto.Yes24NoticeDto;
 import org.jsoup.Jsoup;
-import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
+import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.regex.Matcher;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 @Component
 public class Yes24TicketParser {
 
-    private static final String BASE_URL =
-            "https://ticket.yes24.com";
-
-    private static final Pattern NOTICE_ID_PATTERN =
-            Pattern.compile("[#&?]id=(\\d+)");
-
-    private static final DateTimeFormatter DATE_FORMATTER =
+    private static final String NOTICE_URL = "https://ticket.yes24.com/Notice";
+    private static final Pattern NOTICE_ID = Pattern.compile("[#&?]id=(\\d+)");
+    private static final Pattern PRODUCT_ID =
+            Pattern.compile("jsf_base_GetSiteDetailURL\\(\\s*(\\d+)\\s*\\)");
+    private static final DateTimeFormatter OPEN_DATE =
             DateTimeFormatter.ofPattern("uuuu.MM.dd HH:mm");
 
     public List<Yes24NoticeDto> parseNoticeList(String html) {
+        var document = Jsoup.parse(html, NOTICE_URL);
+        Map<String, Yes24NoticeDto> notices = new LinkedHashMap<>();
 
-        Document document = Jsoup.parse(html, BASE_URL);
-
-        List<Yes24NoticeDto> notices = new ArrayList<>();
-
-        for (Element item : document.select(
-                ".notice-slide .swiper-slide")) {
-
-            Element link = item.selectFirst("a[href]");
-            Element title = item.selectFirst(".ticket-tit");
-            Element date = item.selectFirst(".ticket-date");
-            Element image = item.selectFirst("img[src]");
-
-            if (link == null || title == null || date == null) {
+        for (Element row : document.select(".noti-tbl tbody tr")) {
+            var cells = row.select("td");
+            if (cells.size() < 3 || !cells.get(0).text().equals("티켓오픈")) {
                 continue;
             }
 
-            String originalUrl = link.absUrl("href");
-
-            String noticeId = extractNoticeId(originalUrl);
-
-            LocalDateTime ticketOpenDate =
-                    parseTicketOpenDate(date.text());
-
-            if (noticeId == null || ticketOpenDate == null
-                    || title.text().isBlank()) {
-                continue;
-            }
-
-            String imageUrl = image == null
-                    ? null : image.absUrl("src");
-
-            notices.add(new Yes24NoticeDto(
-                    noticeId,
-                    title.text(),
-                    ticketOpenDate,
-                    originalUrl,
-                    imageUrl
-            ));
+            Element link = cells.get(1).selectFirst("a[href]");
+            Element title = link == null ? null : link.selectFirst("em:last-child");
+            addNotice(notices, link, title, cells.get(2), null);
         }
 
-        return notices.stream().distinct().toList();
+        for (Element card : document.select(".notice-slide .swiper-slide, .ticketo .swiper-slide")) {
+            addNotice(
+                    notices,
+                    card.selectFirst("a[href]"),
+                    card.selectFirst(".ticket-tit"),
+                    card.selectFirst(".ticket-date"),
+                    card.selectFirst("img[src]")
+            );
+        }
+
+        return List.copyOf(notices.values());
     }
 
-    private String extractNoticeId(String url) {
+    public NoticeDetail parseNoticeDetail(String html) {
+        var document = Jsoup.parse(html, NOTICE_URL);
+        Element notice = document.selectFirst("input#hdNotiID");
+        if (notice == null || notice.val().isBlank()) {
+            throw new IllegalArgumentException("YES24 공지 상세에서 공지 번호를 찾을 수 없습니다.");
+        }
 
-        Matcher matcher = NOTICE_ID_PATTERN.matcher(url);
+        Element product = document.selectFirst(
+                ".noti-vt-btns a[href*=jsf_base_GetSiteDetailURL]"
+        );
+        Element poster = document.selectFirst(".noti-vt-left img[src]");
+        Element overview = document.selectFirst(
+                ".noti-view-coment:has(.noti-view-comen-tit:contains(공연 개요))"
+                        + " .noti-view-comen-txt"
+        );
+        Map<String, String> fields = new LinkedHashMap<>();
 
+        if (overview != null) {
+            for (String line : overview.wholeText().split("\\R")) {
+                String[] pair = line.replace('：', ':').split(":", 2);
+                if (pair.length == 2) {
+                    String label = pair[0].strip().replaceAll("\\s+", "");
+                    fields.putIfAbsent(label, pair[1].strip());
+                }
+            }
+        }
+
+        return new NoticeDetail(
+                notice.val(),
+                product == null ? null : extractId(PRODUCT_ID, product.attr("href")),
+                poster == null ? null : poster.absUrl("src"),
+                fields.get("공연장소"),
+                fields.getOrDefault("공연일시", fields.get("공연기간")),
+                fields.get("공연시간"),
+                fields.get("티켓가격")
+        );
+    }
+
+    private void addNotice(
+            Map<String, Yes24NoticeDto> notices,
+            Element link,
+            Element title,
+            Element date,
+            Element image
+    ) {
+        if (link == null || date == null) {
+            return;
+        }
+
+        String url = link.absUrl("href");
+        String id = extractId(NOTICE_ID, url);
+        String titleText = title == null ? link.text() : title.text();
+        LocalDateTime openDate = parseOpenDate(date.text());
+
+        if (id != null && !titleText.isBlank() && openDate != null) {
+            notices.putIfAbsent(id, new Yes24NoticeDto(
+                    id,
+                    titleText,
+                    openDate,
+                    url,
+                    image == null ? null : image.absUrl("src")
+            ));
+        }
+    }
+
+    private String extractId(Pattern pattern, String value) {
+        var matcher = pattern.matcher(value);
         return matcher.find() ? matcher.group(1) : null;
     }
 
-    private LocalDateTime parseTicketOpenDate(String text) {
-
-        String normalized = text
-                .replaceAll("\\([^)]*\\)", "")
+    private LocalDateTime parseOpenDate(String value) {
+        String normalized = value.replaceAll("\\([^)]*\\)", "")
                 .replaceAll("\\s+", " ")
-                .trim();
+                .strip();
 
         try {
-            return LocalDateTime.parse(
-                    normalized, DATE_FORMATTER
-            );
-        } catch (java.time.format.DateTimeParseException e) {
+            return LocalDateTime.parse(normalized, OPEN_DATE);
+        } catch (DateTimeParseException ignored) {
             return null;
         }
+    }
+
+    public record NoticeDetail(
+            String noticeId,
+            String productId,
+            String imageUrl,
+            String venueName,
+            String dateText,
+            String timeText,
+            String priceText
+    ) {
     }
 }

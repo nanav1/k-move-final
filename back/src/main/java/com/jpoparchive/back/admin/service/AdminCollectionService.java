@@ -13,6 +13,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -127,6 +128,7 @@ public class AdminCollectionService {
                 case "MELON" -> collector.collectMelon(pages);
                 case "TICKETLINK" -> collector.collectTicketlink(pages);
                 case "NOL" -> collector.collectNol();
+                case "YES24" -> collector.collectYes24(pages);
                 default -> throw new IllegalStateException("Unsupported collection source");
             };
 
@@ -158,8 +160,9 @@ public class AdminCollectionService {
 
     private List<String> selectSources(String source) {
         if ("ALL".equals(source)) {
-            return nolEnabled ? List.of("MELON", "TICKETLINK", "NOL")
-                    : List.of("MELON", "TICKETLINK");
+            return nolEnabled
+                    ? List.of("MELON", "TICKETLINK", "NOL", "YES24")
+                    : List.of("MELON", "TICKETLINK", "YES24");
         }
         if ("MELON".equals(source) || "TICKETLINK".equals(source)
                 || (nolEnabled && "NOL".equals(source))) {

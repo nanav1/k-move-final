@@ -334,10 +334,11 @@ public class ConcertSaveService {
             session.setVenueName(dto.venueName());
 
             // 국내 예매처에서 수집한 공연
+            // 국내 예매처에서 수집한 공연
             if ("MELON".equals(dto.sourceName())
                     || "TICKETLINK".equals(dto.sourceName())
-                    || "NOL".equals(dto.sourceName())) {
-
+                    || "NOL".equals(dto.sourceName())
+                    || "YES24".equals(dto.sourceName())) {
                 session.setCountry("KR");
             }
 

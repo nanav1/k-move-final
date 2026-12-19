@@ -28,7 +28,7 @@ public class MelonTicketCrawler {
                 .header("Referer", "https://ticket.melon.com/csoon/index.htm")
                 .header("User-Agent", "Mozilla/5.0")
                 .body("orderType=0&pageIndex=" + pageIndex
-                        + "&schGcode=GENRE_ALL&schText=")
+                        + "&schGcode=GENRE_CON_ALL&schText=")
                 .retrieve()
                 .body(String.class);
     }
