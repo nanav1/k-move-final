@@ -141,18 +141,6 @@
 }
 
 
-/* 즐겨찾기 아티스트 필터 */
-.home-page .calendar-filter-panel select {
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid #e2e8f0;
-    border-radius: 6px;
-    background-color: #ffffff;
-    color: #334155;
-    font-size: 13px;
-}
-
-
 /* 공연·예매 색상 안내 */
 .home-page .calendar-legend {
     display: flex;
