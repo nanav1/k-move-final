@@ -77,7 +77,7 @@ public class NolRscParser {
         return new ArrayList<>(notices.values());
     }
 
-    private String extractRscData(String html) {
+    String extractRscData(String html) {
 
         StringBuilder result = new StringBuilder();
 
