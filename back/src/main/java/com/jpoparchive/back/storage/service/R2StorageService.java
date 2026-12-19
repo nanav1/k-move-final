@@ -31,6 +31,7 @@ import java.io.IOException;
 public class R2StorageService {
 
     private final S3Client s3Client;
+    private final R2StorageQuota quota;
 
     @Value("${app.r2.bucket}")
     private String bucket;
@@ -63,10 +64,8 @@ public class R2StorageService {
                         .contentType(contentType)
                         .build();
 
-        s3Client.putObject(
-                request,
-                RequestBody.fromBytes(bytes)
-        );
+        quota.upload(bucket, bytes.length,
+                () -> s3Client.putObject(request, RequestBody.fromBytes(bytes)));
 
         return objectKey;
     }

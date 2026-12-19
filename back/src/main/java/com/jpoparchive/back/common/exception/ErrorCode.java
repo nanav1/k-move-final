@@ -34,6 +34,7 @@ public enum ErrorCode {
     INVALID_IMAGE_TYPE(HttpStatus.BAD_REQUEST, "지원하지 않는 이미지 형식입니다."),
     EMPTY_IMAGE(HttpStatus.BAD_REQUEST, "비어 있는 이미지입니다."),
     IMAGE_SIZE_EXCEEDED(HttpStatus.BAD_REQUEST, "이미지는 장당 10MB 이하만 첨부할 수 있습니다."),
+    STORAGE_QUOTA_EXCEEDED(HttpStatus.INSUFFICIENT_STORAGE, "서비스 이미지 저장 공간이 가득 찼습니다."),
     IMAGE_UPLOAD_FAILED(HttpStatus.SERVICE_UNAVAILABLE, "이미지 업로드에 실패했습니다.");
 
 
