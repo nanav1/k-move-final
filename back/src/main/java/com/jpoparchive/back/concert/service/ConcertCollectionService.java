@@ -6,6 +6,7 @@ import com.jpoparchive.back.concert.mapper.TicketlinkConcertMapper;
 import com.jpoparchive.back.concert.repository.ConcertSourceRepository;
 import com.jpoparchive.back.external.melon.MelonConcertCatalogCrawler;
 import com.jpoparchive.back.external.melon.MelonTicketCrawler;
+import com.jpoparchive.back.external.nol.NolConcertCatalogCrawler;
 import com.jpoparchive.back.external.nol.NolConcertMapper;
 import com.jpoparchive.back.external.nol.NolRscParser;
 import com.jpoparchive.back.external.nol.NolTicketCrawler;
@@ -48,6 +49,7 @@ public class ConcertCollectionService {
     private final ConcertSourceRepository sourceRepository;
     private final MelonConcertCatalogCrawler melonCatalogCrawler;
     private final TicketlinkConcertCatalogCrawler ticketlinkCatalogCrawler;
+    private final NolConcertCatalogCrawler nolCatalogCrawler;
 
     public Result collectMelon(int pageCount) {
         validatePageCount(pageCount);
@@ -93,6 +95,12 @@ public class ConcertCollectionService {
         return collectCatalog("TICKETLINK", ticketlinkCatalogCrawler.fetchUpcomingProducts(today),
                 product -> ticketlinkCatalogCrawler.toCatalogDto(product, today),
                 TicketlinkConcertCatalogCrawler.Product::id);
+    }
+
+    public Result collectNolBackfill() {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        return collectCatalog("NOL", nolCatalogCrawler.fetchUpcomingProducts(today),
+                Function.identity(), ConcertCollectionDto::externalProductId);
     }
 
     private <T> Result collectCatalog(

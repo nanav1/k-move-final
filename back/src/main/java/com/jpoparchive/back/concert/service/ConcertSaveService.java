@@ -74,16 +74,13 @@ public class ConcertSaveService {
             return new SaveResult(existingSource.getConcert().getConcertId(), false);
         }
 
-        if (!dto.sessions().isEmpty()) {
-            LocalDate first = dto.sessions().stream().map(ConcertSessionDto::concertDate)
-                    .min(LocalDate::compareTo).orElseThrow();
-            LocalDate last = dto.sessions().stream().map(ConcertSessionDto::concertDate)
-                    .max(LocalDate::compareTo).orElseThrow();
-            if (sourceRepository.countOverlappingConcertsWithoutProductId(
-                    dto.sourceName(), dto.title(), first, last
-            ) > 0) {
-                throw new IllegalStateException("상품 번호가 없는 기존 공연과 제목 및 기간이 겹칩니다.");
-            }
+        LocalDate first = collectionPeriodStart(dto);
+        LocalDate last = collectionPeriodEnd(dto);
+        if (first != null && last != null
+                && sourceRepository.countOverlappingConcertsWithoutProductId(
+                        dto.sourceName(), dto.title(), first, last
+                ) > 0) {
+            throw new IllegalStateException("상품 번호가 없는 기존 공연과 제목 및 기간이 겹칩니다.");
         }
 
         return insertConcert(dto, false);
@@ -331,20 +328,24 @@ public class ConcertSaveService {
         concert.setImageUrl(dto.imageUrl());
         concert.setStatus("UNKNOWN");
 
-        LocalDate periodStart = dto.sessions().stream()
+        concert.setPeriodStart(collectionPeriodStart(dto));
+        concert.setPeriodEnd(collectionPeriodEnd(dto));
+
+        return concertRepository.save(concert);
+    }
+
+    private LocalDate collectionPeriodStart(ConcertCollectionDto dto) {
+        return dto.periodStart() != null ? dto.periodStart() : dto.sessions().stream()
                 .map(ConcertSessionDto::concertDate)
                 .min(LocalDate::compareTo)
                 .orElse(null);
+    }
 
-        LocalDate periodEnd = dto.sessions().stream()
+    private LocalDate collectionPeriodEnd(ConcertCollectionDto dto) {
+        return dto.periodEnd() != null ? dto.periodEnd() : dto.sessions().stream()
                 .map(ConcertSessionDto::concertDate)
                 .max(LocalDate::compareTo)
                 .orElse(null);
-
-        concert.setPeriodStart(periodStart);
-        concert.setPeriodEnd(periodEnd);
-
-        return concertRepository.save(concert);
     }
 
     // 출연 아티스트 저장
