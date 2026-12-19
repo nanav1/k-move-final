@@ -14,8 +14,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.client.RestClientResponseException;
 
-import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -188,9 +188,12 @@ public class AdminCollectionService {
             );
         } catch (RuntimeException e) {
             log.error("공연 공지 목록 수집 실패: source={}", source, e);
+            String summary = e instanceof RestClientResponseException response
+                    ? "예매처 요청 실패 (HTTP " + response.getStatusCode().value() + ")."
+                    : "공연 수집을 완료하지 못했습니다. 서버 로그를 확인하세요.";
             entry = new CollectionLog(
                     source, runType, startedAt, LocalDateTime.now(KST),
-                    0, 0, 0, "FAILED", "공연 수집을 완료하지 못했습니다. 서버 로그를 확인하세요."
+                    0, 0, 0, "FAILED", summary
             );
         }
 

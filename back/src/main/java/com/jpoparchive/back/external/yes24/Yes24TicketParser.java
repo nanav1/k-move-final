@@ -20,6 +20,8 @@ public class Yes24TicketParser {
     private static final Pattern NOTICE_ID = Pattern.compile("[#&?]id=(\\d+)");
     private static final Pattern PRODUCT_ID =
             Pattern.compile("jsf_base_GetSiteDetailURL\\(\\s*(\\d+)\\s*\\)");
+    private static final Pattern NOTICE_DATE_LINE =
+            Pattern.compile("^\\s*\\d{4}\\s*[년.\\-/]");
     private static final DateTimeFormatter OPEN_DATE =
             DateTimeFormatter.ofPattern("uuuu.MM.dd HH:mm");
 
@@ -69,14 +71,31 @@ public class Yes24TicketParser {
         Map<String, String> fields = new LinkedHashMap<>();
 
         if (overview != null) {
+            String previousLabel = "";
             for (String line : overview.wholeText().split("\\R")) {
+                if (line.isBlank()) {
+                    continue;
+                }
+                if (("공연일시".equals(previousLabel) || "공연기간".equals(previousLabel))
+                        && NOTICE_DATE_LINE.matcher(line).find()) {
+                    fields.merge(previousLabel, line.strip(), (first, next) -> first + " " + next);
+                    continue;
+                }
+
                 String[] pair = line.replace('：', ':').split(":", 2);
+                previousLabel = "";
                 if (pair.length == 2) {
-                    String label = pair[0].strip().replaceAll("\\s+", "");
+                    String label = pair[0].strip().replaceFirst("^[-–·*•]+", "")
+                            .replaceAll("\\s+", "");
                     fields.putIfAbsent(label, pair[1].strip());
+                    previousLabel = label;
                 }
             }
         }
+
+        Element heading = document.selectFirst(".noti-vt-tit");
+        String fallbackTitle = heading == null ? null : heading.ownText();
+        String title = fields.getOrDefault("공연제목", fields.getOrDefault("공연명", fallbackTitle));
 
         return new NoticeDetail(
                 notice.val(),
@@ -85,7 +104,8 @@ public class Yes24TicketParser {
                 fields.get("공연장소"),
                 fields.getOrDefault("공연일시", fields.get("공연기간")),
                 fields.get("공연시간"),
-                fields.get("티켓가격")
+                fields.get("티켓가격"),
+                title
         );
     }
 
@@ -140,7 +160,8 @@ public class Yes24TicketParser {
             String venueName,
             String dateText,
             String timeText,
-            String priceText
+            String priceText,
+            String title
     ) {
     }
 }

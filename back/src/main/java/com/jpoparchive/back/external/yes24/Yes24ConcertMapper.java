@@ -6,6 +6,7 @@ import com.jpoparchive.back.concert.dto.collection.SeatPriceDto;
 import com.jpoparchive.back.concert.dto.collection.TicketScheduleDto;
 import com.jpoparchive.back.external.melon.parser.MelonDateParser;
 import com.jpoparchive.back.external.yes24.dto.Yes24NoticeDto;
+import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
+@Slf4j
 @Component
 public class Yes24ConcertMapper {
 
@@ -27,6 +29,27 @@ public class Yes24ConcertMapper {
     private static final Pattern TIME = Pattern.compile("([01]?\\d|2[0-3]):([0-5]\\d)");
     private static final Pattern SEAT_PRICE =
             Pattern.compile("([^,，/\\n]+?)\\s+([0-9]+(?:,[0-9]{3})*)\\s*원");
+
+    private static final Pattern NUMERIC_DATE =
+            Pattern.compile("(\\d{4})\\s*[.\\-/]\\s*(\\d{1,2})\\s*[.\\-/]\\s*(\\d{1,2})\\b\\.?");
+    private static final Pattern MISSING_DAY_SUFFIX = Pattern.compile("(월\\s*\\d{1,2})(?=\\s*\\()");
+    private static final Pattern DATE_RANGE = Pattern.compile(
+            "일(?:\\s*\\([^)]*\\))?\\s*[~～–-]\\s*(?:\\d{4}년\\s*)?(?:\\d{1,2}월\\s*)?\\d{1,2}일"
+    );
+    private static final Pattern SAME_MONTH_DAYS = Pattern.compile(
+            "(\\d{4}년\\s*\\d{1,2}월\\s*)(\\d{1,2}일\\s*\\([^)]*\\))\\s*,\\s*"
+                    + "(\\d{1,2}일\\s*\\([^)]*\\))\\s*(\\d{1,2}(?::\\d{2})?\\s*(?:AM|PM))",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern SHARED_MERIDIEM = Pattern.compile(
+            "((오전|오후)\\s*\\d{1,2}시(?:\\s*\\d{1,2}분)?)\\s*,\\s*(\\d{1,2}시)"
+    );
+    private static final Pattern EXPLICIT_TIME = Pattern.compile(
+            "(?:오전|오후)?\\s*\\d{1,2}시(?:\\s*\\d{1,2}분)?"
+                    + "|(?:[01]?\\d|2[0-3]):[0-5]\\d"
+                    + "|\\d{1,2}(?::[0-5]\\d)?\\s*(?:AM|PM)",
+            Pattern.CASE_INSENSITIVE
+    );
 
     private final ObjectMapper objectMapper;
 
@@ -48,7 +71,11 @@ public class Yes24ConcertMapper {
 
         String productUrl = PRODUCT_URL + detail.productId();
         Document document = Jsoup.parse(productHtml, productUrl);
-        JsonNode event = readEvent(document);
+        JsonNode event = findEvent(document);
+        if (event == null) {
+            return toNoticeDto(notice, detail, productUrl);
+        }
+
         String title = event.path("name").asString(notice.noticeTitle());
         String venue = event.path("location").path("name").asString(detail.venueName());
         String image = detail.imageUrl() == null ? notice.imageUrl() : detail.imageUrl();
@@ -73,7 +100,10 @@ public class Yes24ConcertMapper {
     public ConcertCollectionDto toCatalogDto(String productId, String html, LocalDate today) {
         String url = PRODUCT_URL + productId;
         Document document = Jsoup.parse(html, url);
-        JsonNode event = readEvent(document);
+        JsonNode event = findEvent(document);
+        if (event == null) {
+            throw new IllegalArgumentException("YES24 상품 상세의 공연 정보를 읽을 수 없습니다. productId=" + productId);
+        }
         if (readEndDate(event).isBefore(today)) {
             return null;
         }
@@ -109,7 +139,7 @@ public class Yes24ConcertMapper {
         }
     }
 
-    private JsonNode readEvent(Document document) {
+    private JsonNode findEvent(Document document) {
         for (var script : document.select("script[type=application/ld+json]")) {
             JsonNode node = objectMapper.readTree(script.data());
             if ("Event".equals(node.path("@type").asString())) {
@@ -117,7 +147,56 @@ public class Yes24ConcertMapper {
             }
         }
 
-        throw new IllegalArgumentException("YES24 상품 페이지에서 공연 정보를 찾을 수 없습니다.");
+        return null;
+    }
+
+    private ConcertCollectionDto toNoticeDto(
+            Yes24NoticeDto notice, Yes24TicketParser.NoticeDetail detail, String productUrl
+    ) {
+        List<ConcertSessionDto> sessions = readNoticeSessions(detail);
+        if (sessions.isEmpty() || detail.venueName() == null || detail.venueName().isBlank()) {
+            throw new IllegalArgumentException(
+                    "YES24 상품 상세를 읽을 수 없고 공지에서 공연 날짜 또는 장소를 확인할 수 없습니다."
+            );
+        }
+
+        log.info("YES24 상품 상세 정보를 읽을 수 없어 공지 정보로 수집: noticeId={}, productId={}",
+                notice.externalNoticeId(), detail.productId());
+
+        return new ConcertCollectionDto(
+                "YES24", notice.externalNoticeId(), detail.productId(), productUrl,
+                detail.title() == null || detail.title().isBlank() ? notice.noticeTitle() : detail.title(),
+                detail.venueName(), detail.imageUrl() == null ? notice.imageUrl() : detail.imageUrl(),
+                List.of(), sessions,
+                List.of(new TicketScheduleDto("GENERAL", notice.ticketOpenDate(), null, productUrl, null)),
+                readPrices(detail.priceText())
+        );
+    }
+
+    private List<ConcertSessionDto> readNoticeSessions(Yes24TicketParser.NoticeDetail detail) {
+        if (detail.dateText() == null) {
+            return List.of();
+        }
+
+        String text = NUMERIC_DATE.matcher(detail.dateText()).replaceAll("$1년 $2월 $3일 ");
+        text = MISSING_DAY_SUFFIX.matcher(text).replaceAll("$1일");
+        if (DATE_RANGE.matcher(text).find()) {
+            return List.of();
+        }
+        text = SAME_MONTH_DAYS.matcher(text).replaceAll("$1$2 $4, $1$3 $4");
+        text = SHARED_MERIDIEM.matcher(text).replaceAll("$1, $2 $3");
+
+        var sessions = dateParser.parseSessions(text);
+        String time = detail.timeText();
+        if (sessions.size() == 1 && sessions.get(0).startTime() == null
+                && time != null && EXPLICIT_TIME.matcher(time.strip()).matches()) {
+            sessions = dateParser.parseSessions(text + " " + time.strip());
+        }
+
+        return sessions.stream()
+                .map(session -> new ConcertSessionDto(session.concertDate(), session.startTime()))
+                .distinct()
+                .toList();
     }
 
     private List<String> readArtists(JsonNode performer) {
