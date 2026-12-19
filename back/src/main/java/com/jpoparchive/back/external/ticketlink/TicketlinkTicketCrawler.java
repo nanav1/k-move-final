@@ -22,6 +22,7 @@ public class TicketlinkTicketCrawler {
                 .uri(LIST_URL
                         + "?page={page}"
                         + "&noticeCategoryCode=TICKET_OPEN"
+                        + "&subCategoryId=14"
                         + "&title="
                         + "&sortCode=REGISTE_DATE", page)
                 .header("Accept", "application/json")

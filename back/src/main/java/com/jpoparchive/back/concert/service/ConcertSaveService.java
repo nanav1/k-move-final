@@ -59,6 +59,67 @@ public class ConcertSaveService {
             return new SaveResult(updateConcert(existingSource, dto), false);
         }
 
+        return insertConcert(dto, true);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public SaveResult insertMissingFromCatalog(ConcertCollectionDto dto) {
+        validate(dto);
+        if (!hasText(dto.externalProductId())) {
+            throw new IllegalArgumentException("초기 수집에는 상품 번호가 필요합니다.");
+        }
+
+        ConcertSource existingSource = findExistingSource(dto);
+        if (existingSource != null) {
+            return new SaveResult(existingSource.getConcert().getConcertId(), false);
+        }
+
+        LocalDate first = collectionPeriodStart(dto);
+        LocalDate last = collectionPeriodEnd(dto);
+        if (first != null && last != null
+                && sourceRepository.countOverlappingConcertsWithoutProductId(
+                        dto.sourceName(), dto.title(), first, last
+                ) > 0) {
+            throw new IllegalStateException("상품 번호가 없는 기존 공연과 제목 및 기간이 겹칩니다.");
+        }
+
+        return insertConcert(dto, false);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void linkExistingMelonProductId(String noticeId, String productId) {
+        if (!hasText(noticeId) || !hasText(productId)) {
+            throw new IllegalArgumentException("멜론 공지 번호와 상품 번호가 필요합니다.");
+        }
+
+        List<ConcertSource> notices =
+                sourceRepository.findBySourceNameAndExternalNoticeId("MELON", noticeId);
+        if (notices.size() != 1) {
+            throw new IllegalStateException("멜론 공지에 연결된 공연을 하나로 확인할 수 없습니다.");
+        }
+
+        ConcertSource source = notices.get(0);
+        concertRepository.findByIdForUpdate(source.getConcert().getConcertId()).orElseThrow();
+
+        if (hasText(source.getExternalProductId())
+                && !productId.equals(source.getExternalProductId())) {
+            throw new IllegalStateException("멜론 공지에 다른 상품 번호가 이미 연결되어 있습니다.");
+        }
+
+        boolean usedByAnotherSource = sourceRepository
+                .findBySourceNameAndExternalProductId("MELON", productId)
+                .stream()
+                .anyMatch(other -> !Objects.equals(other.getSourceId(), source.getSourceId()));
+        if (usedByAnotherSource) {
+            throw new IllegalStateException("멜론 상품 번호가 다른 공연 출처에 연결되어 있습니다.");
+        }
+
+        source.setExternalProductId(productId);
+        sourceRepository.save(source);
+    }
+
+    private SaveResult insertConcert(ConcertCollectionDto dto, boolean notifyNewConcert) {
+
         // 공연 정보 저장
         Concert concert = saveConcert(dto);
 
@@ -75,7 +136,7 @@ public class ConcertSaveService {
         saveTicketSales(concert, dto);
 
         // 신규 예정 공연 알림 예약
-        if (isUpcomingConcert(concert)) {
+        if (notifyNewConcert && isUpcomingConcert(concert)) {
 
             queueNotification(
 
@@ -156,6 +217,13 @@ public class ConcertSaveService {
                             null
                     );
                 }
+
+        if (!hasText(source.getExternalNoticeId()) && hasText(dto.externalNoticeId())) {
+            source.setExternalNoticeId(dto.externalNoticeId());
+        }
+        if (!hasText(source.getExternalProductId()) && hasText(dto.externalProductId())) {
+            source.setExternalProductId(dto.externalProductId());
+        }
 
         // 공연 출처 URL 갱신
         source.setOriginalUrl(dto.originalUrl());
@@ -260,20 +328,24 @@ public class ConcertSaveService {
         concert.setImageUrl(dto.imageUrl());
         concert.setStatus("UNKNOWN");
 
-        LocalDate periodStart = dto.sessions().stream()
+        concert.setPeriodStart(collectionPeriodStart(dto));
+        concert.setPeriodEnd(collectionPeriodEnd(dto));
+
+        return concertRepository.save(concert);
+    }
+
+    private LocalDate collectionPeriodStart(ConcertCollectionDto dto) {
+        return dto.periodStart() != null ? dto.periodStart() : dto.sessions().stream()
                 .map(ConcertSessionDto::concertDate)
                 .min(LocalDate::compareTo)
                 .orElse(null);
+    }
 
-        LocalDate periodEnd = dto.sessions().stream()
+    private LocalDate collectionPeriodEnd(ConcertCollectionDto dto) {
+        return dto.periodEnd() != null ? dto.periodEnd() : dto.sessions().stream()
                 .map(ConcertSessionDto::concertDate)
                 .max(LocalDate::compareTo)
                 .orElse(null);
-
-        concert.setPeriodStart(periodStart);
-        concert.setPeriodEnd(periodEnd);
-
-        return concertRepository.save(concert);
     }
 
     // 출연 아티스트 저장
@@ -334,10 +406,11 @@ public class ConcertSaveService {
             session.setVenueName(dto.venueName());
 
             // 국내 예매처에서 수집한 공연
+            // 국내 예매처에서 수집한 공연
             if ("MELON".equals(dto.sourceName())
                     || "TICKETLINK".equals(dto.sourceName())
-                    || "NOL".equals(dto.sourceName())) {
-
+                    || "NOL".equals(dto.sourceName())
+                    || "YES24".equals(dto.sourceName())) {
                 session.setCountry("KR");
             }
 

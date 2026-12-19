@@ -9,13 +9,17 @@ import com.jpoparchive.back.member.security.MemberPrincipal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -36,6 +40,18 @@ public class AdminCollectionService {
     private final Executor executor;
     private final int pages;
     private final boolean nolEnabled;
+
+    @Value("${crawler.melon.backfill:false}")
+    private boolean melonBackfillEnabled;
+
+    @Value("${crawler.yes24.backfill:false}")
+    private boolean yes24BackfillEnabled;
+
+    @Value("${crawler.ticketlink.backfill:false}")
+    private boolean ticketlinkBackfillEnabled;
+
+    @Value("${crawler.nol.backfill:false}")
+    private boolean nolBackfillEnabled;
 
     public AdminCollectionService(
             ConcertCollectionService collector,
@@ -63,6 +79,26 @@ public class AdminCollectionService {
                 () -> transactions.executeWithoutResult(ignored ->
                         actions.recordManualCollection(principal, source)))) {
             throw new BusinessException(ErrorCode.CONFLICT);
+        }
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void startCatalogBackfill() {
+        List<String> sources = new ArrayList<>();
+        if (melonBackfillEnabled) {
+            sources.add("MELON");
+        }
+        if (yes24BackfillEnabled) {
+            sources.add("YES24");
+        }
+        if (ticketlinkBackfillEnabled) {
+            sources.add("TICKETLINK");
+        }
+        if (nolBackfillEnabled) {
+            sources.add("NOL");
+        }
+        if (!sources.isEmpty() && !submit(sources, "BACKFILL", () -> {})) {
+            log.warn("다른 공연 수집이 실행 중이어서 초기 수집을 시작하지 못했습니다.");
         }
     }
 
@@ -124,9 +160,18 @@ public class AdminCollectionService {
 
         try {
             var result = switch (source) {
-                case "MELON" -> collector.collectMelon(pages);
-                case "TICKETLINK" -> collector.collectTicketlink(pages);
-                case "NOL" -> collector.collectNol();
+                case "MELON" -> "BACKFILL".equals(runType)
+                        ? collector.collectMelonBackfill()
+                        : collector.collectMelon(pages);
+                case "TICKETLINK" -> "BACKFILL".equals(runType)
+                        ? collector.collectTicketlinkBackfill()
+                        : collector.collectTicketlink(pages);
+                case "NOL" -> "BACKFILL".equals(runType)
+                        ? collector.collectNolBackfill()
+                        : collector.collectNol();
+                case "YES24" -> "BACKFILL".equals(runType)
+                        ? collector.collectYes24Backfill()
+                        : collector.collectYes24(pages);
                 default -> throw new IllegalStateException("Unsupported collection source");
             };
 
@@ -145,7 +190,7 @@ public class AdminCollectionService {
             log.error("공연 공지 목록 수집 실패: source={}", source, e);
             entry = new CollectionLog(
                     source, runType, startedAt, LocalDateTime.now(KST),
-                    0, 0, 0, "FAILED", "공지 목록을 수집하지 못했습니다. 서버 로그를 확인하세요."
+                    0, 0, 0, "FAILED", "공연 수집을 완료하지 못했습니다. 서버 로그를 확인하세요."
             );
         }
 
@@ -158,8 +203,9 @@ public class AdminCollectionService {
 
     private List<String> selectSources(String source) {
         if ("ALL".equals(source)) {
-            return nolEnabled ? List.of("MELON", "TICKETLINK", "NOL")
-                    : List.of("MELON", "TICKETLINK");
+            return nolEnabled
+                    ? List.of("MELON", "TICKETLINK", "NOL", "YES24")
+                    : List.of("MELON", "TICKETLINK", "YES24");
         }
         if ("MELON".equals(source) || "TICKETLINK".equals(source)
                 || (nolEnabled && "NOL".equals(source))) {

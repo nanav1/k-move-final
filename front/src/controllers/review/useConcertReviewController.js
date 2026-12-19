@@ -51,6 +51,8 @@ export function useConcertReviewController() {
 
     const [sessionError, setSessionError] = useState("");
 
+    const [unavailableSetlistCount, setUnavailableSetlistCount] = useState(0);
+
 
     // 후기 작성 상태
     const [title, setTitle] = useState("");
@@ -199,6 +201,7 @@ export function useConcertReviewController() {
                 setConcert(result.concert);
                 setSessions(result.sessions);
                 setSetlist(result.setlist);
+                setUnavailableSetlistCount(result.unavailableSetlistCount);
 
                 // 수정 모드의 기존 후기 복원
                 if (savedReview) {
@@ -334,6 +337,8 @@ export function useConcertReviewController() {
         toggleSession,
         trackGroups,
         sessionError,
+
+        unavailableSetlistCount,
 
         // 후기 작성
         title,

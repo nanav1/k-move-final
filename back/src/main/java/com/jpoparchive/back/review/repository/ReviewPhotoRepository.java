@@ -3,6 +3,8 @@ package com.jpoparchive.back.review.repository;
 import com.jpoparchive.back.review.entity.ReviewPhoto;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
@@ -33,4 +35,11 @@ public interface ReviewPhotoRepository
     boolean existsByObjectKeyAndReview_PublicVisibleTrue(
             String objectKey
     );
+
+    @Query("""
+        SELECT DISTINCT photo.objectKey
+        FROM ReviewPhoto photo
+        WHERE photo.review.member.id = :memberId
+        """)
+    List<String> findObjectKeysByMemberId(@Param("memberId") Long memberId);
 }

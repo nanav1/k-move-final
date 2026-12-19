@@ -9,45 +9,38 @@ import {
 
 // 공연 후기 작성 대상 조회
 export async function getConcertReviewTarget(concertId) {
-
     const result = await getConcertDetail(concertId);
 
     if (result.preview) {
-        throw new Error(
-            "실제 공연 정보를 선택해주세요."
-        );
+        throw new Error("실제 공연 정보를 선택해주세요.");
     }
 
-    // 후기 작성 가능 회차 조회
     const sessions = result.sessions.filter(canWriteReview);
 
-    // 회차별 세트리스트 조회
-    const sessionSetlists = await Promise.all(
-        sessions.map((session) =>
-            getApiSessionSetlist(
+    const results = await Promise.allSettled(
+        sessions.map(async (session) => {
+            const songs = await getApiSessionSetlist(
                 concertId,
                 session.sessionId
-            )
-        )
+            );
+
+            if (songs.some(song => song.setlistTrackId == null)) {
+                throw new Error("세트리스트 곡 식별자 정보가 누락되었습니다.");
+            }
+
+            return songs;
+        })
     );
-
-    const setlist = sessionSetlists.flat();
-
-    // 세트리스트 곡 식별자 검증
-    const hasInvalidTrack = setlist.some(
-        (song) => song.setlistTrackId == null
-    );
-
-    if (hasInvalidTrack) {
-        throw new Error(
-            "세트리스트 곡 식별자 정보가 누락되었습니다."
-        );
-    }
 
     return {
         ...result,
         sessions,
-        setlist,
+        setlist: results.flatMap(result =>
+            result.status === "fulfilled" ? result.value : []
+        ),
+        unavailableSetlistCount: results.filter(result =>
+            result.status === "rejected"
+        ).length
     };
 }
 

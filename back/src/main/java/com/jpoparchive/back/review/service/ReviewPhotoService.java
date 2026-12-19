@@ -143,6 +143,13 @@ public class ReviewPhotoService {
         );
     }
 
+    public void deleteAllByMemberAfterCommit(Long memberId) {
+        Set<String> objectKeys =
+                new LinkedHashSet<>(photoRepository.findObjectKeysByMemberId(memberId));
+
+        deleteAfterCommit(memberId, objectKeys);
+    }
+
     // DB 커밋 이후 실제 이미지 삭제
     private void deleteAfterCommit(
             Long memberId,
