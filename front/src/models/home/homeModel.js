@@ -148,25 +148,11 @@ export function sortUpcomingSchedules(
     isLoggedIn
 ) {
 
-    const results = [...items];
+    const results = isLoggedIn
+        ? items.filter(item => item.isFavorite === true)
+        : [...items];
 
     results.sort((a, b) => {
-
-        // 로그인 회원: 즐겨찾기 아티스트 우선
-        if (isLoggedIn) {
-
-            const favoriteA = a.isFavorite ? 1 : 0;
-            const favoriteB = b.isFavorite ? 1 : 0;
-
-            if (favoriteA !== favoriteB) {
-
-                return favoriteB - favoriteA;
-
-            }
-
-        }
-
-
         // 일정일 오름차순
         const dateA = a[dateKey] ?? "";
         const dateB = b[dateKey] ?? "";
@@ -233,7 +219,6 @@ export function getRecentReviews(
 export function filterCalendarEvents(
     events,
     keyword,
-    favoriteOnly,
     isLoggedIn
 ) {
 
@@ -243,11 +228,7 @@ export function filterCalendarEvents(
     return events.filter(event => {
 
         // 즐겨찾기 아티스트 필터
-        if (
-            isLoggedIn &&
-            favoriteOnly &&
-            !event.isFavorite
-        ) {
+        if (isLoggedIn && event.isFavorite !== true) {
 
             return false;
 

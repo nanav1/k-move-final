@@ -101,8 +101,6 @@ export default function ConcertCalendar({
     keyword,
     setKeyword,
 
-    favoriteOnly,
-    setFavoriteOnly,
     isLoggedIn,
 
     calendarLoading,
@@ -139,7 +137,6 @@ export default function ConcertCalendar({
 
         const type = getEventType(event, isLoggedIn);
         const colors = eventColors[type];
-        const favoritePrefix = isLoggedIn && event.isFavorite ? "★ " : "";
 
         // 연기 및 취소 일정은 제목에도 상태 표시
         const statusPrefix =
@@ -153,7 +150,7 @@ export default function ConcertCalendar({
 
             id: String(event.eventId),
 
-            title: `${favoritePrefix}${statusPrefix}${event.title ?? ""}`,
+            title: `${statusPrefix}${event.title ?? ""}`,
 
             start: event.start,
 
@@ -270,36 +267,6 @@ export default function ConcertCalendar({
                                 />
 
                             </div>
-
-
-                            {/* 회원 전용 즐겨찾기 필터 */}
-                            {isLoggedIn && (
-
-                                <select
-                                    aria-label="아티스트 필터"
-                                    value={
-                                        favoriteOnly
-                                            ? "favorite"
-                                            : "all"
-                                    }
-                                    onChange={e =>
-                                        setFavoriteOnly(
-                                            e.target.value === "favorite"
-                                        )
-                                    }
-                                >
-
-                                    <option value="all">
-                                        전체 아티스트
-                                    </option>
-
-                                    <option value="favorite">
-                                        즐겨찾기 아티스트
-                                    </option>
-
-                                </select>
-
-                            )}
 
 
                             {/* 일정 색상 안내 */}
@@ -485,7 +452,9 @@ export default function ConcertCalendar({
                         selectedEvents.length === 0 ? (
 
                             <EmptyState
-                                message="등록된 일정이 없습니다."
+                                message={isLoggedIn
+                                    ? "이 날짜에 즐겨찾기 아티스트 일정이 없습니다."
+                                    : "등록된 일정이 없습니다."}
                             />
 
                         ) : (
@@ -529,9 +498,6 @@ export default function ConcertCalendar({
 
                                             {/* 공연명 */}
                                             <strong>
-                                                {isLoggedIn && event.isFavorite && (
-                                                    <span aria-label="즐겨찾기 아티스트">★ </span>
-                                                )}
                                                 {event.title ?? "-"}
                                             </strong>
 

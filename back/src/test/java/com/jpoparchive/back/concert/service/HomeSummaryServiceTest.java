@@ -67,19 +67,29 @@ class HomeSummaryServiceTest {
     }
 
     @Test
-    void includesFavoritesOutsideTheFirstFiveInDateOrder() {
+    void showsOnlyFavoritesEvenWhenTheyFallOutsideTheFirstFiveByDate() {
         when(favoriteRepository.findArtistIdsByMemberId(42L)).thenReturn(List.of("favorite-artist"));
         when(artistRepository.findConcertIdsByArtistIds(List.of("favorite-artist")))
                 .thenReturn(List.of(7, 6));
 
         HomeSummaryResponse summary = service.getHomeSummary(42L);
 
-        assertThat(summary.tickets()).extracting(HomeTicketResponse::concertId).containsExactly(6, 7, 1, 2, 3);
-        assertThat(summary.concerts()).extracting(HomeConcertResponse::concertId).containsExactly(6, 7, 1, 2, 3);
+        assertThat(summary.tickets()).extracting(HomeTicketResponse::concertId).containsExactly(6, 7);
+        assertThat(summary.concerts()).extracting(HomeConcertResponse::concertId).containsExactly(6, 7);
         assertThat(summary.tickets()).extracting(HomeTicketResponse::isFavorite)
-                .containsExactly(true, true, false, false, false);
+                .containsExactly(true, true);
         assertThat(summary.concerts()).extracting(HomeConcertResponse::isFavorite)
-                .containsExactly(true, true, false, false, false);
+                .containsExactly(true, true);
+    }
+
+    @Test
+    void memberWithoutFavoritesSeesEmptyLists() {
+        when(favoriteRepository.findArtistIdsByMemberId(42L)).thenReturn(List.of());
+
+        HomeSummaryResponse summary = service.getHomeSummary(42L);
+
+        assertThat(summary.tickets()).isEmpty();
+        assertThat(summary.concerts()).isEmpty();
     }
 
     @Test

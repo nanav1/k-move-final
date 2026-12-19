@@ -36,9 +36,8 @@ export function useHomeController() {
     // 선택한 날짜
     const [selectedDate, setSelectedDate] = useState("");
 
-    // 검색어 및 즐겨찾기 필터
+    // 검색어
     const [keyword, setKeyword] = useState("");
-    const [favoriteOnly, setFavoriteOnly] = useState(false);
 
     // 캘린더 조회 상태
     const [calendarLoading, setCalendarLoading] = useState(true);
@@ -238,7 +237,6 @@ export function useHomeController() {
     const visibleEvents = filterCalendarEvents(
         events,
         keyword,
-        favoriteOnly,
         isLoggedIn
     );
 
@@ -323,9 +321,6 @@ export function useHomeController() {
 
         keyword,
         setKeyword,
-
-        favoriteOnly,
-        setFavoriteOnly,
 
         calendarLoading,
         calendarPending,

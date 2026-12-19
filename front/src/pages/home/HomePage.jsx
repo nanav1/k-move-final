@@ -30,9 +30,6 @@ export default function HomePage() {
         keyword,
         setKeyword,
 
-        favoriteOnly,
-        setFavoriteOnly,
-
         calendarLoading,
         calendarPending,
         calendarError,
@@ -71,8 +68,6 @@ export default function HomePage() {
                     keyword={keyword}
                     setKeyword={setKeyword}
 
-                    favoriteOnly={favoriteOnly}
-                    setFavoriteOnly={setFavoriteOnly}
                     isLoggedIn={isLoggedIn}
 
                     calendarLoading={calendarLoading}
@@ -110,7 +105,10 @@ export default function HomePage() {
 
                             ) : upcomingTickets.length === 0 ? (
 
-                                <EmptyState message="다가오는 예매가 없습니다." />
+                                <EmptyState message={isLoggedIn
+                                    ? "즐겨찾기 아티스트의 다가오는 예매가 없습니다."
+                                    : "다가오는 예매가 없습니다."}
+                                />
 
                             ) : (
 
@@ -153,7 +151,10 @@ export default function HomePage() {
 
                             ) : upcomingConcerts.length === 0 ? (
 
-                                <EmptyState message="다가오는 공연이 없습니다." />
+                                <EmptyState message={isLoggedIn
+                                    ? "즐겨찾기 아티스트의 다가오는 공연이 없습니다."
+                                    : "다가오는 공연이 없습니다."}
+                                />
 
                             ) : (
 

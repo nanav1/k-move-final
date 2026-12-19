@@ -16,7 +16,6 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -42,8 +41,8 @@ public class HomeSummaryService {
         Set<Integer> favoriteConcertIds = getFavoriteConcertIds(memberId);
 
         return new HomeSummaryResponse(
-                getUpcomingTickets(now, favoriteConcertIds),
-                getUpcomingConcerts(now, favoriteConcertIds),
+                getUpcomingTickets(now, memberId != null, favoriteConcertIds),
+                getUpcomingConcerts(now, memberId != null, favoriteConcertIds),
                 getRecentReviews(memberId)
         );
     }
@@ -101,12 +100,15 @@ public class HomeSummaryService {
     // 다가오는 예매 조회
     private List<HomeTicketResponse> getUpcomingTickets(
             LocalDateTime now,
+            boolean favoritesOnly,
             Set<Integer> favoriteConcertIds
     ) {
 
         return ticketSaleRepository
                 .findByStartAtGreaterThanEqualOrderByStartAtAsc(now)
                 .stream()
+                .filter(ticket -> !favoritesOnly
+                        || favoriteConcertIds.contains(ticket.getConcert().getConcertId()))
                 .filter(ticket -> !isExcludedStatus(ticket.getConcert().getStatus()))
                 .filter(ticket -> ticket.getSession() == null
                         || !isExcludedStatus(ticket.getSession().getStatus()))
@@ -117,9 +119,6 @@ public class HomeSummaryService {
                                 ticket.getEndAt()
                         )
                 ))
-                // 원래 예매 시작 순서를 각 즐겨찾기 그룹 안에서 유지한다.
-                .sorted(Comparator.comparing(ticket ->
-                        !favoriteConcertIds.contains(ticket.getConcert().getConcertId())))
                 .limit(5)
                 .map(ticket -> toHomeTicket(ticket, favoriteConcertIds))
                 .toList();
@@ -128,6 +127,7 @@ public class HomeSummaryService {
     // 다가오는 공연 조회
     private List<HomeConcertResponse> getUpcomingConcerts(
             LocalDateTime now,
+            boolean favoritesOnly,
             Set<Integer> favoriteConcertIds
     ) {
 
@@ -138,15 +138,14 @@ public class HomeSummaryService {
                         now.toLocalDate()
                 )
                 .stream()
+                .filter(session -> !favoritesOnly
+                        || favoriteConcertIds.contains(session.getConcert().getConcertId()))
                 .filter(session -> isUpcomingSession(session, now))
                 .filter(session ->
                         concertIds.add(
                                 session.getConcert().getConcertId()
                         )
                 )
-                // 공연마다 가장 이른 회차를 고른 뒤 즐겨찾기를 우선한다.
-                .sorted(Comparator.comparing(session ->
-                        !favoriteConcertIds.contains(session.getConcert().getConcertId())))
                 .limit(5)
                 .map(session -> toHomeConcert(session, favoriteConcertIds))
                 .toList();
