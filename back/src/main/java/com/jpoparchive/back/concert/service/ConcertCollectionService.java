@@ -17,6 +17,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import com.jpoparchive.back.concert.repository.ConcertSourceRepository;
+import com.jpoparchive.back.external.melon.MelonConcertCatalogCrawler;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +46,8 @@ public class ConcertCollectionService {
     private final Yes24TicketCrawler yes24Crawler;
     private final Yes24TicketParser yes24Parser;
     private final Yes24ConcertMapper yes24Mapper;
+    private final ConcertSourceRepository sourceRepository;
+    private final MelonConcertCatalogCrawler melonCatalogCrawler;
 
     public Result collectMelon(int pageCount) {
         validatePageCount(pageCount);
@@ -50,6 +58,48 @@ public class ConcertCollectionService {
                         melonCrawler.crawlNoticeDetail(notice.externalNoticeId())),
                 notice -> notice.externalNoticeId()
         );
+    }
+
+    public Result collectMelonBackfill() {
+        var products = melonCatalogCrawler.fetchUpcomingProducts();
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        var noticeIds = sourceRepository.findUpcomingMelonNoticeIdsWithoutProductId(today);
+
+        for (String noticeId : noticeIds) {
+            var detail = melonCrawler.crawlNoticeDetail(noticeId);
+            String productId = detail.externalProductId();
+
+            if (productId == null) {
+                throw new IllegalStateException(
+                        "기존 멜론 공지의 상품 번호를 확인할 수 없습니다. noticeId=" + noticeId
+                );
+            }
+
+            saveService.linkExistingMelonProductId(noticeId, productId);
+        }
+
+        int inserted = 0;
+        int skipped = 0;
+        int failed = 0;
+
+        for (var product : products) {
+            try {
+                var dto = melonMapper.toCollectionDto(product);
+                if (saveService.insertMissingFromCatalog(dto).inserted()) {
+                    inserted++;
+                } else {
+                    skipped++;
+                }
+            } catch (RuntimeException e) {
+                failed++;
+                log.warn("멜론 초기 수집 저장 실패: prodId={}", product.productId(), e);
+            }
+        }
+
+        log.info("멜론 초기 수집 완료: 기존 공지 ID 보완={}, 등록={}, 기존 공연={}, 실패={}",
+                noticeIds.size(), inserted, skipped, failed);
+
+        return new Result(products.size() - skipped, inserted, 0, failed);
     }
 
     public Result collectTicketlink(int pageCount) {

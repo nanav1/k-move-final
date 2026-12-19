@@ -8,7 +8,8 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 import org.springframework.stereotype.Component;
-import org.springframework.web.util.UriComponentsBuilder;
+import java.util.regex.Pattern;import org.springframework.web.util.UriComponentsBuilder;
+
 
 import java.net.URI;
 import java.time.LocalDateTime;
@@ -17,6 +18,9 @@ import java.util.List;
 
 @Component
 public class MelonTicketParser {
+    private static final Pattern PRODUCT_ID = Pattern.compile(
+            "bannerLanding\\s*\\(\\s*['\"]TD['\"]\\s*,\\s*['\"]?(\\d+)['\"]?\\s*\\)"
+    );
 
     private final MelonDateParser dateParser;
     private final MelonPriceParser priceParser;
@@ -196,6 +200,7 @@ public class MelonTicketParser {
 
         return new MelonNoticeDetailDto(
                 externalNoticeId,
+                extractProductId(document),
                 concertTitle,
                 originalUrl,
                 imageUrl,
@@ -209,7 +214,16 @@ public class MelonTicketParser {
         );
     }
 
+    private String extractProductId(Document document) {
+        List<String> productIds = document.select(".box_link a[onclick]").stream()
+                .map(link -> PRODUCT_ID.matcher(link.attr("onclick")))
+                .filter(matcher -> matcher.find())
+                .map(matcher -> matcher.group(1))
+                .distinct()
+                .toList();
 
+        return productIds.size() == 1 ? productIds.get(0) : null;
+    }
 
     private List<MelonTicketScheduleDto> parseTicketSchedules(
             Document document

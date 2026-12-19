@@ -49,46 +49,78 @@ public class ConcertSaveService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public SaveResult saveWithResult(ConcertCollectionDto dto) {
-
         validate(dto);
 
-        // 동일 출처의 기존 공연 확인
         ConcertSource existingSource = findExistingSource(dto);
-
         if (existingSource != null) {
             return new SaveResult(updateConcert(existingSource, dto), false);
         }
 
-        // 공연 정보 저장
-        Concert concert = saveConcert(dto);
+        return insertConcert(dto, true);
+    }
 
-        // 출연 아티스트 저장
-        saveArtists(concert, dto);
-
-        // 공연 회차 저장
-        saveSessions(concert, dto);
-
-        // 공연 출처 저장
-        saveSource(concert, dto);
-
-        // 예매 정보 저장
-        saveTicketSales(concert, dto);
-
-        // 신규 예정 공연 알림 예약
-        if (isUpcomingConcert(concert)) {
-
-            queueNotification(
-
-                    Kind.NEW_CONCERT,
-
-                    concert.getConcertId(),
-
-                    null
-            );
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public SaveResult insertMissingFromCatalog(ConcertCollectionDto dto) {
+        validate(dto);
+        if (!hasText(dto.externalProductId())) {
+            throw new IllegalArgumentException("초기 수집에는 상품 번호가 필요합니다.");
         }
 
-        log.info("공연 저장 완료: id={}, title={}",
-                concert.getConcertId(), concert.getName());
+        ConcertSource existingSource = findExistingSource(dto);
+        if (existingSource != null) {
+            return new SaveResult(existingSource.getConcert().getConcertId(), false);
+        }
+
+        return insertConcert(dto, false);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void linkExistingMelonProductId(String noticeId, String productId) {
+        if (!hasText(noticeId) || !hasText(productId)) {
+            throw new IllegalArgumentException("멜론 공지 번호와 상품 번호가 필요합니다.");
+        }
+
+        List<ConcertSource> notices =
+                sourceRepository.findBySourceNameAndExternalNoticeId("MELON", noticeId);
+
+        if (notices.size() != 1) {
+            throw new IllegalStateException("멜론 공지에 연결된 공연을 하나로 확인할 수 없습니다.");
+        }
+
+        ConcertSource source = notices.get(0);
+        concertRepository.findByIdForUpdate(source.getConcert().getConcertId()).orElseThrow();
+
+        if (hasText(source.getExternalProductId())
+                && !productId.equals(source.getExternalProductId())) {
+            throw new IllegalStateException("멜론 공지에 다른 상품 번호가 이미 연결되어 있습니다.");
+        }
+
+        boolean usedByAnotherSource = sourceRepository
+                .findBySourceNameAndExternalProductId("MELON", productId)
+                .stream()
+                .anyMatch(other -> !Objects.equals(other.getSourceId(), source.getSourceId()));
+
+        if (usedByAnotherSource) {
+            throw new IllegalStateException("멜론 상품 번호가 다른 공연 출처에 연결되어 있습니다.");
+        }
+
+        source.setExternalProductId(productId);
+        sourceRepository.save(source);
+    }
+
+    private SaveResult insertConcert(ConcertCollectionDto dto, boolean notifyNewConcert) {
+        Concert concert = saveConcert(dto);
+
+        saveArtists(concert, dto);
+        saveSessions(concert, dto);
+        saveSource(concert, dto);
+        saveTicketSales(concert, dto);
+
+        if (notifyNewConcert && isUpcomingConcert(concert)) {
+            queueNotification(Kind.NEW_CONCERT, concert.getConcertId(), null);
+        }
+
+        log.info("공연 저장 완료: id={}, title={}", concert.getConcertId(), concert.getName());
 
         return new SaveResult(concert.getConcertId(), true);
     }
@@ -156,6 +188,16 @@ public class ConcertSaveService {
                             null
                     );
                 }
+
+        if ("MELON".equals(dto.sourceName())) {
+            if (!hasText(source.getExternalNoticeId()) && hasText(dto.externalNoticeId())) {
+                source.setExternalNoticeId(dto.externalNoticeId());
+            }
+
+            if (!hasText(source.getExternalProductId()) && hasText(dto.externalProductId())) {
+                source.setExternalProductId(dto.externalProductId());
+            }
+        }
 
         // 공연 출처 URL 갱신
         source.setOriginalUrl(dto.originalUrl());

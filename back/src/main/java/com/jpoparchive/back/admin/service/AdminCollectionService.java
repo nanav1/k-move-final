@@ -22,6 +22,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 
 @Slf4j
 @Service
@@ -37,6 +39,8 @@ public class AdminCollectionService {
     private final Executor executor;
     private final int pages;
     private final boolean nolEnabled;
+    @Value("${crawler.melon.backfill:false}")
+    private boolean melonBackfillEnabled;
 
     public AdminCollectionService(
             ConcertCollectionService collector,
@@ -64,6 +68,17 @@ public class AdminCollectionService {
                 () -> transactions.executeWithoutResult(ignored ->
                         actions.recordManualCollection(principal, source)))) {
             throw new BusinessException(ErrorCode.CONFLICT);
+        }
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    public void startMelonBackfill() {
+        if (!melonBackfillEnabled) {
+            return;
+        }
+
+        if (!submit(List.of("MELON"), "BACKFILL", () -> {})) {
+            log.warn("다른 공연 수집이 실행 중이어서 멜론 초기 수집을 시작하지 못했습니다.");
         }
     }
 
@@ -125,7 +140,9 @@ public class AdminCollectionService {
 
         try {
             var result = switch (source) {
-                case "MELON" -> collector.collectMelon(pages);
+                case "MELON" -> "BACKFILL".equals(runType)
+                        ? collector.collectMelonBackfill()
+                        : collector.collectMelon(pages);
                 case "TICKETLINK" -> collector.collectTicketlink(pages);
                 case "NOL" -> collector.collectNol();
                 case "YES24" -> collector.collectYes24(pages);
