@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -42,6 +43,12 @@ public class AdminCollectionService {
 
     @Value("${crawler.melon.backfill:false}")
     private boolean melonBackfillEnabled;
+
+    @Value("${crawler.yes24.backfill:false}")
+    private boolean yes24BackfillEnabled;
+
+    @Value("${crawler.ticketlink.backfill:false}")
+    private boolean ticketlinkBackfillEnabled;
 
     public AdminCollectionService(
             ConcertCollectionService collector,
@@ -73,12 +80,19 @@ public class AdminCollectionService {
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    public void startMelonBackfill() {
-        if (!melonBackfillEnabled) {
-            return;
+    public void startCatalogBackfill() {
+        List<String> sources = new ArrayList<>();
+        if (melonBackfillEnabled) {
+            sources.add("MELON");
         }
-        if (!submit(List.of("MELON"), "BACKFILL", () -> {})) {
-            log.warn("다른 공연 수집이 실행 중이어서 멜론 초기 수집을 시작하지 못했습니다.");
+        if (yes24BackfillEnabled) {
+            sources.add("YES24");
+        }
+        if (ticketlinkBackfillEnabled) {
+            sources.add("TICKETLINK");
+        }
+        if (!sources.isEmpty() && !submit(sources, "BACKFILL", () -> {})) {
+            log.warn("다른 공연 수집이 실행 중이어서 초기 수집을 시작하지 못했습니다.");
         }
     }
 
@@ -143,9 +157,13 @@ public class AdminCollectionService {
                 case "MELON" -> "BACKFILL".equals(runType)
                         ? collector.collectMelonBackfill()
                         : collector.collectMelon(pages);
-                case "TICKETLINK" -> collector.collectTicketlink(pages);
+                case "TICKETLINK" -> "BACKFILL".equals(runType)
+                        ? collector.collectTicketlinkBackfill()
+                        : collector.collectTicketlink(pages);
                 case "NOL" -> collector.collectNol();
-                case "YES24" -> collector.collectYes24(pages);
+                case "YES24" -> "BACKFILL".equals(runType)
+                        ? collector.collectYes24Backfill()
+                        : collector.collectYes24(pages);
                 default -> throw new IllegalStateException("Unsupported collection source");
             };
 

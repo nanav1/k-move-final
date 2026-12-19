@@ -74,6 +74,18 @@ public class ConcertSaveService {
             return new SaveResult(existingSource.getConcert().getConcertId(), false);
         }
 
+        if (!dto.sessions().isEmpty()) {
+            LocalDate first = dto.sessions().stream().map(ConcertSessionDto::concertDate)
+                    .min(LocalDate::compareTo).orElseThrow();
+            LocalDate last = dto.sessions().stream().map(ConcertSessionDto::concertDate)
+                    .max(LocalDate::compareTo).orElseThrow();
+            if (sourceRepository.countOverlappingConcertsWithoutProductId(
+                    dto.sourceName(), dto.title(), first, last
+            ) > 0) {
+                throw new IllegalStateException("상품 번호가 없는 기존 공연과 제목 및 기간이 겹칩니다.");
+            }
+        }
+
         return insertConcert(dto, false);
     }
 
@@ -209,13 +221,11 @@ public class ConcertSaveService {
                     );
                 }
 
-        if ("MELON".equals(dto.sourceName())) {
-            if (!hasText(source.getExternalNoticeId()) && hasText(dto.externalNoticeId())) {
-                source.setExternalNoticeId(dto.externalNoticeId());
-            }
-            if (!hasText(source.getExternalProductId()) && hasText(dto.externalProductId())) {
-                source.setExternalProductId(dto.externalProductId());
-            }
+        if (!hasText(source.getExternalNoticeId()) && hasText(dto.externalNoticeId())) {
+            source.setExternalNoticeId(dto.externalNoticeId());
+        }
+        if (!hasText(source.getExternalProductId()) && hasText(dto.externalProductId())) {
+            source.setExternalProductId(dto.externalProductId());
         }
 
         // 공연 출처 URL 갱신

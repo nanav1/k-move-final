@@ -9,6 +9,7 @@ import com.jpoparchive.back.external.melon.MelonTicketCrawler;
 import com.jpoparchive.back.external.nol.NolConcertMapper;
 import com.jpoparchive.back.external.nol.NolRscParser;
 import com.jpoparchive.back.external.nol.NolTicketCrawler;
+import com.jpoparchive.back.external.ticketlink.TicketlinkConcertCatalogCrawler;
 import com.jpoparchive.back.external.ticketlink.TicketlinkTicketCrawler;
 import com.jpoparchive.back.external.ticketlink.TicketlinkTicketParser;
 import com.jpoparchive.back.external.yes24.Yes24ConcertMapper;
@@ -46,6 +47,7 @@ public class ConcertCollectionService {
     private final Yes24ConcertMapper yes24Mapper;
     private final ConcertSourceRepository sourceRepository;
     private final MelonConcertCatalogCrawler melonCatalogCrawler;
+    private final TicketlinkConcertCatalogCrawler ticketlinkCatalogCrawler;
 
     public Result collectMelon(int pageCount) {
         validatePageCount(pageCount);
@@ -74,25 +76,54 @@ public class ConcertCollectionService {
             saveService.linkExistingMelonProductId(noticeId, productId);
         }
 
+        log.info("멜론 초기 수집을 위해 기존 공지 상품 ID를 보완했습니다. count={}", noticeIds.size());
+        return collectCatalog("MELON", products, melonMapper::toCollectionDto,
+                MelonConcertCatalogCrawler.Product::productId);
+    }
+
+    public Result collectYes24Backfill() {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        return collectCatalog("YES24", yes24Crawler.fetchCatalogProductIds(),
+                id -> yes24Mapper.toCatalogDto(id, yes24Crawler.fetchProductDetail(id), today),
+                Function.identity());
+    }
+
+    public Result collectTicketlinkBackfill() {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        return collectCatalog("TICKETLINK", ticketlinkCatalogCrawler.fetchUpcomingProducts(today),
+                product -> ticketlinkCatalogCrawler.toCatalogDto(product, today),
+                TicketlinkConcertCatalogCrawler.Product::id);
+    }
+
+    private <T> Result collectCatalog(
+            String source, List<T> products, Function<T, ConcertCollectionDto> mapper,
+            Function<T, String> productId
+    ) {
         int inserted = 0;
         int skipped = 0;
         int failed = 0;
-        for (var product : products) {
+
+        for (T product : products) {
             try {
-                var dto = melonMapper.toCollectionDto(product);
-                if (saveService.insertMissingFromCatalog(dto).inserted()) {
-                    inserted++;
-                } else {
+                String id = productId.apply(product);
+                if (!sourceRepository.findBySourceNameAndExternalProductId(source, id).isEmpty()) {
                     skipped++;
+                    continue;
                 }
+                ConcertCollectionDto dto = mapper.apply(product);
+                if (dto == null || !saveService.insertMissingFromCatalog(dto).inserted()) {
+                    skipped++;
+                    continue;
+                }
+                inserted++;
             } catch (RuntimeException e) {
                 failed++;
-                log.warn("멜론 초기 수집 저장 실패: prodId={}", product.productId(), e);
+                log.warn("공연 초기 수집 실패: source={}, prodId={}", source, productId.apply(product), e);
             }
         }
 
-        log.info("멜론 초기 수집 완료: 기존 공지 ID 보완={}, 등록={}, 기존 공연={}, 실패={}",
-                noticeIds.size(), inserted, skipped, failed);
+        log.info("공연 초기 수집 완료: source={}, 등록={}, 제외={}, 실패={}",
+                source, inserted, skipped, failed);
         return new Result(products.size() - skipped, inserted, 0, failed);
     }
 
